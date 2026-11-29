@@ -50,7 +50,13 @@ chmod +x MangoClient-*.AppImage
 ./MangoClient-*.AppImage
 ```
 
-On macOS, download the `.dmg` for your chip (`arm64` for Apple Silicon, `x64` for Intel), open it, and drag MangoClient to Applications. The builds are not signed with an Apple Developer certificate, so the first launch is blocked by Gatekeeper — right-click the app and choose **Open**, then confirm once. Later launches open normally.
+On macOS, download the `.dmg` for your chip (`aarch64` for Apple Silicon, `x64` for Intel), open it, and drag MangoClient to Applications. The builds are not signed with an Apple Developer certificate, so Gatekeeper blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run this once in Terminal:
+
+```bash
+xattr -cr /Applications/MangoClient.app
+```
+
+Later launches open normally. Builds up to 2.0.2 are not fully signed and macOS reports them as "damaged"; the Terminal command fixes those too.
 
 MangoClient checks GitHub Releases for updates and can install a new version from inside the app.
 
