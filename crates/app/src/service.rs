@@ -694,6 +694,15 @@ impl AppService {
         Ok(self.grant_picked(GrantKind::File, picked))
     }
 
+    /// Native folder picker for a CurseForge app instance to import; `None` =
+    /// cancelled. The path goes to `instance_import_plan` / `instance_import`
+    /// like a picked file.
+    pub async fn pick_import_folder(&self, title: Option<String>) -> Res<Option<String>> {
+        let dialog = self.inner.dialog.clone();
+        let picked = dialog.pick_folder(title).await;
+        Ok(self.grant_picked(GrantKind::File, picked))
+    }
+
     /// Remember a path a dialog returned (see `path_grants`).
     fn grant_picked(&self, kind: GrantKind, picked: Option<PathBuf>) -> Option<String> {
         let p = picked?;

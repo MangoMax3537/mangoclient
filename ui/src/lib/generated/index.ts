@@ -26,6 +26,7 @@ export type { ContentToggleArgs } from "./ContentToggleArgs";
 export type { CrashAnalyzeArgs } from "./CrashAnalyzeArgs";
 export type { CrashCause } from "./CrashCause";
 export type { CrashReport } from "./CrashReport";
+export type { CurseForgeInstance } from "./CurseForgeInstance";
 export type { DiagnosticsExportArgs } from "./DiagnosticsExportArgs";
 export type { ExportFormat } from "./ExportFormat";
 export type { FileExport } from "./FileExport";

@@ -2,9 +2,9 @@
 // three crash scenarios (`?mockCrash=java|oom|dependency|none`), forced import errors (`?mockImportError=<code>`) and a drop simulator.
 import type { Api } from './api';
 import { baseName, stem } from './portability';
-import type { ApiEvents, CrashReport, ImportPlan, Loader, ProfileView } from './types';
+import type { ApiEvents, CrashReport, CurseForgeInstance, ImportPlan, Loader, ProfileView } from './types';
 
-export type PartPortability = Pick<Api, 'pickImportFile' | 'pickSaveFile' | 'instanceExport' | 'instanceImportPlan' | 'instanceImport' | 'crashAnalyze' | 'diagnosticsExport'>;
+export type PartPortability = Pick<Api, 'pickImportFile' | 'pickImportFolder' | 'curseforgeInstances' | 'pickSaveFile' | 'instanceExport' | 'instanceImportPlan' | 'instanceImport' | 'crashAnalyze' | 'diagnosticsExport'>;
 export type MockCrash = 'java' | 'oom' | 'dependency' | 'none';
 export const MOCK_CRASHES: readonly MockCrash[] = ['java', 'oom', 'dependency', 'none'];
 
@@ -39,8 +39,22 @@ export const SAMPLES = [
   '/home/mango/Downloads/Prism Survival Instance.zip',
 ];
 
+/** Where the CurseForge app keeps its instances in the mock. */
+const CF_ROOT = '/home/mango/curseforge/minecraft/Instances';
+
+/** The CurseForge app's instances the mock "finds" (`?mockImportError=` still applies to the import itself). */
+export const CF_INSTANCES: CurseForgeInstance[] = [
+  { path: `${CF_ROOT}/All the Mods 9`, name: 'All the Mods 9', mcVersion: '1.20.1', loader: 'forge', loaderVersion: '47.3.0', modCount: 412 },
+  { path: `${CF_ROOT}/Fabulously Optimized`, name: 'Fabulously Optimized', mcVersion: '1.21.1', loader: 'fabric', loaderVersion: '0.16.10', modCount: 64 },
+  { path: `${CF_ROOT}/Vanilla Plus`, name: 'Vanilla Plus', mcVersion: '1.21.4', loader: 'vanilla', loaderVersion: null, modCount: 0 },
+];
+
 /** The plan a path stands for, or the error the service would raise. */
 export function planFor(path: string): ImportPlan {
+  const cf = CF_INSTANCES.find((i) => i.path === path) ?? (path.startsWith('/home/mango/Games/') ? { ...CF_INSTANCES[1], name: baseName(path) } : null);
+  if (cf) {
+    return { kind: 'curseforge', name: cf.name, mcVersion: cf.mcVersion, loader: cf.loader, loaderVersion: cf.loaderVersion, fileCount: cf.modCount + 37, sizeBytes: (cf.modCount + 20) * 2 * MB, ram: { recommendedMb: 8192, minMb: null, maxMb: null, source: 'user' }, appliedRamMb: 8192 };
+  }
   const file = baseName(path);
   const low = file.toLowerCase();
   const name = stem(path);
@@ -104,6 +118,8 @@ export function createPortabilityMock(c: PortabilityCtx): { api: PartPortability
 
   const api: PartPortability = {
     async pickImportFile() { return SAMPLES[picked++ % SAMPLES.length]; }, // the browser has no native dialog: cycle the three kinds
+    async pickImportFolder() { return '/home/mango/Games/My CurseForge Pack'; },
+    async curseforgeInstances() { await sleep(400); return structuredClone(CF_INSTANCES); },
     async pickSaveFile({ defaultName }) { return `/home/mango/Documents/${defaultName}`; },
     async instanceImportPlan({ filePath }) {
       await sleep(700);
@@ -124,7 +140,7 @@ export function createPortabilityMock(c: PortabilityCtx): { api: PartPortability
       const p: ProfileView = {
         id, name: (name ?? plan.name).trim() || plan.name, mcVersion: plan.mcVersion, loader: plan.loader, loaderVersion: plan.loaderVersion, color: null, coverUrl: null, ram: plan.appliedRamMb, ramSource: plan.appliedRamMb === null ? 'default' : 'modpack', ramHint: plan.ram, effectiveRamMb: plan.appliedRamMb ?? 4096,
         javaArgs: '', javaPath: null, window: { mode: 'default', width: null, height: null }, mangoConfig: null, mangoConfigSupported: false, mangoConfigActive: false, group: null, tags: [], lastPlayed: null, playTimeMs: 0, created: Date.now(),
-        modCount: plan.kind === 'prism' ? 31 : Math.max(0, plan.fileCount - 12), icon: null, iconSource: null, autoBlock: null, background: { kind: 'auto' },
+        modCount: plan.kind === 'prism' ? 31 : plan.kind === 'curseforge' ? Math.max(0, plan.fileCount - 37) : Math.max(0, plan.fileCount - 12), icon: null, iconSource: null, autoBlock: null, background: { kind: 'auto' },
       };
       c.addProfile(p);
       c.emit('install:progress', { profileId: id, projectId: 'import', done: steps + 1, total: steps + 1, label });

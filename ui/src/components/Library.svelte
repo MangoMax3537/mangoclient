@@ -18,7 +18,8 @@
   import InfoLine from './InfoLine.svelte';
   import { filterProfiles, groupSections, knownTags } from '../lib/portability';
   import { writeLibraryLayout } from '../lib/layoutHint';
-  import { pickAndImport } from '../lib/portability.svelte';
+  import FileArrowDownIcon from 'phosphor-svelte/lib/FileArrowDownIcon';
+  import { openCurseForgeImport, pickAndImport } from '../lib/portability.svelte';
   import { railTileHandlers } from '../lib/instanceCard';
   import { instanceMenu } from '../lib/instanceMenu';
   import { cm, contextmenu, openMenuFor } from '../lib/contextMenu.svelte';
@@ -66,7 +67,11 @@
       <div class="hint mono">{tp('library.count', app.profiles.length)}</div>
     </div>
     <div class="hacts">
-      <button class="btn" type="button" use:tip={{ text: t('import.buttonHint'), side: 'top' }} onclick={pickAndImport}><DownloadSimpleIcon weight="bold" size={16} aria-hidden="true" />{t('import.button')}</button>
+      <button class="btn" type="button" aria-haspopup="menu" use:tip={{ text: t('import.buttonHint'), side: 'top' }}
+        onclick={(e) => openMenuFor(e.currentTarget, [
+          { id: 'import-file', label: t('import.fromFile'), icon: FileArrowDownIcon, run: () => void pickAndImport() },
+          { id: 'import-curseforge', label: t('import.fromCurseForge'), icon: FoldersIcon, run: () => void openCurseForgeImport() },
+        ], t('import.button'))}><DownloadSimpleIcon weight="bold" size={16} aria-hidden="true" />{t('import.button')}<CaretDownIcon weight="bold" size={12} aria-hidden="true" /></button>
       <button class="btn accent" type="button" onclick={() => (nav.newProfile = true)}><PlusIcon weight="bold" size={16} aria-hidden="true" />{t('library.new')}</button>
     </div>
   </header>

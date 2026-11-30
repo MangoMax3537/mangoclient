@@ -11,7 +11,7 @@ use mango_app::{
     AppError, AppService, AppState, Backup, BlockIconsStatus, ClipboardImage, JavaInfo, LibrarySkin,
     ResizeDirection, SkinInfo, SkinVariantName,
     ConfigView, ContentItem, ContentType, CrashReport, Event, EventSink, ExportFormat, FileDialog,
-    FileExport, Host, ImportPlan, InstallPlan, InstallTarget, LaunchResult, LoaderVersion,
+    CurseForgeInstance, FileExport, Host, ImportPlan, InstallPlan, InstallTarget, LaunchResult, LoaderVersion,
     LogEntry, LogText, LogUpload, LoginOutcome, LoginWindow, ModpackPlan, PanoramaSet, PolicyInput,
     ProfileView, ProjectDetail, ProjectVersion, PublicAccount,
     Screenshot, ScreenshotAction, SearchParams, SearchResult, ServerEntry, ServerStatus,
@@ -432,6 +432,16 @@ async fn pick_import_file(svc: Svc<'_>, title: Option<String>) -> Res<Option<Str
 #[tauri::command]
 async fn pick_folder(svc: Svc<'_>, title: Option<String>) -> Res<Option<String>> {
     svc.pick_folder(title).await
+}
+
+#[tauri::command]
+async fn pick_import_folder(svc: Svc<'_>, title: Option<String>) -> Res<Option<String>> {
+    svc.pick_import_folder(title).await
+}
+
+#[tauri::command]
+async fn curseforge_instances(svc: Svc<'_>) -> Res<Vec<CurseForgeInstance>> {
+    svc.curseforge_instances().await
 }
 
 #[tauri::command]
@@ -1186,6 +1196,8 @@ pub fn run() {
             instance_export,
             instance_import_plan,
             instance_import,
+            pick_import_folder,
+            curseforge_instances,
             crash_analyze,
             diagnostics_export,
             servers_list,

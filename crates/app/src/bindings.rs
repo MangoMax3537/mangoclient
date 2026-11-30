@@ -82,6 +82,7 @@ fn export_roots(cfg: &Config) -> Result<(), ts_rs::ExportError> {
         World,
         Backup,
         ImportPlan,
+        CurseForgeInstance,
         CrashReport,
         FileExport,
         // loosely typed inputs

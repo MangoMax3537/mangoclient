@@ -1,7 +1,7 @@
 // Part 12: CurseForge removed (import message), content split into Mods / Shaders / Resource packs / Data packs tabs, the settings search and
 // the window-size / accounts rows it can find.
 export const en12 = {
-  'err.import.unsupported_curseforge': 'CurseForge packs are not supported. Use a Modrinth pack (.mrpack) or a Prism / MultiMC instance.',
+  'err.import.unsupported_curseforge': 'A CurseForge modpack file only lists its mods, it does not contain them. Install the pack in the CurseForge app, then use Import → From the CurseForge app.',
   'discover.type.datapack': 'Data packs',
 
   /* instance tabs */
@@ -31,7 +31,7 @@ export const en12 = {
 } as const;
 
 export const de12: Record<keyof typeof en12, string> = {
-  'err.import.unsupported_curseforge': 'CurseForge-Packs werden nicht unterstützt. Nutze ein Modrinth-Pack (.mrpack) oder eine Prism- / MultiMC-Instanz.',
+  'err.import.unsupported_curseforge': 'Eine CurseForge-Modpack-Datei listet ihre Mods nur auf, sie enthält sie nicht. Installiere das Pack in der CurseForge-App und nutze dann Importieren → Aus der CurseForge-App.',
   'discover.type.datapack': 'Datenpakete',
 
   'profile.tab.mods': 'Mods', 'profile.tab.shaders': 'Shader', 'profile.tab.resourcepacks': 'Ressourcenpakete', 'profile.tab.datapacks': 'Datenpakete',

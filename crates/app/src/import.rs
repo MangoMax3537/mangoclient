@@ -7,11 +7,21 @@
 //!   root or inside one top-level folder); `.minecraft/` or `minecraft/` is
 //!   the overrides folder.
 //!
+//! and from a folder:
+//!
+//! * a CurseForge app instance: `minecraftinstance.json` in the folder, which
+//!   is itself the game directory (mods, config, saves, ...). Its files are
+//!   copied; nothing is downloaded, so no CurseForge API (and no key) is
+//!   involved. `curseforge_instances` lists the ones at the app's default
+//!   locations, which may be imported without a picker.
+//!
 //! A `.mrpack` goes through the same code as installing a pack from Modrinth
 //! (`finish_modrinth_info`), so downloads, hash checks and the safe extraction
 //! of overrides behave identically. A CurseForge pack zip (`manifest.json`
-//! with `manifestType` `minecraftModpack`) is recognised only to be refused
-//! with `import.unsupported_curseforge`: that format is not supported.
+//! with `manifestType` `minecraftModpack`) is refused with
+//! `import.unsupported_curseforge`: it lists file ids only, and turning those
+//! into files takes the CurseForge API. The app's installed instance is the
+//! way in for such a pack.
 
 use crate::content::InstallReporter;
 use crate::error::{AppError, Res};
@@ -42,6 +52,7 @@ const MRPACK_INDEX: &str = "modrinth.index.json";
 pub enum ImportKind {
     Mrpack,
     Prism,
+    Curseforge,
 }
 
 /// What importing a file would create.
@@ -69,6 +80,24 @@ fn invalid(msg: impl std::fmt::Display) -> AppError {
 
 fn archive_err(e: ArchiveError) -> AppError {
     AppError::new("import.unsafe_archive", e.to_string())
+}
+
+/// A regular file (never a link) of a sane size, or a CurseForge instance
+/// folder, from an absolute path; `true` for a folder.
+fn validate_import_target(raw: &str) -> Res<(PathBuf, bool)> {
+    if !raw.is_empty() && raw.len() <= 4096 && !raw.contains('\0') {
+        let path = PathBuf::from(raw);
+        if path.is_absolute() && std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir()) {
+            if !std::fs::symlink_metadata(path.join(CF_INSTANCE)).is_ok_and(|m| m.is_file()) {
+                return Err(AppError::new(
+                    "import.not_an_instance",
+                    "The folder is not a CurseForge instance (it has no minecraftinstance.json)",
+                ));
+            }
+            return Ok((path, true));
+        }
+    }
+    validate_import_path(raw).map(|p| (p, false))
 }
 
 /// A regular file (never a link) of a sane size, from an absolute path.
@@ -241,6 +270,271 @@ fn prism_skip(rel: &str) -> bool {
     mango_archive::is_launcher_private(rel) || SKIP.iter().any(|p| rel.starts_with(p))
 }
 
+// ---------------------------------------------------------------- CurseForge app
+
+/// The CurseForge app's description of an instance, in the instance folder.
+pub(crate) const CF_INSTANCE: &str = "minecraftinstance.json";
+/// The most instances listed from one location.
+const MAX_CF_INSTANCES: usize = 500;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CurseForgeInfo {
+    pub name: Option<String>,
+    pub mc_version: String,
+    pub loader: Loader,
+    pub loader_version: String,
+    /// The memory the instance was given in the app, when it overrides the default.
+    pub ram_hint: Option<mango_core::RamHint>,
+}
+
+/// Name, Minecraft version, loader and memory of a CurseForge app instance
+/// from its `minecraftinstance.json`.
+///
+/// `baseModLoader.name` reads `forge-47.2.0`, `neoforge-21.1.77`,
+/// `fabric-0.15.11-1.20.1` or `quilt-0.26.0-1.20.1`; `type` (1 Forge, 4
+/// Fabric, 5 Quilt, 6 NeoForge) is the fallback when the name is unusual. No
+/// `baseModLoader` is a vanilla instance.
+pub(crate) fn parse_curseforge_instance(bytes: &[u8]) -> Res<CurseForgeInfo> {
+    let text = String::from_utf8_lossy(bytes);
+    let v: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| invalid(format!("{CF_INSTANCE}: {e}")))?;
+    let str_at = |v: &Value, key: &str| {
+        v.get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
+    let base = v.get("baseModLoader").filter(|b| b.is_object());
+    let mc_version = str_at(&v, "gameVersion")
+        .or_else(|| base.and_then(|b| str_at(b, "minecraftVersion")))
+        .ok_or_else(|| invalid("the instance names no Minecraft version"))?;
+    let (loader, loader_version) = match base {
+        None => (Loader::Vanilla, String::new()),
+        Some(b) => {
+            let name = str_at(b, "name").unwrap_or_default();
+            let (kind, rest) = name.split_once('-').unwrap_or((name.as_str(), ""));
+            let loader = match kind.to_ascii_lowercase().as_str() {
+                "forge" => Some(Loader::Forge),
+                "neoforge" => Some(Loader::Neoforge),
+                "fabric" => Some(Loader::Fabric),
+                "quilt" => Some(Loader::Quilt),
+                _ => None,
+            }
+            .or(match b.get("type").and_then(Value::as_i64) {
+                Some(1) => Some(Loader::Forge),
+                Some(4) => Some(Loader::Fabric),
+                Some(5) => Some(Loader::Quilt),
+                Some(6) => Some(Loader::Neoforge),
+                _ => None,
+            })
+            .ok_or_else(|| invalid(format!("unknown mod loader `{name}`")))?;
+            // `fabric-0.15.11-1.20.1` carries the game version at the end,
+            // an old Forge name `forge-1.20.1-47.2.0` at the start.
+            let mut version = rest
+                .strip_suffix(&format!("-{mc_version}"))
+                .unwrap_or(rest)
+                .to_string();
+            if let Some(stripped) = version.strip_prefix(&format!("{mc_version}-")) {
+                version = stripped.to_string();
+            }
+            if version.is_empty() {
+                version = str_at(b, "forgeVersion").unwrap_or_default();
+            }
+            (loader, version)
+        }
+    };
+    check_versions(&mc_version, &loader_version)?;
+    let ram_hint = (v.get("isMemoryOverride").and_then(Value::as_bool) == Some(true))
+        .then(|| v.get("allocatedMemory").and_then(Value::as_u64))
+        .flatten()
+        .and_then(|mb| u32::try_from(mb).ok())
+        .and_then(|mb| {
+            mango_core::RamHint::new(Some(mb), None, None, mango_core::RamHintSource::User)
+        });
+    Ok(CurseForgeInfo {
+        name: str_at(&v, "name"),
+        mc_version,
+        loader,
+        loader_version,
+        ram_hint,
+    })
+}
+
+/// What is never copied out of a CurseForge instance: the app's own file, the
+/// launcher's private files and what the game writes for itself each run.
+fn curseforge_skip(rel: &str) -> bool {
+    const SKIP: [&str; 4] = ["logs/", "crash-reports/", ".fabric/", ".mixin.out/"];
+    rel == CF_INSTANCE
+        || mango_archive::is_launcher_private(rel)
+        || SKIP.iter().any(|p| rel.starts_with(p))
+}
+
+/// Every regular file below `root` (links are never followed or copied), as a
+/// `/`-separated relative path, within `limits`; `visit` sees each one.
+fn walk_folder(
+    root: &Path,
+    limits: &Limits,
+    skip: &dyn Fn(&str) -> bool,
+    visit: &mut dyn FnMut(&Path, &str) -> Res<()>,
+) -> Res<(usize, u64)> {
+    fn rec(
+        dir: &Path,
+        prefix: &str,
+        limits: &Limits,
+        skip: &dyn Fn(&str) -> bool,
+        visit: &mut dyn FnMut(&Path, &str) -> Res<()>,
+        seen: &mut (usize, u64),
+    ) -> Res<()> {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)?.collect::<Result<_, _>>()?;
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+                continue; // a name that is not UTF-8 is left behind
+            };
+            let kind = entry.file_type()?;
+            if kind.is_symlink() {
+                continue;
+            }
+            let rel = format!("{prefix}{name}");
+            if kind.is_dir() {
+                if skip(&format!("{rel}/")) {
+                    continue;
+                }
+                rec(&entry.path(), &format!("{rel}/"), limits, skip, visit, seen)?;
+            } else if kind.is_file() {
+                if skip(&rel) {
+                    continue;
+                }
+                let len = entry.metadata()?.len();
+                seen.0 += 1;
+                seen.1 += len;
+                if seen.0 > limits.entries || len > limits.entry_size || seen.1 > limits.total_size
+                {
+                    return Err(AppError::new(
+                        "import.too_large",
+                        "The instance holds more files or data than can be imported",
+                    ));
+                }
+                visit(&entry.path(), &rel)?;
+            }
+        }
+        Ok(())
+    }
+    let mut seen = (0usize, 0u64);
+    rec(root, "", limits, skip, visit, &mut seen)?;
+    Ok(seen)
+}
+
+/// Blocking: copy a CurseForge instance's files into `game_dir`.
+fn copy_curseforge_instance(root: &Path, game_dir: &Path) -> Res<()> {
+    std::fs::create_dir_all(game_dir)?;
+    walk_folder(
+        root,
+        &Limits::default(),
+        &curseforge_skip,
+        &mut |from, rel| {
+            let to = mango_archive::safe_archive_path(game_dir, rel).map_err(archive_err)?;
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::copy(from, &to)?;
+            Ok(())
+        },
+    )?;
+    Ok(())
+}
+
+/// One instance of the CurseForge app found on this computer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CurseForgeInstance {
+    /// The instance folder; pass it to `instance_import_plan` / `instance_import`.
+    pub path: String,
+    pub name: String,
+    pub mc_version: String,
+    pub loader: Loader,
+    pub loader_version: Option<String>,
+    /// `.jar` files in its `mods` folder.
+    pub mod_count: u32,
+}
+
+/// Where the CurseForge app keeps instances unless told otherwise: on
+/// Windows and Linux in the home folder, on macOS in Documents.
+pub(crate) fn curseforge_roots(home: &Path) -> Vec<PathBuf> {
+    [
+        home.join("curseforge/minecraft/Instances"),
+        home.join("Documents/curseforge/minecraft/Instances"),
+    ]
+    .into_iter()
+    .collect()
+}
+
+fn home_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Blocking: the instances below `roots` (one level deep), by name.
+pub(crate) fn list_curseforge_instances(roots: &[PathBuf]) -> Vec<CurseForgeInstance> {
+    let mut out = Vec::new();
+    for root in roots {
+        let Ok(entries) = std::fs::read_dir(root) else {
+            continue;
+        };
+        for entry in entries.flatten().take(MAX_CF_INSTANCES) {
+            let dir = entry.path();
+            if !entry.file_type().is_ok_and(|t| t.is_dir()) {
+                continue;
+            }
+            let Some(info) =
+                read_small(&dir.join(CF_INSTANCE)).and_then(|b| parse_curseforge_instance(&b).ok())
+            else {
+                continue;
+            };
+            let mod_count = std::fs::read_dir(dir.join("mods"))
+                .map(|it| {
+                    it.flatten()
+                        .filter(|e| {
+                            e.file_type().is_ok_and(|t| t.is_file())
+                                && e.path()
+                                    .extension()
+                                    .is_some_and(|x| x.eq_ignore_ascii_case("jar"))
+                        })
+                        .count() as u32
+                })
+                .unwrap_or(0);
+            let folder = entry.file_name().to_string_lossy().to_string();
+            out.push(CurseForgeInstance {
+                path: dir.display().to_string(),
+                name: info
+                    .name
+                    .as_deref()
+                    .map(clean_name)
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or(folder),
+                mc_version: info.mc_version,
+                loader: info.loader,
+                loader_version: (!info.loader_version.is_empty()).then_some(info.loader_version),
+                mod_count,
+            });
+        }
+    }
+    out.sort_by_key(|i| i.name.to_lowercase());
+    out
+}
+
+/// A regular file (never a link) of at most `MAX_META_BYTES`.
+fn read_small(path: &Path) -> Option<Vec<u8>> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > MAX_META_BYTES {
+        return None;
+    }
+    std::fs::read(path).ok()
+}
+
 // ---------------------------------------------------------------- detection
 
 enum Scanned {
@@ -292,8 +586,8 @@ fn scan_archive(path: &Path) -> Res<Scan> {
     if has("manifest.json") && is_curseforge_manifest(&mut zip) {
         return Err(AppError::new(
             "import.unsupported_curseforge",
-            "CurseForge modpack files are not supported; import a Modrinth .mrpack or a \
-             Prism/MultiMC instance instead",
+            "A CurseForge modpack file lists only file ids; install the pack in the CurseForge \
+             app and import that instance instead",
         ));
     }
     if let Some(root) = prism_root(&names) {
@@ -337,6 +631,7 @@ fn scan_archive(path: &Path) -> Res<Scan> {
 enum How {
     Mrpack,
     Prism { overrides: Option<String> },
+    Curseforge,
 }
 
 struct Prepared {
@@ -368,7 +663,10 @@ fn clean_name(raw: &str) -> String {
 
 impl AppService {
     async fn prepare_import(&self, file_path: &str) -> Res<Prepared> {
-        let path = validate_import_path(file_path)?;
+        let (path, folder) = validate_import_target(file_path)?;
+        if folder {
+            return self.prepare_curseforge(path).await;
+        }
         let p = path.clone();
         let scan = tokio::task::spawn_blocking(move || scan_archive(&p)).await??;
         let stem = file_stem(&path);
@@ -432,9 +730,74 @@ impl AppService {
         })
     }
 
+    async fn prepare_curseforge(&self, path: PathBuf) -> Res<Prepared> {
+        let p = path.clone();
+        let (info, files, bytes) = tokio::task::spawn_blocking(move || -> Res<_> {
+            let raw = read_small(&p.join(CF_INSTANCE))
+                .ok_or_else(|| invalid(format!("{CF_INSTANCE} is unreadable")))?;
+            let info = parse_curseforge_instance(&raw)?;
+            let (files, bytes) =
+                walk_folder(&p, &Limits::default(), &curseforge_skip, &mut |_, _| Ok(()))?;
+            Ok((info, files, bytes))
+        })
+        .await??;
+        let folder = path
+            .file_name()
+            .map(|n| n.to_string_lossy().trim().to_string())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| "CurseForge instance".to_string());
+        let plan = ImportPlan {
+            kind: ImportKind::Curseforge,
+            name: info
+                .name
+                .as_deref()
+                .map(clean_name)
+                .filter(|n| !n.is_empty())
+                .unwrap_or(folder),
+            mc_version: info.mc_version.clone(),
+            loader: info.loader,
+            loader_version: (!info.loader_version.is_empty()).then(|| info.loader_version.clone()),
+            file_count: files as u64,
+            size_bytes: Some(bytes),
+            ram: info.ram_hint.clone(),
+            applied_ram_mb: crate::install::applied_ram_mb(info.ram_hint.as_ref()),
+        };
+        Ok(Prepared {
+            path,
+            plan,
+            how: How::Curseforge,
+            icon: None,
+        })
+    }
+
+    /// The CurseForge app's instances at its default locations, by name.
+    pub async fn curseforge_instances(&self) -> Res<Vec<CurseForgeInstance>> {
+        let roots = home_dir().map(|h| curseforge_roots(&h)).unwrap_or_default();
+        Ok(tokio::task::spawn_blocking(move || list_curseforge_instances(&roots)).await?)
+    }
+
+    /// May `raw` be imported? A file or folder needs a picker grant, except a
+    /// CurseForge instance that `curseforge_instances` lists: the launcher
+    /// found that one itself.
+    fn check_import_path(&self, raw: &str) -> Res<()> {
+        crate::path_grants::reject_special_path(raw)?;
+        let listed = home_dir().is_some_and(|home| {
+            let Ok(dir) = std::fs::canonicalize(raw) else {
+                return false;
+            };
+            curseforge_roots(&home).iter().any(|root| {
+                std::fs::canonicalize(root).is_ok_and(|r| dir.parent() == Some(r.as_path()))
+            }) && std::fs::symlink_metadata(dir.join(CF_INSTANCE)).is_ok_and(|m| m.is_file())
+        });
+        if listed {
+            return Ok(());
+        }
+        self.checked_in_path(raw, crate::path_grants::GrantKind::File)
+    }
+
     /// What importing `file_path` would create. Reads the archive; changes nothing.
     pub async fn instance_import_plan(&self, file_path: String) -> Res<ImportPlan> {
-        self.checked_in_path(&file_path, crate::path_grants::GrantKind::File)?;
+        self.check_import_path(&file_path)?;
         Ok(self.prepare_import(&file_path).await?.plan)
     }
 
@@ -446,7 +809,7 @@ impl AppService {
         name: Option<String>,
     ) -> Res<ProfileView> {
         let _busy = self.busy_guard();
-        self.checked_in_path(&file_path, crate::path_grants::GrantKind::File)?;
+        self.check_import_path(&file_path)?;
         let mut prepared = self.prepare_import(&file_path).await?;
         let plan = prepared.plan.clone();
         let name = name
@@ -500,6 +863,19 @@ impl AppService {
                 )
                 .await?;
                 self.finish_modrinth_info(profile, &reporter, info).await?;
+            }
+            How::Curseforge => {
+                let game_dir = self.inner.paths.instance_dir(&profile.id)?;
+                let from = prepared.path.clone();
+                tokio::task::spawn_blocking(move || copy_curseforge_instance(&from, &game_dir))
+                    .await??;
+                let paths = self.inner.paths.clone();
+                let snapshot = self.profile(&profile.id)?;
+                let synced = tokio::task::spawn_blocking(move || {
+                    mango_content::sync_profile_mods(&paths, &snapshot)
+                })
+                .await??;
+                self.save_mods(&profile.id, &synced.mods)?;
             }
             How::Prism { overrides } => {
                 let game_dir = self.inner.paths.instance_dir(&profile.id)?;

@@ -15,6 +15,7 @@ export const en11 = {
   'settings.ramSuggestion': 'Suggested for this computer ({total}): {ram}.',
   'ram.plan.pack': 'This instance will get {ram} (recommended by the pack).', 'ram.plan.default': 'This instance will get {ram} (the default).',
   'ram.plan.cap': 'The pack advises at most {ram}.',
+  'ram.plan.curseforge': 'This instance will get {ram} (as set in the CurseForge app).',
   'new.ramDefault': 'Memory: {ram} (the default). Change it later in the instance settings.',
 } as const;
 
@@ -34,5 +35,6 @@ export const de11: Record<keyof typeof en11, string> = {
   'settings.ramSuggestion': 'Vorschlag für diesen Computer ({total}): {ram}.',
   'ram.plan.pack': 'Diese Instanz bekommt {ram} (vom Pack empfohlen).', 'ram.plan.default': 'Diese Instanz bekommt {ram} (der Standard).',
   'ram.plan.cap': 'Das Pack rät zu höchstens {ram}.',
+  'ram.plan.curseforge': 'Diese Instanz bekommt {ram} (wie in der CurseForge-App eingestellt).',
   'new.ramDefault': 'Arbeitsspeicher: {ram} (der Standard). Ändere ihn später in den Instanz-Einstellungen.',
 };

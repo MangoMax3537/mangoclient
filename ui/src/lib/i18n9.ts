@@ -1,7 +1,17 @@
 // Part 9 strings, second half: import, export, diagnostics, crash analysis, groups and tags, lazy loading.
 export const en9 = {
   /* import */
-  'import.button': 'Import', 'import.buttonHint': 'Import a modpack (.mrpack or .zip)',
+  'import.button': 'Import', 'import.buttonHint': 'Import a modpack: a file, or an instance from the CurseForge app',
+  'import.fromFile': 'From a file…', 'import.fromFileHint': 'Modrinth .mrpack or Prism / MultiMC .zip',
+  'import.fromCurseForge': 'From the CurseForge app…', 'import.fromCurseForgeHint': 'An instance installed with the CurseForge app',
+  'import.kind.curseforge': 'CurseForge app', 'import.size': 'Size',
+  'import.kindNote.curseforge': 'Instance from the CurseForge app. Its mods, configs and worlds are copied; the original stays as it is.',
+  'import.err.notAnInstance': 'This folder is not a CurseForge instance: it has no minecraftinstance.json. Choose the folder of one instance.',
+  'import.cf.title': 'Import from the CurseForge app', 'import.cf.loading': 'Looking for CurseForge instances…',
+  'import.cf.intro': 'Instances the CurseForge app installed on this computer. Importing copies one into Mango Client; nothing is downloaded.',
+  'import.cf.none': 'No CurseForge instances found', 'import.cf.noneHint': 'The CurseForge app keeps them in curseforge/minecraft/Instances in your home or Documents folder. If you moved them, choose the folder of one instance.',
+  'import.cf.pick': 'Choose folder…', 'import.cf.pickTitle': 'Choose a CurseForge instance folder',
+  'import.cf.mods.one': '{n} mod', 'import.cf.mods.other': '{n} mods', 'import.cf.import': 'Import {name}',
   'import.title': 'Import instance', 'import.titleFile': 'Import {file}',
   'import.planning': 'Reading the modpack...', 'import.source': 'File',
   'import.kind.mrpack': 'Modrinth', 'import.kind.prism': 'Prism / MultiMC',
@@ -119,7 +129,17 @@ export const en9 = {
 } as const;
 
 export const de9: Record<keyof typeof en9, string> = {
-  'import.button': 'Importieren', 'import.buttonHint': 'Ein Modpack importieren (.mrpack oder .zip)',
+  'import.button': 'Importieren', 'import.buttonHint': 'Ein Modpack importieren: eine Datei oder eine Instanz aus der CurseForge-App',
+  'import.fromFile': 'Aus einer Datei…', 'import.fromFileHint': 'Modrinth-.mrpack oder Prism-/MultiMC-.zip',
+  'import.fromCurseForge': 'Aus der CurseForge-App…', 'import.fromCurseForgeHint': 'Eine Instanz, die mit der CurseForge-App installiert wurde',
+  'import.kind.curseforge': 'CurseForge-App', 'import.size': 'Größe',
+  'import.kindNote.curseforge': 'Instanz aus der CurseForge-App. Mods, Configs und Welten werden kopiert; das Original bleibt unverändert.',
+  'import.err.notAnInstance': 'Dieser Ordner ist keine CurseForge-Instanz: Es fehlt die minecraftinstance.json. Wähle den Ordner einer einzelnen Instanz.',
+  'import.cf.title': 'Aus der CurseForge-App importieren', 'import.cf.loading': 'CurseForge-Instanzen werden gesucht…',
+  'import.cf.intro': 'Instanzen, die die CurseForge-App auf diesem Computer installiert hat. Beim Import wird eine davon in Mango Client kopiert; es wird nichts heruntergeladen.',
+  'import.cf.none': 'Keine CurseForge-Instanzen gefunden', 'import.cf.noneHint': 'Die CurseForge-App legt sie unter curseforge/minecraft/Instances im Benutzer- oder Dokumente-Ordner ab. Wenn du sie verschoben hast, wähle den Ordner einer Instanz.',
+  'import.cf.pick': 'Ordner wählen…', 'import.cf.pickTitle': 'Ordner einer CurseForge-Instanz wählen',
+  'import.cf.mods.one': '{n} Mod', 'import.cf.mods.other': '{n} Mods', 'import.cf.import': '{name} importieren',
   'import.title': 'Instanz importieren', 'import.titleFile': '{file} importieren',
   'import.planning': 'Modpack wird gelesen...', 'import.source': 'Datei',
   'import.kind.mrpack': 'Modrinth', 'import.kind.prism': 'Prism / MultiMC',

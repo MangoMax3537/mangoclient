@@ -126,6 +126,7 @@ const IMPORT_ERRORS: Record<string, Key> = {
   'import.invalid_pack': 'import.err.invalidPack',
   'import.unsafe_archive': 'import.err.unsafeArchive',
   'import.unsupported_curseforge': 'err.import.unsupported_curseforge',
+  'import.not_an_instance': 'import.err.notAnInstance',
   'loaders.installer_unverified': 'import.err.installerUnverified',
   'net.host_not_allowed': 'import.err.hostNotAllowed',
 };
@@ -145,7 +146,7 @@ const EXPORT_ERRORS: Record<string, Key> = {
 };
 export const exportErrorKey = (code: string): Key | null => EXPORT_ERRORS[code] ?? null;
 
-export const KIND_LABEL: Record<PlanKind, Key> = { mrpack: 'import.kind.mrpack', prism: 'import.kind.prism' };
+export const KIND_LABEL: Record<PlanKind, Key> = { mrpack: 'import.kind.mrpack', prism: 'import.kind.prism', curseforge: 'import.kind.curseforge' };
 
 /** The import dialog as a state machine (the component only renders it). */
 export type ImportState =

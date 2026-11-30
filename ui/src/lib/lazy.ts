@@ -34,6 +34,7 @@ export const dialogs = {
   serverForm: memo(() => import('../components/ServerForm.svelte')),
   serverJoin: memo(() => import('../components/ServerJoinDialog.svelte')),
   importDialog: memo(() => import('../components/ImportDialog.svelte')),
+  curseforgeImport: memo(() => import('../components/CurseForgeImport.svelte')),
   exportDialog: memo(() => import('../components/ExportDialog.svelte')),
   diagnosticsDialog: memo(() => import('../components/DiagnosticsDialog.svelte')),
   crashPanel: memo(() => import('../components/CrashPanel.svelte')),
