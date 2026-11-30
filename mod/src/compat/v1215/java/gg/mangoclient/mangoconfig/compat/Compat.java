@@ -63,6 +63,28 @@ public final class Compat {
 	public static void drawTexture(DrawContext ctx, Identifier texture, int x, int y, int w, int h) {
 		ctx.drawTexture(RenderLayer::getGuiTextured, texture, x, y, 0f, 0f, w, h, w, h);
 	}
+	/** A GUI sprite from the atlas (widget/button ...), nine-sliced as its metadata says. */
+	public static void drawSprite(DrawContext ctx, Identifier sprite, int x, int y, int w, int h) {
+		ctx.drawGuiTexture(RenderLayer::getGuiTextured, sprite, x, y, w, h);
+	}
+
+	/** A square texture repeated over the rectangle, starting at (u, v) - menu backgrounds and separators. */
+	public static void drawTiled(DrawContext ctx, Identifier texture, int x, int y, int w, int h, int u, int v, int size) {
+		ctx.drawTexture(RenderLayer::getGuiTextured, texture, x, y, (float) u, (float) v, w, h, size, size);
+	}
+
+	/** Builds a screen without showing it, running every mod's hooks on it (see MangoTitleScreen). */
+	public static void initScreen(Screen screen, MinecraftClient client, int width, int height) {
+		screen.init(client, width, height);
+	}
+
+	/** Presses a button as a click on it would. */
+	public static void press(net.minecraft.client.gui.widget.ClickableWidget widget) {
+		if (widget instanceof net.minecraft.client.gui.widget.PressableWidget p) {
+			p.onPress();
+		}
+	}
+
 	public static List<ItemStack> mainStacks(PlayerInventory inventory) {
 		return inventory.getMainStacks();
 	}

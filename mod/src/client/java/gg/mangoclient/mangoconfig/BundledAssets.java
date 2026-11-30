@@ -24,7 +24,10 @@ public final class BundledAssets {
 	}
 
 	/** Every folder whose files are found by listing rather than by name. */
-	private static final String[] LISTED = {"post_effect", "shaders/post"};
+	private static final String[] LISTED = {"post_effect", "shaders/post", "font"};
+
+	/** The font definitions in the jar; fonts are found by listing assets/<ns>/font. */
+	private static final String[] FONTS = {"mango", "client", "client_display"};
 
 	private static Map<String, Map<Identifier, Resource>> listed;
 
@@ -59,6 +62,14 @@ public final class BundledAssets {
 			Map<String, Map<Identifier, Resource>> all = new LinkedHashMap<>();
 			for (String dir : LISTED) {
 				Map<Identifier, Resource> found = new LinkedHashMap<>();
+				if (dir.equals("font")) {
+					for (String name : FONTS) {
+						Identifier id = Identifier.of("mangoconfig", "font/" + name + ".json");
+						if (exists(file(id))) found.put(id, resource(id));
+					}
+					all.put(dir, found);
+					continue;
+				}
 				for (int step = 0; step <= 200; step += 10) {
 					Identifier id = Identifier.of("mangoconfig",
 						dir + "/saturation_" + String.format(java.util.Locale.ROOT, "%03d", step) + ".json");
