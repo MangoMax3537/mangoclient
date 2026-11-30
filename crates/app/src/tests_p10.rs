@@ -896,7 +896,7 @@ const CF_FABRIC: &str = r#"{
   "gameVersion": "1.21.1",
   "baseModLoader": { "name": "fabric-0.16.5-1.21.1", "type": 4, "minecraftVersion": "1.21.1" },
   "isMemoryOverride": true,
-  "allocatedMemory": 6144
+  "allocatedMemory": 3072
 }"#;
 
 #[test]
@@ -917,7 +917,7 @@ fn curseforge_instance_files_are_read_for_every_loader() {
             "0.16.5"
         )
     );
-    assert_eq!(f.ram_hint.and_then(|h| h.recommended_mb), Some(6144));
+    assert_eq!(f.ram_hint.and_then(|h| h.recommended_mb), Some(3072));
 
     let forge =
         parse(br#"{"gameVersion":"1.20.1","baseModLoader":{"name":"forge-47.2.0","type":1}}"#)
@@ -999,7 +999,7 @@ async fn importing_a_curseforge_instance_copies_its_files() {
             "1.21.1",
             Loader::Fabric,
             Some("0.16.5"),
-            Some(6144)
+            Some(3072)
         )
     );
     let inst = f.inst(&view.id);
