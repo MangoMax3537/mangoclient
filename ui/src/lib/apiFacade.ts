@@ -79,6 +79,8 @@ export const COMMANDS = {
   pickFolder: 'pick_folder',
   pickSaveFile: 'pick_save_file',
   pickImportFile: 'pick_import_file',
+  pickImportFolder: 'pick_import_folder',
+  curseforgeInstances: 'curseforge_instances',
   worldsList: 'worlds_list',
   worldOpenFolder: 'world_open_folder',
   worldBackup: 'world_backup',

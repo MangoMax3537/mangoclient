@@ -6,13 +6,15 @@
   import { app, t } from '../lib/stores.svelte';
   import type { RamHint } from '../lib/types';
 
-  let { plan }: { plan: { ram: RamHint | null; appliedRamMb: number | null } } = $props();
+  let { plan }: { plan: { ram: RamHint | null; appliedRamMb: number | null; kind?: string } } = $props();
+  // A CurseForge app instance brings the memory it was given there, not a pack author's advice.
+  const packKey = $derived(plan.kind === 'curseforge' ? 'ram.plan.curseforge' : 'ram.plan.pack');
   const r = $derived(planRam(plan, app.config?.ram ?? app.defaultRamMb));
 </script>
 
 <p class="ramline" data-from={r.fromPack ? 'pack' : 'default'}>
   <MemoryIcon weight="bold" size={16} aria-hidden="true" />
-  <span>{t(r.fromPack ? 'ram.plan.pack' : 'ram.plan.default', { ram: fmtRam(r.mb) })}{#if r.capMb !== null}{" "}<span class="cap">{t('ram.plan.cap', { ram: fmtRam(r.capMb) })}</span>{/if}</span>
+  <span>{t(r.fromPack ? packKey : 'ram.plan.default', { ram: fmtRam(r.mb) })}{#if r.capMb !== null}{" "}<span class="cap">{t('ram.plan.cap', { ram: fmtRam(r.capMb) })}</span>{/if}</span>
 </p>
 
 <style>

@@ -34,8 +34,13 @@ public final class Icons {
 		}
 	}
 
+	/** MangoClient's own logo, the pixel mango of the launcher (ui/src/assets/brand). */
+	public static final Identifier LOGO = Identifier.of("mangoconfig", "textures/icons/mangoclient_logo.png");
+
 	public static Identifier homeIcon(String name, boolean hot) {
 		String key = name.toLowerCase(Locale.ROOT);
+		// MangoConfig's buttons wear the client's logo, in colour, hovered or not.
+		if (key.equals("mangoconfig")) return LOGO;
 		String suffix = hot ? "_hover.png" : (key.equals("mangoconfig") ? "_on.png" : "_off.png");
 		return Identifier.of("mangoconfig", "textures/icons/" + key + suffix);
 	}

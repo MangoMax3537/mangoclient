@@ -20,7 +20,7 @@ MangoClient brings Modrinth discovery, separate Minecraft setups, and account sw
 
 - **Profiles that stay separate** — each profile has its own game version, loader, mods, worlds, settings, memory, Java, window size, icon, background, group and tags, and playtime. Right-click an instance for its menu; a click opens it in the Library (on Home a click selects it, a double click opens it).
 - **Modrinth built in** — mods, shaders, resource packs and modpacks. Installing asks which instances to use (instances that already have the project or cannot take it are dimmed with the reason) and shows required and optional dependencies before anything is installed. Mods, shaders and resource packs have their own tabs per instance.
-- **Import and export** — import Modrinth `.mrpack` files and Prism/MultiMC instances, export an instance as `.mrpack`.
+- **Import and export** — import Modrinth `.mrpack` files, Prism/MultiMC instances and instances installed with the CurseForge app (found automatically, or pick the folder), export an instance as `.mrpack`.
 - **Safety nets** — world backups and instance snapshots (automatic before updates and removals), crash analysis in plain language, and a diagnostics export that scrubs paths and tokens.
 - **Microsoft and offline accounts** — switch accounts without restarting. Sign-in tokens are encrypted with a key that only exists on your device (kept in the system keystore). A skins page offers a 3D preview, skin upload, capes and a skin library.
 - **Automatic Java setup** — a compatible local Java or the matching Eclipse Temurin runtime, with a per-instance override.
@@ -31,7 +31,7 @@ MangoClient brings Modrinth discovery, separate Minecraft setups, and account sw
 - **Useful tools** — live server status with icons and quick join, screenshots, launcher/game/crash logs, mclo.gs sharing, storage controls, signed automatic updates.
 - **English and German UI.**
 
-CurseForge is not supported in 2.0 (Modrinth only).
+CurseForge has no browser in the launcher; Modrinth is the content source. Packs installed with the CurseForge app can be imported from the app's instance folder (Library → Import → From the CurseForge app). Their files are copied and nothing is downloaded, so no CurseForge API key is involved. A CurseForge modpack `.zip` only lists file ids and cannot be imported directly.
 
 ## Download
 
@@ -62,7 +62,7 @@ MangoClient checks GitHub Releases for updates and can install a new version fro
 
 ## MangoConfig compatibility
 
-MangoConfig `1.10.1` is bundled for Fabric and Quilt profiles running these Minecraft versions:
+MangoConfig `1.11.0` is bundled for Fabric and Quilt profiles running these Minecraft versions:
 
 `1.20.5`, `1.20.6`, and every supported release from `1.21` through `1.21.11`.
 

@@ -1,0 +1,16 @@
+{
+	"providers": [
+		{
+			"type": "ttf",
+			"file": "mangoconfig:inter_medium.ttf",
+			"size": 9,
+			"oversample": 6,
+			"shift": [0, 1],
+			"skip": []
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:default"
+		}
+	]
+}

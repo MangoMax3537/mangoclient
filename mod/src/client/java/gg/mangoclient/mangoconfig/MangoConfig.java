@@ -57,6 +57,7 @@ public class MangoConfig implements ClientModInitializer {
 
 		config = new ConfigFile();
 		config.load(MODULES);
+		Ui.load(config);
 
 		// Wrapped, because the presence rides on a third-party library nested in
 		// this jar: if it is ever missing, the HUD still has to come up.

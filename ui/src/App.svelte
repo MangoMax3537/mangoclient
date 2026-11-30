@@ -100,6 +100,7 @@
   {#if nav.backgroundPicker}<Lazy load={dialogs.backgroundPicker} props={{ profileId: nav.backgroundPicker, onclose: () => (nav.backgroundPicker = null) }} />{/if}
   {#if servers.join}<Lazy load={dialogs.serverJoin} props={{ server: servers.join, onclose: () => (servers.join = null) }} />{/if}
   {#if pf.imp && pf.impOpen}<Lazy load={dialogs.importDialog} />{/if}
+  {#if pf.cf}<Lazy load={dialogs.curseforgeImport} />{/if}
   {#if pf.exp}<Lazy load={dialogs.exportDialog} props={{ profileId: pf.exp.profileId, onclose: () => (pf.exp = null) }} />{/if}
   {#if pf.diag}<Lazy load={dialogs.diagnosticsDialog} props={{ profileId: pf.diag.profileId, onclose: () => (pf.diag = null) }} />{/if}
   {#if pf.crash}<Lazy load={dialogs.crashPanel} props={{ profileId: pf.crash.profileId, logId: pf.crash.logId, onclose: () => (pf.crash = null) }} />{/if}

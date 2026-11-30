@@ -60,7 +60,7 @@
         <div><dt>{t('col.version')}</dt><dd class="mono">{plan.mcVersion}</dd></div>
         <div><dt>{t('col.loader')}</dt><dd><span class="chip mono">{plan.loader === 'vanilla' ? t('profile.vanilla') : `${plan.loader} ${plan.loaderVersion ?? ''}`.trim()}</span></dd></div>
         <div><dt>{t('flow.pack.files')}</dt><dd class="mono">{plan.fileCount}</dd></div>
-        <div><dt>{t('flow.pack.size')}</dt><dd class="mono">{plan.sizeBytes !== null ? fmtBytes(plan.sizeBytes, lang()) : t('import.sizeUnknown')}</dd></div>
+        <div><dt>{t(plan.kind === 'mrpack' ? 'flow.pack.size' : 'import.size')}</dt><dd class="mono">{plan.sizeBytes !== null ? fmtBytes(plan.sizeBytes, lang()) : t('import.sizeUnknown')}</dd></div>
       </dl>
 
       <PlanRam {plan} />
@@ -101,6 +101,7 @@
   .hd p { margin: 0; }
   .kind { font-weight: 600; color: var(--paper); border-color: var(--accent-fill); }
   .kind.prism { border-color: var(--sky); }
+  .kind.curseforge { border-color: var(--tomato); }
   .lbl { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--paper-dim); margin-bottom: 4px; }
   .field { width: 100%; }
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0 0; border: 1px solid var(--line); }

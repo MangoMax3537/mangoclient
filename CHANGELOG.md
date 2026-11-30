@@ -1,3 +1,17 @@
+### MangoClient 2.1.0
+
+- **Import from the CurseForge app.** Library → Import → *From the CurseForge app* lists the instances the CurseForge app installed on this computer (name, Minecraft version, loader, number of mods); *Choose folder…* finds one stored elsewhere. Importing copies its mods, configs, worlds, resource packs and options into a new instance and keeps the memory you gave it in the app. Nothing is downloaded and the original instance is left as it is.
+- A CurseForge modpack `.zip` still cannot be imported (it only lists file ids); the message now points to the CurseForge app import instead.
+- Imports that copy files (CurseForge, Prism / MultiMC) show "Size" instead of "Download size".
+- Ships MangoConfig 1.11.0 (below).
+
+### MangoConfig 1.11.0
+
+- **Two looks, one switch.** *Client* is MangoClient 2.0 itself: its colours, notched corners, square switches and the launcher's typefaces (Inter and Bricolage Grotesque). *Minecraft* is the game's own options screen: full window, title over the header separator, vanilla buttons, sliders, text fields and the list background, ON/OFF buttons, tooltips and the click sound. Switch in the footer of MangoConfig (or press L); the choice is saved and also applies to the home screen and the HUD editor. Resource packs that restyle Minecraft's widgets restyle the Minecraft look too.
+- The MangoConfig buttons on the home screen show the MangoClient logo.
+- Buttons other mods add to Minecraft's title screen (Mod Menu's *Mods*, Flashback's replays, ...) now appear on the MangoClient home screen: text buttons in the column, icon buttons in the top bar.
+- MangoConfig's own fonts (the rank mangos in the tab list) now load without Fabric API.
+
 ### MangoClient 2.0.0
 
 A complete rewrite: the launcher core is now Rust, the app is a Tauri shell with a new interface. It ships MangoConfig 1.10.1.

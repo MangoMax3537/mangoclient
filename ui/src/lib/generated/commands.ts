@@ -13,6 +13,7 @@ import type { ContentOpenFolderArgs } from "./ContentOpenFolderArgs";
 import type { ContentToggleArgs } from "./ContentToggleArgs";
 import type { CrashAnalyzeArgs } from "./CrashAnalyzeArgs";
 import type { CrashReport } from "./CrashReport";
+import type { CurseForgeInstance } from "./CurseForgeInstance";
 import type { DiagnosticsExportArgs } from "./DiagnosticsExportArgs";
 import type { FileExport } from "./FileExport";
 import type { GameLaunchArgs } from "./GameLaunchArgs";
@@ -155,6 +156,7 @@ export type CommandMap = {
   "pick_image_file": { args: PickArgs; result: string | null };
   "pick_import_file": { args: PickArgs; result: string | null };
   "pick_folder": { args: PickArgs; result: string | null };
+  "pick_import_folder": { args: PickArgs; result: string | null };
   "pick_save_file": { args: PickSaveArgs; result: string | null };
   "worlds_list": { args: ProfileIdArgs; result: Array<World> };
   "world_open_folder": { args: ProfileIdArgs; result: string };
@@ -166,6 +168,7 @@ export type CommandMap = {
   "snapshot_create": { args: SnapshotCreateArgs; result: Backup };
   "instance_export": { args: InstanceExportArgs; result: FileExport };
   "instance_import_plan": { args: InstanceImportPlanArgs; result: ImportPlan };
+  "curseforge_instances": { args: NoArgs; result: Array<CurseForgeInstance> };
   "instance_import": { args: InstanceImportArgs; result: ProfileView };
   "crash_analyze": { args: CrashAnalyzeArgs; result: CrashReport };
   "diagnostics_export": { args: DiagnosticsExportArgs; result: FileExport };

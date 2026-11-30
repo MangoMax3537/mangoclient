@@ -397,6 +397,7 @@ table! {
     "pick_image_file": PickArgs => Option<String> = |s, a| s.pick_image_file(a.title).await;
     "pick_import_file": PickArgs => Option<String> = |s, a| s.pick_import_file(a.title).await;
     "pick_folder": PickArgs => Option<String> = |s, a| s.pick_folder(a.title).await;
+    "pick_import_folder": PickArgs => Option<String> = |s, a| s.pick_import_folder(a.title).await;
     "pick_save_file": PickSaveArgs => Option<String> =
         |s, a| s.pick_save_file(a.title, a.default_name).await;
     "worlds_list": ProfileIdArgs => Vec<World> = |s, a| s.worlds_list(a.profile_id).await;
@@ -418,6 +419,8 @@ table! {
     };
     "instance_import_plan": InstanceImportPlanArgs => ImportPlan =
         |s, a| s.instance_import_plan(a.file_path).await;
+    "curseforge_instances": NoArgs => Vec<crate::import::CurseForgeInstance> =
+        |s, _a| s.curseforge_instances().await;
     "instance_import": InstanceImportArgs => ProfileView =
         |s, a| s.instance_import(a.file_path, a.name).await;
     "crash_analyze": CrashAnalyzeArgs => CrashReport =

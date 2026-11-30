@@ -62,7 +62,7 @@ public class HudEditorScreen extends CompatScreen {
 	@Override
 	public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		ctx.fill(0, 0, this.width, this.height, Theme.withAlpha(Theme.SCRIM, 0x66));
+		ctx.fill(0, 0, this.width, this.height, Ui.withAlpha(Ui.SCRIM, 0x66));
 
 		MangoConfig.renderModules(ctx, mc, true);
 
@@ -71,17 +71,17 @@ public class HudEditorScreen extends CompatScreen {
 			if (!module.enabled) continue;
 			int[] b = MangoConfig.bounds(mc, module);
 			boolean hot = module == hover;
-			outline(ctx, b[0], b[1], b[2], b[3], hot ? Theme.BRAND_HOVER : Theme.BRAND);
+			outline(ctx, b[0], b[1], b[2], b[3], hot ? (Ui.minecraft() ? 0xFFFFFFFF : Ui.ACCENT_HOVER) : Ui.ACCENT);
 			if (hot && dragging == null) drawGear(ctx, gearRect(b), mouseX, mouseY);
 		}
 
 		String hint = hover != null
 			? hover.name + " · " + hover.scale.value + "% · Scroll to resize"
 			: "Drag to move · Scroll to resize · Esc to go back";
-		int w = this.textRenderer.getWidth(hint);
+		int w = Ui.width(this.textRenderer, hint);
 		int hx = (this.width - w) / 2;
-		ctx.fill(hx - 6, this.height - 24, hx + w + 6, this.height - 10, Theme.SURFACE_2);
-		ctx.drawText(this.textRenderer, hint, hx, this.height - 20, Theme.TEXT_2, false);
+		Ui.plate(ctx, hx - 7, this.height - 25, w + 14, 16);
+		Ui.text(ctx, this.textRenderer, hint, hx, this.height - 21, Ui.TEXT_2);
 
 		super.render(ctx, mouseX, mouseY, delta);
 	}
@@ -89,11 +89,15 @@ public class HudEditorScreen extends CompatScreen {
 	/** A tiny sliders icon drawn from fills, so no font has to carry a gear. */
 	private void drawGear(DrawContext ctx, int[] r, int mouseX, int mouseY) {
 		boolean hot = inside(mouseX, mouseY, r);
-		ctx.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, hot ? Theme.BRAND : Theme.SURFACE_4);
-		ctx.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], Theme.SURFACE_2);
+		if (Ui.minecraft()) {
+			Ui.vanillaButton(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, hot, true);
+		} else {
+			Ui.rect(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, Ui.RAISED);
+			Ui.outline(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, hot ? Ui.ACCENT : Ui.LINE);
+		}
 		int x = r[0] + 2;
 		int w = r[2] - 4;
-		int fg = hot ? Theme.BRAND_HOVER : Theme.TEXT_2;
+		int fg = hot ? Ui.ACCENT_HOVER : Ui.TEXT_2;
 		for (int i = 0; i < 3; i++) {
 			int y = r[1] + 3 + i * 3;
 			ctx.fill(x, y, x + w, y + 1, fg);

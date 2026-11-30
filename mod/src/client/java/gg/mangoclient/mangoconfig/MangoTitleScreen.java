@@ -5,6 +5,11 @@ import gg.mangoclient.mangoconfig.compat.CompatScreen;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
 import net.minecraft.client.gui.screen.option.AccessibilityOptionsScreen;
@@ -23,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * MangoClient's home screen, shown in place of vanilla's title screen.
@@ -46,10 +52,6 @@ public class MangoTitleScreen extends CompatScreen {
 	private static final int EDGE = 8;
 	/** GUI pixels per pixel of the mango: big, but still on the pixel grid. */
 	private static final int LOGO_SCALE = 2;
-
-	/** Translucent enough that the panorama glows through, as on the launcher. */
-	private static final int PLATE = 0xC8141210;
-	private static final int PLATE_HOVER = 0xE02A2621;
 
 	/** The mango as runs of {x, y, length, argb}, read once from logo.bin. */
 	private static int[][] logo;
@@ -75,6 +77,53 @@ public class MangoTitleScreen extends CompatScreen {
 
 	@Override
 	public boolean shouldCloseOnEsc() {
+		return false;
+	}
+
+	// --- buttons other mods put on the title screen ------------------------------
+
+	/** What vanilla itself puts on its title screen; everything else came from a mod. */
+	private static final Set<String> VANILLA_KEYS = Set.of(
+		"menu.singleplayer", "menu.multiplayer", "menu.online", "menu.options", "menu.quit",
+		"menu.playdemo", "menu.resetdemo", "options.language", "options.accessibility",
+		"narrator.button.language", "narrator.button.accessibility", "title.credits");
+
+	/** Buttons with words on them (Mod Menu's "Mods"): drawn in the column, in the current look. */
+	private final List<ClickableWidget> modButtons = new ArrayList<>();
+	/** Icon buttons (Flashback's replays, Mod Menu in its icon style): drawn as they are, in the top bar. */
+	private final List<ClickableWidget> modIcons = new ArrayList<>();
+
+	/**
+	 * This screen replaces vanilla's, so whatever other mods add to vanilla's
+	 * never shows up by itself. A vanilla title screen is therefore built off
+	 * screen - every mod's init hook runs on it as usual - and the buttons on it
+	 * that vanilla does not make are taken over. Pressing one presses theirs, so
+	 * each mod opens its own screen, with vanilla's title screen as the parent
+	 * (which comes back here when it is shown).
+	 */
+	@Override
+	protected void init() {
+		modButtons.clear();
+		modIcons.clear();
+		try {
+			TitleScreen vanilla = new TitleScreen();
+			Compat.initScreen(vanilla, MinecraftClient.getInstance(), this.width, this.height);
+			for (Element element : vanilla.children()) {
+				if (!(element instanceof ClickableWidget widget) || !widget.visible || isVanilla(widget)) continue;
+				if (widget.getWidth() <= 40) modIcons.add(widget);
+				else modButtons.add(widget);
+			}
+		} catch (Throwable ignored) {
+			// A mod whose hook cannot cope with this simply does not get a button here.
+			modButtons.clear();
+			modIcons.clear();
+		}
+	}
+
+	private static boolean isVanilla(ClickableWidget widget) {
+		if (widget.getMessage().getContent() instanceof TranslatableTextContent t) {
+			return VANILLA_KEYS.contains(t.getKey());
+		}
 		return false;
 	}
 
@@ -124,24 +173,30 @@ public class MangoTitleScreen extends CompatScreen {
 	}
 
 	private void text(DrawContext ctx, Text text, int x, int y, int colour, boolean shadow) {
-		if (textVisible()) ctx.drawText(this.textRenderer, text, x, y, a(colour), shadow);
+		if (textVisible()) ctx.drawText(this.textRenderer, Ui.styled(text, false), x, y, a(colour), shadow);
 	}
 
 	private void text(DrawContext ctx, String text, int x, int y, int colour, boolean shadow) {
-		if (textVisible()) ctx.drawText(this.textRenderer, text, x, y, a(colour), shadow);
+		if (textVisible()) ctx.drawText(this.textRenderer, Ui.styled(text), x, y, a(colour), shadow);
 	}
 
-	/** A plate with its corners cut by a pixel, which reads as rounded at GUI scale. */
-	private void plate(DrawContext ctx, int x, int y, int w, int h, int colour) {
-		int c = a(colour);
-		ctx.fill(x + 1, y, x + w - 1, y + h, c);
-		ctx.fill(x, y + 1, x + 1, y + h - 1, c);
-		ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, c);
+	/**
+	 * A clickable surface over the panorama, in the current look: a see-through
+	 * notched pane with a hard line (the launcher), or a stone button.
+	 */
+	private void surface(DrawContext ctx, int x, int y, int w, int h, float hover) {
+		Ui.alpha = alpha;
+		if (Ui.minecraft()) {
+			Ui.vanillaButton(ctx, x, y, w, h, hover > 0.5f, true);
+		} else {
+			int fill = Ui.mix(0xB816181C, 0xE01C1F24, hover);
+			Ui.notchBox(ctx, x, y, w, h, Math.min(6, h / 3), fill, Ui.mix(Ui.LINE, Ui.TEXT_3, hover * 0.6f));
+		}
+		Ui.alpha = 1f;
 	}
 
-	/** The lit top edge every plate on the launcher has. */
-	private void topEdge(DrawContext ctx, int x, int y, int w, int colour) {
-		ctx.fill(x + 1, y, x + w - 1, y + 1, a(colour));
+	private boolean shadow() {
+		return Ui.shadow();
 	}
 
 
@@ -187,7 +242,8 @@ public class MangoTitleScreen extends CompatScreen {
 		MinecraftClient mc = MinecraftClient.getInstance();
 
 		int logoBlock = logoH * LOGO_SCALE + 6 + 18;
-		int columnH = logoBlock + 14 + 4 * BUTTON_H + 3 * BUTTON_GAP + 16 + QUIT_H;
+		int count = 4 + modButtons.size();
+		int columnH = logoBlock + 14 + count * BUTTON_H + (count - 1) * BUTTON_GAP + 16 + QUIT_H;
 		// A short window shrinks the whole column rather than letting it run
 		// under the bars at the top and the version line at the bottom.
 		float fit = Math.min(1f, (this.height - 2 * (BAR_H + EDGE + 4)) / (float) columnH);
@@ -212,13 +268,17 @@ public class MangoTitleScreen extends CompatScreen {
 
 		Text mango = Text.literal("MANGO").formatted(Formatting.BOLD);
 		Text client = Text.literal("CLIENT").formatted(Formatting.BOLD);
-		int wordW = this.textRenderer.getWidth(mango) + this.textRenderer.getWidth(client);
+		// Measured in the face they are drawn in, the display face in the client look.
+		int mangoW = this.textRenderer.getWidth(Ui.styled(mango, true));
+		int wordW = mangoW + this.textRenderer.getWidth(Ui.styled(client, true));
 		Compat.push(ctx);
 		Compat.translate(ctx, 0, logoH * LOGO_SCALE + 6);
 		Compat.scale(ctx, 2f, 2f);
 		int wx = -wordW / 2;
-		text(ctx, mango, wx, 0, Theme.BRAND, true);
-		text(ctx, client, wx + this.textRenderer.getWidth(mango), 0, Theme.TEXT, true);
+		Ui.alpha = alpha;
+		Ui.title(ctx, this.textRenderer, mango, wx, 0, Ui.ACCENT, true);
+		Ui.title(ctx, this.textRenderer, client, wx + mangoW, 0, Ui.TEXT, true);
+		Ui.alpha = 1f;
 		Compat.pop(ctx);
 
 		int y = logoBlock + 14;
@@ -229,6 +289,10 @@ public class MangoTitleScreen extends CompatScreen {
 				? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this)));
 		y = button(ctx, "options", Text.translatable("menu.options"), y, mx, my, false,
 			() -> mc.setScreen(new OptionsScreen(this, mc.options)));
+		for (int i = 0; i < modButtons.size(); i++) {
+			ClickableWidget widget = modButtons.get(i);
+			y = button(ctx, "mod:" + i, widget.getMessage(), y, mx, my, false, () -> Compat.press(widget));
+		}
 		y = button(ctx, "mangoconfig", Text.literal("MANGOCONFIG").formatted(Formatting.BOLD), y, mx, my,
 			true, () -> mc.setScreen(new MangoConfigScreen()));
 
@@ -236,12 +300,19 @@ public class MangoTitleScreen extends CompatScreen {
 		int qy = y - BUTTON_GAP + 16;
 		boolean hot = inside(mx, my, -QUIT_W / 2, qy, QUIT_W, QUIT_H);
 		float h = ease(anim("quit", hot, 12f));
-		plate(ctx, -QUIT_W / 2, qy, QUIT_W, QUIT_H, Theme.withAlpha(Theme.BRAND, Math.round(0x30 + 0x30 * h)));
+		if (Ui.minecraft()) {
+			surface(ctx, -QUIT_W / 2, qy, QUIT_W, QUIT_H, h);
+		} else {
+			Ui.alpha = alpha;
+			Ui.notchBox(ctx, -QUIT_W / 2, qy, QUIT_W, QUIT_H, 5,
+				Ui.withAlpha(Ui.ACCENT, Math.round(0x20 + 0x28 * h)), Ui.withAlpha(Ui.ACCENT, Math.round(0x60 + 0x60 * h)));
+			Ui.alpha = 1f;
+		}
 		Text quit = Text.translatable("menu.quit").copy().formatted(Formatting.BOLD);
 		String label = quit.getString().toUpperCase(Locale.ROOT);
 		Text upper = Text.literal(label).formatted(Formatting.BOLD);
-		text(ctx, upper, -this.textRenderer.getWidth(upper) / 2, qy + (QUIT_H - 8) / 2,
-			Theme.mix(Theme.BRAND, Theme.BRAND_HOVER, h), false);
+		text(ctx, upper, -Ui.width(this.textRenderer, upper) / 2, qy + (QUIT_H - 8) / 2,
+			Ui.minecraft() ? 0xFFFFFFFF : Ui.mix(Ui.ACCENT, Ui.ACCENT_HOVER, h), shadow());
 		hits.add(new Hit(Math.round(cx - QUIT_W / 2f * fit), Math.round(top + slide + qy * fit),
 			Math.round(QUIT_W * fit), Math.round(QUIT_H * fit), mc::scheduleStop));
 
@@ -266,40 +337,34 @@ public class MangoTitleScreen extends CompatScreen {
 		float h = ease(anim(key, hot, 12f));
 
 		if (primary) {
-			// The one orange button, like the launcher's Play: a warm gradient
-			// that lifts a shade under the cursor.
-			int topColour = Theme.mix(Theme.BRAND, Theme.BRAND_HOVER, h);
-			int c1 = a(topColour);
-			int c2 = a(Theme.mix(Theme.BRAND_DEEP, Theme.BRAND, h * 0.5f));
-			ctx.fillGradient(x + 1, y, x + BUTTON_W - 1, y + BUTTON_H, c1, c2);
-			ctx.fillGradient(x, y + 1, x + 1, y + BUTTON_H - 1, c1, c2);
-			ctx.fillGradient(x + BUTTON_W - 1, y + 1, x + BUTTON_W, y + BUTTON_H - 1, c1, c2);
-			topEdge(ctx, x, y, BUTTON_W, 0x40FFFFFF);
+			// The one accent button, like the launcher's Play.
+			Ui.alpha = alpha;
+			Ui.accentButton(ctx, x, y, BUTTON_W, BUTTON_H, h);
+			Ui.alpha = 1f;
 		} else {
-			plate(ctx, x, y, BUTTON_W, BUTTON_H, h > 0.01f ? lerp(PLATE, PLATE_HOVER, h) : PLATE);
-			topEdge(ctx, x, y, BUTTON_W, Theme.BTN_BORDER);
-			// An orange tick grows in on the left under the cursor.
+			surface(ctx, x, y, BUTTON_W, BUTTON_H, h);
+			// An accent tick grows in on the left under the cursor.
 			int tick = Math.round(h * (BUTTON_H - 8));
-			if (tick > 0) {
-				ctx.fill(x + 1, y + (BUTTON_H - tick) / 2, x + 3, y + (BUTTON_H + tick) / 2, a(Theme.BRAND));
+			if (tick > 0 && !Ui.minecraft()) {
+				ctx.fill(x + 1, y + (BUTTON_H - tick) / 2, x + 4, y + (BUTTON_H + tick) / 2, a(Ui.ACCENT));
 			}
 		}
 
-		int labelW = this.textRenderer.getWidth(label);
-		int iconSize = 14;
-		int contentW = iconSize + 6 + labelW;
+		int labelW = Ui.width(this.textRenderer, label);
+		// A mod's button brings no icon of ours; it is just its label.
+		Identifier icon = key.startsWith("mod:") ? null : Icons.homeIcon(key, primary || hot);
+		int iconSize = icon == null ? 0 : 14;
+		int contentW = iconSize + (icon == null ? 0 : 6) + labelW;
 		int ix = -contentW / 2;
-		int textColour = primary ? Theme.TEXT : Theme.mix(Theme.TEXT_2, Theme.TEXT, h);
-		Compat.drawTexture(ctx, Icons.homeIcon(key, primary || hot), ix, y + (BUTTON_H - iconSize) / 2, iconSize, iconSize);
-		text(ctx, label, ix + iconSize + 6, y + (BUTTON_H - 8) / 2, textColour, primary);
+		int textColour;
+		// Vanilla writes white on its buttons; MangoConfig's own stays gold.
+		if (Ui.minecraft()) textColour = primary ? Ui.ACCENT : 0xFFFFFFFF;
+		else textColour = primary ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_2, Ui.TEXT, h);
+		if (icon != null) Compat.drawTexture(ctx, icon, ix, y + (BUTTON_H - iconSize) / 2, iconSize, iconSize);
+		text(ctx, label, ix + contentW - labelW, y + (BUTTON_H - 8) / 2, textColour, shadow());
 
 		pending.add(new Hit(x, y, BUTTON_W, BUTTON_H, action));
 		return y + BUTTON_H + BUTTON_GAP;
-	}
-
-	private static int lerp(int from, int to, float t) {
-		int a = Math.round(((from >>> 24) & 0xFF) * (1 - t) + ((to >>> 24) & 0xFF) * t);
-		return Theme.withAlpha(Theme.mix(from | 0xFF000000, to | 0xFF000000, t), a);
 	}
 
 	private void drawTopBar(DrawContext ctx, int mouseX, int mouseY) {
@@ -325,8 +390,7 @@ public class MangoTitleScreen extends CompatScreen {
 			x -= BAR_H;
 			boolean hot = inside(mouseX, mouseY, x, y, BAR_H, BAR_H);
 			float h = ease(anim("bar:" + name, hot, 12f));
-			plate(ctx, x, y, BAR_H, BAR_H, lerp(PLATE, PLATE_HOVER, h));
-			topEdge(ctx, x, y, BAR_H, Theme.BTN_BORDER);
+			surface(ctx, x, y, BAR_H, BAR_H, h);
 			int iconSize = 14;
 			Compat.drawTexture(ctx, Icons.homeIcon(iconKey, hot), x + (BAR_H - iconSize) / 2, y + (BAR_H - iconSize) / 2, iconSize, iconSize);
 			hits.add(new Hit(x, y, BAR_H, BAR_H, (Runnable) b[2]));
@@ -337,13 +401,28 @@ public class MangoTitleScreen extends CompatScreen {
 			x -= 4;
 		}
 
+		// Icon buttons from other mods, drawn as the mod draws them, so its own
+		// icon shows; pressing one presses theirs.
+		for (ClickableWidget widget : modIcons) {
+			x -= BAR_H;
+			widget.setX(x);
+			widget.setY(y);
+			widget.setDimensions(BAR_H, BAR_H);
+			widget.render(ctx, mouseX, mouseY, 0f);
+			hits.add(new Hit(x, y, BAR_H, BAR_H, () -> Compat.press(widget)));
+			if (inside(mouseX, mouseY, x, y, BAR_H, BAR_H)) {
+				hover = widget.getMessage().getString();
+				hoverX = x + BAR_H / 2;
+			}
+			x -= 4;
+		}
+
 		// The player: face and name, the way the launcher's account chip reads.
 		String user = mc.getSession().getUsername().toUpperCase(Locale.ROOT);
 		Text name = Text.literal(user).formatted(Formatting.BOLD);
-		int chipW = 6 + 12 + 6 + this.textRenderer.getWidth(name) + 8;
+		int chipW = 6 + 12 + 6 + Ui.width(this.textRenderer, name) + 8;
 		x -= chipW;
-		plate(ctx, x, y, chipW, BAR_H, PLATE);
-		topEdge(ctx, x, y, chipW, Theme.BTN_BORDER);
+		surface(ctx, x, y, chipW, BAR_H, 0f);
 		if (alpha > 0.5f) {
 			try {
 				Compat.drawFace(ctx, mc, x + 6, y + (BAR_H - 12) / 2, 12);
@@ -351,35 +430,36 @@ public class MangoTitleScreen extends CompatScreen {
 				// A skin that cannot be fetched leaves just the name.
 			}
 		}
-		text(ctx, name, x + 6 + 12 + 6, y + (BAR_H - 8) / 2, Theme.TEXT, false);
+		text(ctx, name, x + 6 + 12 + 6, y + (BAR_H - 8) / 2, Ui.TEXT, shadow());
 
 		if (hover != null) tooltip(ctx, hover, hoverX, y + BAR_H + 4);
 	}
 
 	private void tooltip(DrawContext ctx, String label, int centreX, int y) {
-		int w = this.textRenderer.getWidth(label) + 10;
+		int w = Ui.width(this.textRenderer, label) + 10;
 		int x = Math.min(this.width - EDGE - w, centreX - w / 2);
-		plate(ctx, x, y, w, 14, 0xF0191614);
-		text(ctx, label, x + 5, y + 3, Theme.TEXT_2, false);
+		Ui.alpha = alpha;
+		Ui.plate(ctx, x, y, w, 14);
+		Ui.alpha = 1f;
+		text(ctx, label, x + 5, y + 3, Ui.TEXT_2, shadow());
 	}
 
 	private void drawDiscord(DrawContext ctx, int mouseX, int mouseY) {
 		String title = "Join our Discord";
 		String link = DISCORD.replace("https://", "");
 		int iconSize = 16;
-		int w = 8 + iconSize + 8 + Math.max(this.textRenderer.getWidth(title),
-			this.textRenderer.getWidth(link)) + 10;
+		int w = 8 + iconSize + 8 + Math.max(Ui.width(this.textRenderer, title),
+			Ui.width(this.textRenderer, link)) + 10;
 		int h = 30;
 		int x = EDGE;
 		int y = EDGE;
 		boolean hot = inside(mouseX, mouseY, x, y, w, h);
 		float e = ease(anim("discord", hot, 12f));
-		plate(ctx, x, y, w, h, lerp(PLATE, PLATE_HOVER, e));
-		topEdge(ctx, x, y, w, Theme.BTN_BORDER);
+		surface(ctx, x, y, w, h, e);
 		Compat.drawTexture(ctx, Icons.homeIcon("discord", hot), x + 8, y + (h - iconSize) / 2, iconSize, iconSize);
 		int tx = x + 8 + iconSize + 8;
-		text(ctx, title, tx, y + 6, Theme.TEXT, false);
-		text(ctx, link, tx, y + 16, Theme.mix(Theme.TEXT_3, Theme.BRAND_HOVER, e), false);
+		text(ctx, title, tx, y + 6, Ui.TEXT, shadow());
+		text(ctx, link, tx, y + 16, Ui.mix(Ui.TEXT_3, Ui.ACCENT_HOVER, e), shadow());
 		hits.add(new Hit(x, y, w, h, () -> Util.getOperatingSystem().open(DISCORD)));
 	}
 
@@ -389,7 +469,7 @@ public class MangoTitleScreen extends CompatScreen {
 		String mod = FabricLoader.getInstance().getModContainer("mangoconfig")
 			.map(m -> m.getMetadata().getVersion().getFriendlyString().split("\\+")[0]).orElse("");
 		String line = "MangoClient  ·  Minecraft " + mc + "  ·  MangoConfig " + mod;
-		text(ctx, line, (this.width - this.textRenderer.getWidth(line)) / 2, this.height - 14, 0xB0A89F92, false);
+		text(ctx, line, (this.width - Ui.width(this.textRenderer, line)) / 2, this.height - 14, Ui.withAlpha(Ui.TEXT_3, 0xB0), shadow());
 	}
 
 	// --- input ---------------------------------------------------------------

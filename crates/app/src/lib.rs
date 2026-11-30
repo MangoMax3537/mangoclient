@@ -85,7 +85,7 @@ pub use host::{
     ClipboardImage, ExternalOpener, FileDialog, Host, LoginOutcome, LoginWindow, NoClipboard,
     NoFileDialog, NoLoginWindow, OpenFolder, SystemExternal, SystemOpener,
 };
-pub use import::{ImportKind, ImportPlan};
+pub use import::{CurseForgeInstance, ImportKind, ImportPlan};
 pub use java_cmds::{JavaInfo, JavaSourceName};
 pub use models::{
     ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget, LogEntry, LogKind,

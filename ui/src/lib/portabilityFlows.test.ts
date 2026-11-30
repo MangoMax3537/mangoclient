@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi, mockOptionsFromSearch } from './mockApi';
-import { SAMPLES } from './mockPortability';
+import { CF_INSTANCES, SAMPLES } from './mockPortability';
 import {
-  backToPlan, confirmImport, handleDropped, offerCrash, openCrash, openExport, pf, pickAndImport, renameImport, resetPortability, showModInContent,
+  backToPlan, closeCurseForgeImport, confirmImport, handleDropped, importCurseForge, openCurseForgeImport, pickCurseForgeFolder, offerCrash, openCrash, openExport, pf, pickAndImport, renameImport, resetPortability, showModInContent,
 } from './portability.svelte';
 import { actions, app, flow, init, installs, launches, nav, resetStores, runs, toasts } from './stores.svelte';
 import { activityItems } from './activity';
@@ -50,8 +50,51 @@ describe('part 9 flows against the mock', () => {
     handleDropped([SAMPLES[1]]);
     await tick(50);
     expect(pf.imp).toMatchObject({ s: 'error', code: 'import.unsupported_curseforge', during: 'plan' });
-    expect(translate('en', importErrorKey('import.unsupported_curseforge') as string)).toMatch(/CurseForge packs are not supported/);
-    expect(translate('de', importErrorKey('import.unsupported_curseforge') as string)).toMatch(/CurseForge-Packs werden nicht unterstützt/);
+    expect(translate('en', importErrorKey('import.unsupported_curseforge') as string)).toMatch(/From the CurseForge app/);
+    expect(translate('de', importErrorKey('import.unsupported_curseforge') as string)).toMatch(/Aus der CurseForge-App/);
+  });
+
+  it('lists the CurseForge app instances and imports one as a copy, with its memory', async () => {
+    const api = createMockApi({ timeScale: 0.01 });
+    await init(api);
+    const before = app.profiles.length;
+    const opening = openCurseForgeImport();
+    expect(pf.cf).toMatchObject({ loading: true });
+    await tick(50);
+    await opening;
+    expect(pf.cf?.loading).toBe(false);
+    expect(pf.cf?.list.map((i) => i.name)).toEqual(CF_INSTANCES.map((i) => i.name));
+
+    importCurseForge(pf.cf!.list[0]);
+    expect(pf.cf).toBeNull();
+    await tick(50);
+    expect(pf.imp).toMatchObject({ s: 'plan', path: CF_INSTANCES[0].path });
+    if (pf.imp?.s !== 'plan') throw new Error('no plan');
+    expect(pf.imp.plan).toMatchObject({ kind: 'curseforge', name: 'All the Mods 9', loader: 'forge', appliedRamMb: 8192 });
+
+    const done = confirmImport();
+    await tick(5000);
+    await done;
+    expect(app.profiles.length).toBe(before + 1);
+    expect(app.profiles.at(-1)).toMatchObject({ name: 'All the Mods 9', mcVersion: '1.20.1', loader: 'forge' });
+  });
+
+  it('a CurseForge instance in another folder is chosen with the folder picker; closing the list changes nothing', async () => {
+    const api = createMockApi({ timeScale: 0.01 });
+    await init(api);
+    void openCurseForgeImport();
+    await tick(50);
+    closeCurseForgeImport();
+    expect(pf.cf).toBeNull();
+    expect(pf.imp).toBeNull();
+
+    void openCurseForgeImport();
+    await tick(50);
+    const picking = pickCurseForgeFolder();
+    await tick(50);
+    await picking;
+    expect(pf.cf).toBeNull();
+    expect(pf.imp).toMatchObject({ s: 'plan', plan: { kind: 'curseforge', name: 'My CurseForge Pack' } });
   });
 
   it('imports with progress, adds and selects the instance and navigates to it', async () => {

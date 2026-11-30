@@ -4,6 +4,7 @@ import { toAppError } from './api';
 import {
   actions, app, eventHooks, errorText, getApi, installs, nav, openProfile, t, toast, tp,
 } from './stores.svelte';
+import type { CurseForgeInstance } from './types';
 import {
   classifyDrop, importDefaultName, importReduce, initialImport, nameValid, type ImportEvent, type ImportState,
 } from './portability';
@@ -17,10 +18,12 @@ export const pf = $state({
   crash: null as { profileId: string; logId?: string } | null,
   /** A file is being dragged over the window (drop hint overlay). */
   dragging: false,
+  /** The "From the CurseForge app" dialog: the instances found at the app's default locations. */
+  cf: null as null | { loading: boolean; list: CurseForgeInstance[]; error: string },
 });
 
 export function resetPortability(): void {
-  pf.imp = null; pf.impOpen = false; pf.exp = null; pf.diag = null; pf.crash = null; pf.dragging = false;
+  pf.imp = null; pf.impOpen = false; pf.exp = null; pf.diag = null; pf.crash = null; pf.dragging = false; pf.cf = null;
 }
 
 const step = (ev: ImportEvent): void => { if (pf.imp) pf.imp = importReduce(pf.imp, ev); };
@@ -78,6 +81,35 @@ export async function pickAndImport(): Promise<void> {
   try {
     const path = await getApi().pickImportFile({ title: t('import.title') });
     if (typeof path === 'string' && path) await openImportFor(path);
+  } catch (e) { toast(errorText(e), 'error'); }
+}
+
+/** Opens the CurseForge dialog and lists the app's instances (nothing is read beyond their `minecraftinstance.json` and `mods` folder). */
+export async function openCurseForgeImport(): Promise<void> {
+  if (importBusy()) { pf.impOpen = true; return; }
+  pf.cf = { loading: true, list: [], error: '' };
+  const mine = pf.cf; // read back: $state stores a proxy, and only that compares equal later
+  try {
+    const list = await getApi().curseforgeInstances();
+    if (pf.cf === mine) pf.cf = { loading: false, list, error: '' };
+  } catch (e) {
+    if (pf.cf === mine) pf.cf = { loading: false, list: [], error: errorText(e) };
+  }
+}
+
+export const closeCurseForgeImport = (): void => { pf.cf = null; };
+
+/** One listed instance: on to the usual import plan. */
+export function importCurseForge(inst: CurseForgeInstance): void {
+  pf.cf = null;
+  void openImportFor(inst.path);
+}
+
+/** An instance somewhere else (the app can keep them in any folder): the native folder picker, then the plan. */
+export async function pickCurseForgeFolder(): Promise<void> {
+  try {
+    const path = await getApi().pickImportFolder({ title: t('import.cf.pickTitle') });
+    if (typeof path === 'string' && path) { pf.cf = null; await openImportFor(path); }
   } catch (e) { toast(errorText(e), 'error'); }
 }
 

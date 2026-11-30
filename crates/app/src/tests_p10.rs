@@ -512,7 +512,11 @@ async fn plans_detect_the_kind_by_content_not_by_name() {
         .await
         .unwrap_err();
     assert_eq!(err.code, "import.unsupported_curseforge");
-    assert!(err.message.contains("not supported"), "{}", err.message);
+    assert!(
+        err.message.contains("CurseForge app"),
+        "points to the app import: {}",
+        err.message
+    );
     assert_eq!(f.profile_ids(), before);
 }
 
@@ -598,7 +602,8 @@ async fn plans_reject_bad_files_with_stable_codes() {
         "import.not_a_file"
     );
     assert_eq!(code(&dir.join("missing.zip")).await, "import.not_found");
-    assert_eq!(code(&dir).await, "import.not_a_file");
+    // A folder is only importable as a CurseForge instance.
+    assert_eq!(code(&dir).await, "import.not_an_instance");
     #[cfg(unix)]
     {
         let link = dir.join("link.zip");
@@ -864,6 +869,232 @@ async fn importing_a_curseforge_pack_is_refused_and_leaves_nothing_behind() {
     assert_eq!(err.code, "import.unsupported_curseforge");
     assert_eq!(f.profile_ids(), before, "no profile was created");
     assert!(p.exists(), "the user's file is kept");
+}
+
+// ---------------------------------------------------------------- CurseForge app instances
+
+fn write(path: &Path, bytes: &[u8]) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, bytes).unwrap();
+}
+
+/// A CurseForge app instance folder as the app leaves it.
+fn cf_instance(dir: &Path, json: &str) -> PathBuf {
+    write(&dir.join("minecraftinstance.json"), json.as_bytes());
+    write(&dir.join("mods/sodium.jar"), b"jar-sodium");
+    write(&dir.join("mods/iris.jar"), b"jar-iris");
+    write(&dir.join("config/sodium.json"), b"{}");
+    write(&dir.join("saves/World/level.dat"), b"level");
+    write(&dir.join("options.txt"), b"lang:de_de");
+    write(&dir.join("logs/latest.log"), b"old log");
+    write(&dir.join("crash-reports/c.txt"), b"crash");
+    dir.to_path_buf()
+}
+
+const CF_FABRIC: &str = r#"{
+  "name": "Fabulously Optimized",
+  "gameVersion": "1.21.1",
+  "baseModLoader": { "name": "fabric-0.16.5-1.21.1", "type": 4, "minecraftVersion": "1.21.1" },
+  "isMemoryOverride": true,
+  "allocatedMemory": 3072
+}"#;
+
+#[test]
+fn curseforge_instance_files_are_read_for_every_loader() {
+    use crate::import::parse_curseforge_instance as parse;
+    let f = parse(CF_FABRIC.as_bytes()).unwrap();
+    assert_eq!(
+        (
+            f.name.as_deref(),
+            f.mc_version.as_str(),
+            f.loader,
+            f.loader_version.as_str()
+        ),
+        (
+            Some("Fabulously Optimized"),
+            "1.21.1",
+            Loader::Fabric,
+            "0.16.5"
+        )
+    );
+    assert_eq!(f.ram_hint.and_then(|h| h.recommended_mb), Some(3072));
+
+    let forge =
+        parse(br#"{"gameVersion":"1.20.1","baseModLoader":{"name":"forge-47.2.0","type":1}}"#)
+            .unwrap();
+    assert_eq!(
+        (forge.loader, forge.loader_version.as_str()),
+        (Loader::Forge, "47.2.0")
+    );
+    assert_eq!(forge.ram_hint, None, "no override, no hint");
+
+    let old_forge =
+        parse(br#"{"gameVersion":"1.12.2","baseModLoader":{"name":"forge-1.12.2-14.23.5.2860"}}"#)
+            .unwrap();
+    assert_eq!(old_forge.loader_version, "14.23.5.2860");
+
+    let neo =
+        parse(br#"{"gameVersion":"1.21.1","baseModLoader":{"name":"neoforge-21.1.77","type":6}}"#)
+            .unwrap();
+    assert_eq!(
+        (neo.loader, neo.loader_version.as_str()),
+        (Loader::Neoforge, "21.1.77")
+    );
+
+    let quilt_by_type = parse(br#"{"gameVersion":"1.20.4","baseModLoader":{"name":"x","type":5,"forgeVersion":"0.26.0"}}"#).unwrap();
+    assert_eq!(
+        (quilt_by_type.loader, quilt_by_type.loader_version.as_str()),
+        (Loader::Quilt, "0.26.0")
+    );
+
+    let vanilla = parse(
+        "\u{feff}{\"name\":\"Plain\",\"gameVersion\":\"1.21.4\",\"baseModLoader\":null}".as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(
+        (vanilla.loader, vanilla.loader_version.as_str()),
+        (Loader::Vanilla, "")
+    );
+
+    assert_eq!(parse(b"{}").unwrap_err().code, "import.invalid_pack");
+    assert_eq!(
+        parse(br#"{"gameVersion":"1.20.1","baseModLoader":{"name":"liteloader-1","type":9}}"#)
+            .unwrap_err()
+            .code,
+        "import.invalid_pack"
+    );
+    assert_eq!(
+        parse(br#"{"gameVersion":"../../x","baseModLoader":null}"#)
+            .unwrap_err()
+            .code,
+        "import.invalid_pack"
+    );
+}
+
+#[tokio::test]
+async fn importing_a_curseforge_instance_copies_its_files() {
+    let f = fx();
+    let src = cf_instance(&f.scratch().join("Fabulously Optimized"), CF_FABRIC);
+    let path = src.display().to_string();
+
+    let plan = f.svc.instance_import_plan(path.clone()).await.unwrap();
+    assert_eq!(plan.kind, crate::ImportKind::Curseforge);
+    assert_eq!(plan.name, "Fabulously Optimized");
+    assert_eq!(
+        plan.file_count, 5,
+        "mods, config, the world and options; no logs, no app file"
+    );
+
+    let view = f.svc.instance_import(path, None).await.unwrap();
+    assert_eq!(
+        (
+            view.name.as_str(),
+            view.mc_version.as_str(),
+            view.loader,
+            view.loader_version.as_deref(),
+            view.ram
+        ),
+        (
+            "Fabulously Optimized",
+            "1.21.1",
+            Loader::Fabric,
+            Some("0.16.5"),
+            Some(3072)
+        )
+    );
+    let inst = f.inst(&view.id);
+    assert_eq!(
+        std::fs::read(inst.join("mods/sodium.jar")).unwrap(),
+        b"jar-sodium"
+    );
+    assert_eq!(
+        std::fs::read(inst.join("saves/World/level.dat")).unwrap(),
+        b"level"
+    );
+    assert_eq!(
+        std::fs::read(inst.join("options.txt")).unwrap(),
+        b"lang:de_de"
+    );
+    assert!(!inst.join("logs").exists(), "logs are not imported");
+    assert!(!inst.join("crash-reports").exists());
+    assert!(
+        !inst.join("minecraftinstance.json").exists(),
+        "the app's own file stays behind"
+    );
+    assert_eq!(view.mod_count, 2);
+    assert!(
+        src.join("mods/sodium.jar").exists(),
+        "the CurseForge instance is left as it was"
+    );
+    assert_eq!(f.install_events(&view.id).last(), Some(&(1, 1)));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_curseforge_instance_never_hands_out_files_through_links() {
+    let f = fx();
+    let src = cf_instance(&f.scratch().join("Linked"), CF_FABRIC);
+    let secret = f.scratch().join("secret.txt");
+    std::fs::write(&secret, b"secret").unwrap();
+    std::os::unix::fs::symlink(&secret, src.join("config/stolen.txt")).unwrap();
+    std::os::unix::fs::symlink(f.scratch(), src.join("resourcepacks")).unwrap();
+    let view = f
+        .svc
+        .instance_import(src.display().to_string(), None)
+        .await
+        .unwrap();
+    let inst = f.inst(&view.id);
+    assert!(!inst.join("config/stolen.txt").exists());
+    assert!(!inst.join("resourcepacks").exists());
+}
+
+#[tokio::test]
+async fn a_folder_that_is_no_curseforge_instance_is_refused() {
+    let f = fx();
+    let before = f.profile_ids();
+    let dir = f.scratch().join("just a folder");
+    write(&dir.join("mods/a.jar"), b"jar");
+    let err = f
+        .svc
+        .instance_import(dir.display().to_string(), None)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, "import.not_an_instance");
+    assert_eq!(f.profile_ids(), before);
+}
+
+#[test]
+fn curseforge_instances_are_found_at_the_app_locations() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let roots = crate::import::curseforge_roots(home);
+    // Windows/Linux keep them in the home folder, macOS in Documents.
+    cf_instance(&home.join("curseforge/minecraft/Instances/Zeta"), CF_FABRIC);
+    cf_instance(
+        &home.join("Documents/curseforge/minecraft/Instances/alpha"),
+        r#"{"gameVersion":"1.20.1","baseModLoader":{"name":"forge-47.2.0"}}"#,
+    );
+    // Not instances: no app file, a broken one, a plain file.
+    write(
+        &home.join("curseforge/minecraft/Instances/Empty/mods/a.jar"),
+        b"x",
+    );
+    write(
+        &home.join("curseforge/minecraft/Instances/Broken/minecraftinstance.json"),
+        b"{",
+    );
+    write(&home.join("curseforge/minecraft/Instances/notes.txt"), b"x");
+
+    let found = crate::import::list_curseforge_instances(&roots);
+    let names: Vec<_> = found.iter().map(|i| i.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["alpha", "Fabulously Optimized"],
+        "sorted by name, folder name as fallback"
+    );
+    assert_eq!(found[0].loader, Loader::Forge);
+    assert_eq!(found[1].mod_count, 2);
+    assert!(found[1].path.ends_with("Zeta"));
 }
 
 // ---------------------------------------------------------------- export
