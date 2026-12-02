@@ -231,6 +231,9 @@ jobs:
           (cd "$work" && "$img" --appimage-extract >/dev/null)
           mv "$work/squashfs-root/AppRun" "$work/squashfs-root/AppRun.bundled"
           install -m 755 src-tauri/linux/AppRun "$work/squashfs-root/AppRun"
+          # Newer appimagetool refuses directories other users cannot enter; the
+          # extract leaves them 0700, so open them up (read and enter for all).
+          chmod -R u+rwX,go+rX "$work/squashfs-root"
           rm -f "$img"
           ARCH=x86_64 "$appimagetool" --no-appstream "$work/squashfs-root" "$img"
           # check: the repacked image starts with our entry point and still has the original one as fallback
