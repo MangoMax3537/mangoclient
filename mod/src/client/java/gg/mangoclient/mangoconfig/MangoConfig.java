@@ -163,8 +163,9 @@ public class MangoConfig implements ClientModInitializer {
 				Visuals.customFog, Visuals.noWorldFog, Visuals.fogDistance, Visuals.noLiquidFog),
 			ModEntry.of("Hitboxes", "Colour and lines of the F3+B hitboxes.",
 				Visuals.hitboxes, Visuals.hitboxColour, Visuals.hitboxEye, Visuals.hitboxLook),
-			ModEntry.of("Tab & Scoreboard", "See-through tab list and scoreboard.",
-				Visuals.tabScoreboard, Visuals.tabBackground, Visuals.tabEntries, Visuals.scoreboardBackground),
+			ModEntry.of("Tab & Scoreboard", "See-through tab list and scoreboard, text shadow on or off.",
+				Visuals.tabScoreboard, Visuals.tabBackground, Visuals.tabEntries, Visuals.scoreboardBackground,
+				Visuals.tabShadow, Visuals.scoreboardShadow),
 			ModEntry.of("UI Scale", "Inventories at a different size from the rest of the GUI.",
 				Visuals.uiScale, Visuals.inventoryScale));
 	}

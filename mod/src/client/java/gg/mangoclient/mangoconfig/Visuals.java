@@ -198,6 +198,10 @@ public final class Visuals {
 		new Option.Range("tabEntries", "Tab list rows", 100, 0, 100, "%").step(5);
 	public static final Option.Range scoreboardBackground =
 		new Option.Range("scoreboardBackground", "Scoreboard background", 0, 0, 100, "%").step(5);
+	public static final Option.Choice tabShadow =
+		new Option.Choice("tabShadow", "Tab list text shadow", 0, "Vanilla", "On", "Off");
+	public static final Option.Choice scoreboardShadow =
+		new Option.Choice("scoreboardShadow", "Scoreboard text shadow", 0, "Vanilla", "On", "Off");
 
 	/** What vanilla is drawing right now, for the fills and text that need recolouring. */
 	public enum Scope { NONE, TAB, SCOREBOARD, F3 }
@@ -228,8 +232,23 @@ public final class Visuals {
 	}
 
 	public static boolean shadow(boolean shadow) {
-		if (scope != Scope.F3 || !customF3.value) return shadow;
-		return f3Shadow.value;
+		switch (scope) {
+			case TAB:
+				return tabScoreboard.value ? pick(tabShadow, shadow) : shadow;
+			case SCOREBOARD:
+				return tabScoreboard.value ? pick(scoreboardShadow, shadow) : shadow;
+			case F3:
+				return customF3.value ? f3Shadow.value : shadow;
+			default:
+				return shadow;
+		}
+	}
+
+	/** Vanilla keeps whatever vanilla asked for; On and Off force it. */
+	private static boolean pick(Option.Choice choice, boolean vanilla) {
+		if (choice.is("On")) return true;
+		if (choice.is("Off")) return false;
+		return vanilla;
 	}
 
 	/** Scales the alpha by a percentage, where 100 leaves the colour as vanilla made it. */
@@ -285,6 +304,8 @@ public final class Visuals {
 		tabBackground.hint = "100% is vanilla; 0% is fully see-through.";
 		tabEntries.hint = "The light strip behind each name.";
 		scoreboardBackground.hint = "100% is vanilla; 0% is fully see-through.";
+		tabShadow.hint = "Vanilla draws names with a shadow; Off drops it.";
+		scoreboardShadow.hint = "Vanilla draws the sidebar without one; On adds it.";
 		uiScale.hint = "Inventories and containers get their own GUI scale.";
 		inventoryScale.hint = "0 means automatic; capped to what fits the window.";
 	}
@@ -317,6 +338,8 @@ public final class Visuals {
 		list.add(tabBackground);
 		list.add(tabEntries);
 		list.add(scoreboardBackground);
+		list.add(tabShadow);
+		list.add(scoreboardShadow);
 		list.add(uiScale);
 		list.add(inventoryScale);
 		return list;
