@@ -60,6 +60,11 @@ def fog = old ? 'f1' : ((family == 'v1212' || family == 'v1215') ? 'f2' : 'f3')
 def hitbox = family == 'v1206' ? 'h0' : family == 'v121' ? 'h1' : family == 'v1212' ? 'h2' : (family == 'v1215' || family == 'v1216') ? 'h3'
 	: family == 'v1219' ? 'h4' : 'h5'
 
+// Lyrics holograms and the skybox draw inside the world renderer, which was
+// rebuilt around render states in 1.21.11; older versions get stubs, and the
+// lyrics fall back to the HUD there.
+def world = family == 'v12111' ? 'w1' : 'w0'
+
 // The block outline has taken its colour as an argument since 1.21.2.
 def outline = old ? 'o1' : 'o2'
 
@@ -94,9 +99,11 @@ sourceSets {
 			srcDir "src/fog/${fog}/java"
 			srcDir "src/hitbox/${hitbox}/java"
 			srcDir "src/outline/${outline}/java"
+			srcDir "src/world/${world}/java"
 		}
 		resources {
 			srcDir "src/fx/${fx}/resources"
+			srcDir "src/world/${world}/resources"
 		}
 	}
 }

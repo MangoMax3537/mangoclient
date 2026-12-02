@@ -329,20 +329,40 @@ public final class Ui {
 	}
 
 	public static void text(DrawContext ctx, TextRenderer tr, String s, int x, int y, int argb) {
-		if (textVisible()) ctx.drawText(tr, styled(s), x, y, a(argb), shadow());
+		if (textVisible()) draw(ctx, tr, styled(s), x, y, a(argb), shadow());
 	}
 
 	public static void text(DrawContext ctx, TextRenderer tr, Text s, int x, int y, int argb) {
-		if (textVisible()) ctx.drawText(tr, styled(s, false), x, y, a(argb), shadow());
+		if (textVisible()) draw(ctx, tr, styled(s, false), x, y, a(argb), shadow());
 	}
 
 	/** A heading: the launcher's display face in the client look. */
 	public static void title(DrawContext ctx, TextRenderer tr, String s, int x, int y, int argb) {
-		if (textVisible()) ctx.drawText(tr, styled(s, true), x, y, a(argb), shadow());
+		if (textVisible()) draw(ctx, tr, styled(s, true), x, y, a(argb), shadow());
 	}
 
 	public static void title(DrawContext ctx, TextRenderer tr, Text s, int x, int y, int argb, boolean shadow) {
-		if (textVisible()) ctx.drawText(tr, styled(s, true), x, y, a(argb), shadow);
+		if (textVisible()) draw(ctx, tr, styled(s, true), x, y, a(argb), shadow);
+	}
+
+	/**
+	 * Draws text with the right shadow for its face. Vanilla's shadow is a full
+	 * copy one font pixel down and right: the classic look on the pixel font,
+	 * but under the thin strokes of Inter or Bricolage it reads as the text
+	 * printed twice. The client's faces get a soft half-pixel shadow instead.
+	 */
+	public static void draw(DrawContext ctx, TextRenderer tr, Text text, int x, int y, int argb, boolean shadow) {
+		if (shadow && !minecraft()) {
+			int alpha = Math.round(((argb >>> 24) & 0xFF) * 0.4f);
+			if (alpha >= 6) {
+				Compat.push(ctx);
+				Compat.translate(ctx, 0.5f, 0.5f);
+				ctx.drawText(tr, text, x, y, alpha << 24, false);
+				Compat.pop(ctx);
+			}
+			shadow = false;
+		}
+		ctx.drawText(tr, text, x, y, argb, shadow);
 	}
 
 	public static void centred(DrawContext ctx, TextRenderer tr, String s, int cx, int y, int argb) {

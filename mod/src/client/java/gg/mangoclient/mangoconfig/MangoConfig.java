@@ -54,6 +54,7 @@ public class MangoConfig implements ClientModInitializer {
 		MODULES.add(new SprintModule());
 		MODULES.add(new SessionModule());
 		MODULES.add(new ClockModule());
+		MODULES.add(new NowPlayingModule());
 
 		config = new ConfigFile();
 		config.load(MODULES);
@@ -67,6 +68,7 @@ public class MangoConfig implements ClientModInitializer {
 		}
 
 		Presence.init();
+		gg.mangoclient.mangoconfig.lyrics.Lyrics.init();
 	}
 
 	public static List<HudModule> modules() {
@@ -95,6 +97,8 @@ public class MangoConfig implements ClientModInitializer {
 				Mods.mangoBadge));
 			CATEGORIES.add(new Category("mods", "Mods", "The HUD and everything else the client adds.")
 				.withEntries(mods));
+			CATEGORIES.add(new Category("lyrics", "Lyrics", "Spotify lyrics across the sky, and a sky to match.")
+				.withEntries(gg.mangoclient.mangoconfig.lyrics.Lyrics.entries()));
 			CATEGORIES.add(new Category("pvp", "PvP", "Client-side tweaks for the fight.")
 				.withEntries(List.of(
 					ModEntry.of("Lower Shield", "Blocks with the shield held lower on screen.",
@@ -181,10 +185,14 @@ public class MangoConfig implements ClientModInitializer {
 		pollOpenKey(mc);
 		pollZoomKey(mc);
 		ClickCounter.tick();
+		gg.mangoclient.mangoconfig.lyrics.Lyrics.tick();
 
 		// The editor draws the modules itself, with handles; drawing them here
 		// too would double every element.
 		if (mc.currentScreen instanceof HudEditorScreen) return;
+		// The lyrics belong to the world more than to the HUD, so "Show HUD"
+		// off leaves them up; they have their own switch.
+		gg.mangoclient.mangoconfig.lyrics.SkyLyricsRenderer.render(ctx);
 		if (config != null && !config.hudEnabled) return;
 		renderModules(ctx, mc, false);
 	}

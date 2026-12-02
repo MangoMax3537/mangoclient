@@ -26,7 +26,7 @@ MangoClient brings Modrinth discovery, separate Minecraft setups, and account sw
 - **Automatic Java setup** — a compatible local Java or the matching Eclipse Temurin runtime, with a per-instance override.
 - **Sensible memory** — 4 GB on 16 GB machines, 5 GB on 32 GB, 6 GB on 64 GB and more, adjustable per instance; packs can recommend their own value.
 - **Performance setup** — off by default; nothing is installed behind your back. Turn it on (`performanceMods`) and the launcher keeps Sodium, Lithium and FerriteCore in compatible Fabric and Quilt instances, respecting your own mods. Anything installed is listed in the instance's mod list and can be removed there.
-- **MangoConfig included** — an optional in-game HUD and settings layer with zoom, ping and armor displays, fullbright, and Discord Rich Presence.
+- **MangoConfig included** — an optional in-game HUD and settings layer with zoom, ping and armor displays, fullbright, Discord Rich Presence, Spotify sky lyrics and custom skyboxes.
 - **Looks like a game launcher** — a Minecraft-style angular design, backgrounds per Minecraft version (or your own), instance icons from real blocks read from your own game files, skeleton loading, smooth transitions, keyboard shortcuts (press `?`), a custom title bar and a settings search that understands aliases.
 - **Useful tools** — live server status with icons and quick join, screenshots, launcher/game/crash logs, mclo.gs sharing, storage controls, signed automatic updates.
 - **English and German UI.**
@@ -62,7 +62,7 @@ MangoClient checks GitHub Releases for updates and can install a new version fro
 
 ## MangoConfig compatibility
 
-MangoConfig `1.11.0` is bundled for Fabric and Quilt profiles running these Minecraft versions:
+MangoConfig `1.12.0` is bundled for Fabric and Quilt profiles running these Minecraft versions:
 
 `1.20.5`, `1.20.6`, and every supported release from `1.21` through `1.21.11`.
 
