@@ -30,7 +30,10 @@
 		"ResourceManagerMixin",
 		"ServerEntryMixin",
 		"ServerListMixin",
-		"SimpleOptionAccessor"
+		"SimpleOptionAccessor",
+		"HologramMixin",
+		"SkyboxMixin",
+		"SkyColourMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

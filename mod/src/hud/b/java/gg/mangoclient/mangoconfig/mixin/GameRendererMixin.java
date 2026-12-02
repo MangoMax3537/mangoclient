@@ -27,6 +27,7 @@ public class GameRendererMixin {
 			CallbackInfoReturnable<Double> cir) {
 		float factor = Mods.zoomFactor();
 		if (factor > 1.0001f) cir.setReturnValue(cir.getReturnValue() / factor);
+		if (changingFov) gg.mangoclient.mangoconfig.lyrics.SkyLyricsRenderer.captureFov(cir.getReturnValue());
 	}
 
 	@Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)

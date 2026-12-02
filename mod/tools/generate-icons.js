@@ -59,6 +59,15 @@ const ICONS = {
   tab_scoreboard: { lucide: 'layout-list' },
   ui_scale: { lucide: 'scaling' },
 
+  // Lyrics page
+  sky_lyrics: {
+    svg: `<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="M10 13v-3l3-.6v3"/><circle cx="9" cy="13.5" r="1"/><circle cx="12" cy="12.5" r="1"/>`
+  },
+  lyric_style: { lucide: 'type' },
+  now_playing: { lucide: 'music' },
+  music_source: { lucide: 'radio' },
+  custom_sky: { lucide: 'cloud-sun' },
+
   // Overlays
   hide_scoreboard: {
     lucide: 'table-properties',

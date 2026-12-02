@@ -173,11 +173,11 @@ public class MangoTitleScreen extends CompatScreen {
 	}
 
 	private void text(DrawContext ctx, Text text, int x, int y, int colour, boolean shadow) {
-		if (textVisible()) ctx.drawText(this.textRenderer, Ui.styled(text, false), x, y, a(colour), shadow);
+		if (textVisible()) Ui.draw(ctx, this.textRenderer, Ui.styled(text, false), x, y, a(colour), shadow);
 	}
 
 	private void text(DrawContext ctx, String text, int x, int y, int colour, boolean shadow) {
-		if (textVisible()) ctx.drawText(this.textRenderer, Ui.styled(text), x, y, a(colour), shadow);
+		if (textVisible()) Ui.draw(ctx, this.textRenderer, Ui.styled(text), x, y, a(colour), shadow);
 	}
 
 	/**

@@ -71,6 +71,7 @@ public final class Icons {
 		put("sprint", "movement");
 		put("session", "session");
 		put("clock", "clock");
+		put("nowplaying", "now_playing");
 
 		// Standalone mod cards, by name
 		put("Zoom", "zoom");
@@ -92,6 +93,12 @@ public final class Icons {
 		put("Hitboxes", "hitboxes");
 		put("Tab & Scoreboard", "tab_scoreboard");
 		put("UI Scale", "ui_scale");
+
+		put("Sky Lyrics", "sky_lyrics");
+		put("Lyric Style", "lyric_style");
+		put("Now Playing", "now_playing");
+		put("Music Source", "music_source");
+		put("Custom Sky", "custom_sky");
 
 		put("Hide Scoreboard", "hide_scoreboard");
 		put("Hide Boss Bar", "hide_boss_bar");

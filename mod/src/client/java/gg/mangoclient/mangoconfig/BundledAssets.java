@@ -49,8 +49,22 @@ public final class BundledAssets {
 	}
 
 	public static Optional<Resource> get(Identifier id) {
-		if (!id.getNamespace().equals("mangoconfig") || !exists(file(id))) return Optional.empty();
+		if (!id.getNamespace().equals("mangoconfig")) return Optional.empty();
+		// A font or skybox the player dropped into config/mangoconfig/fonts or /skies.
+		java.nio.file.Path found = gg.mangoclient.mangoconfig.lyrics.LyricFonts.file(id.getPath());
+		final java.nio.file.Path user = found != null ? found : gg.mangoclient.mangoconfig.lyrics.SkyBox.file(id.getPath());
+		if (user != null) {
+			return Optional.of(new Resource(MinecraftClient.getInstance().getDefaultResourcePack(),
+				() -> java.nio.file.Files.newInputStream(user)));
+		}
+		if (!exists(file(id))) return Optional.empty();
 		return Optional.of(resource(id));
+	}
+
+	/** A font definition made up at run time rather than read from the jar. */
+	private static Resource generated(byte[] bytes) {
+		return new Resource(MinecraftClient.getInstance().getDefaultResourcePack(),
+			() -> new java.io.ByteArrayInputStream(bytes));
 	}
 
 	/**
@@ -66,6 +80,10 @@ public final class BundledAssets {
 					for (String name : FONTS) {
 						Identifier id = Identifier.of("mangoconfig", "font/" + name + ".json");
 						if (exists(file(id))) found.put(id, resource(id));
+					}
+					for (int n = 0; n < gg.mangoclient.mangoconfig.lyrics.LyricFonts.userCount(); n++) {
+						Identifier id = Identifier.of("mangoconfig", "font/lyrics_user_" + n + ".json");
+						found.put(id, generated(gg.mangoclient.mangoconfig.lyrics.LyricFonts.definition(n)));
 					}
 					all.put(dir, found);
 					continue;
