@@ -232,6 +232,15 @@ mod unix {
             let java = dir.join("java");
             std::fs::copy("/bin/sh", &java).unwrap();
             std::fs::set_permissions(&java, std::fs::Permissions::from_mode(0o755)).unwrap();
+            // Newer macOS kills a copied system binary at exec (SIGKILL) unless
+            // the copy is signed again; an ad-hoc signature is enough.
+            #[cfg(target_os = "macos")]
+            {
+                let _ = std::process::Command::new("codesign")
+                    .args(["-f", "-s", "-"])
+                    .arg(&java)
+                    .output();
+            }
             let mut o = opts(dir, java, cb);
             o.command.args = vec!["-c".into(), LOOP.into()];
             o
