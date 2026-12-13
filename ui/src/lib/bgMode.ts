@@ -4,6 +4,8 @@ import { DEFAULT_SCRIM } from './wallpapers';
 /** Full-window background behind every view except the Home hero: strong uniform scrim and blur so content stays readable. */
 export const FULL_DIM = 0.78;
 export const FULL_BLUR = 10;
+/** Home below the hero: the same blur, a little darker (the page there carries cards and lists). */
+export const HOME_PANE_DIM = 0.86;
 
 /** The panorama cube stays hero-only: the full-window layer uses its front face as a flat image. */
 export function flatten(r: ResolvedBackground): ResolvedBackground {

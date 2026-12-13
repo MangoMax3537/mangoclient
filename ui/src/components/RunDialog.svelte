@@ -20,7 +20,7 @@
 {#if run}
   <Modal title={run.kind === 'update' ? t('flow.run.titleUpdate', { name: run.title }) : t('flow.run.title', { name: run.title })} {onclose} onenter={onclose}>
     <ul class="jobs">
-      {#each run.jobs as j, i (j.profileId + j.projectId + i)}
+      {#each run.jobs as j, i (`${i}:${j.profileId}:${j.projectId}`)}
         <li class="job {j.status}">
           {#if run.kind === 'update'}
             <Tile kind="mod" id={j.projectId} src={null} size={36} radius={6} />

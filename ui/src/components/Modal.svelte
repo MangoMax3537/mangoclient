@@ -17,8 +17,10 @@
     children: Snippet;
     footer?: Snippet;
     actions?: Snippet;
+    /** The body does not scroll as a whole: the content decides which part scrolls (a drawer with a fixed head and a scrolling panel). */
+    fixedBody?: boolean;
   }
-  let { title, onclose, variant = 'dialog', size = 'md', onenter, locked = false, children, footer, actions }: Props = $props();
+  let { title, onclose, variant = 'dialog', size = 'md', onenter, locked = false, children, footer, actions, fixedBody = false }: Props = $props();
   let dlg: HTMLDialogElement | undefined = $state();
   const uid = `m${Math.random().toString(36).slice(2, 8)}`;
   let opener: Element | null = null;
@@ -52,7 +54,7 @@
       {/if}
     </div>
   </header>
-  <div class="body">{@render children()}</div>
+  <div class="body" class:fixed={fixedBody}>{@render children()}</div>
   {#if footer}<footer>{@render footer()}</footer>{/if}
 </dialog>
 
@@ -73,6 +75,7 @@
   /* flex-basis auto (the content's height), shrinking to the dialog's max-height: a 0% basis collapsed the body to a sliver in
      WebKitGTK, which resolves it against the dialog's indefinite height (icon picker showed only header and footer) */
   .body { padding: 16px 20px; overflow: auto; min-height: 0; flex: 1 1 auto; user-select: text; }
+  .body.fixed { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
   footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-soft); flex: none; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes pop { from { opacity: 0; transform: translateY(8px); } }

@@ -8,8 +8,8 @@ use crate::error::{AppError, Res};
 use crate::events::{Event, InstallProgressEvent};
 use crate::image_protocol::remote_url;
 use crate::models::{
-    ContentItem, ProjectDetail, ProjectHit, ProjectVersion, SearchParams, SearchResult,
-    ToggleResult, UninstallResult, UpdateInfo,
+    ContentItem, ContentMeta, ProjectDetail, ProjectHit, ProjectVersion, SearchParams,
+    SearchResult, ToggleResult, UninstallResult, UpdateInfo,
 };
 use crate::service::{lock, AppService, Inner};
 use mango_core::{validate_profile_id, ModRecord, ModType, Profile};
@@ -143,6 +143,23 @@ impl AppService {
         Ok(self.items(&profile_id, &mods))
     }
 
+    /// Author and client / server side of the instance's Modrinth items, for the content table. Best effort: local files and
+    /// network failures simply have no entry.
+    pub async fn content_meta(&self, profile_id: String) -> Res<Vec<ContentMeta>> {
+        let profile = self.profile(&profile_id)?;
+        let ids: Vec<String> = profile
+            .mods
+            .iter()
+            .filter(|m| m.local != Some(true))
+            .filter_map(|m| m.project_id.clone())
+            .filter(|id| valid_project_ref(id))
+            .collect();
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(self.source().meta(&ids).await)
+    }
+
     pub async fn content_toggle(
         &self,
         profile_id: String,
@@ -197,7 +214,7 @@ impl AppService {
             .find(|r| record_pid(r) == project_id)
             .and_then(|r| r.title.clone())
             .unwrap_or_else(|| project_id.clone());
-        self.auto_snapshot(
+        self.snapshot_before_change(
             &profile_id,
             crate::backups::BackupReason::BeforeDelete,
             format!("Before removing {title}"),
@@ -333,7 +350,7 @@ impl AppService {
         }
 
         if profile.mods.iter().any(|r| record_pid(r) == project.id) {
-            self.auto_snapshot(
+            self.snapshot_before_change(
                 &profile_id,
                 crate::backups::BackupReason::BeforeUpdate,
                 format!("Before updating {}", project.title),
@@ -629,6 +646,14 @@ pub(crate) fn hit_from_search(
         game_versions: strings("versions"),
         loaders,
         date_modified: s("date_modified"),
+        client_side: h
+            .get("client_side")
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        server_side: h
+            .get("server_side")
+            .and_then(Value::as_str)
+            .map(str::to_string),
     })
 }
 
@@ -658,6 +683,10 @@ impl InstallReporter {
                 total,
                 label: label.to_string(),
             }));
+    }
+
+    pub(crate) fn project_id(&self) -> &str {
+        &self.project_id
     }
 
     pub(crate) fn emit(&self, done: u64, total: u64, label: &str) {

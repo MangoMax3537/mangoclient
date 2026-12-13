@@ -15,6 +15,7 @@
   import Lazy from './Lazy.svelte';
   import { skeletons, tabs } from '../lib/lazy';
   import PanoramaBackground from './PanoramaBackground.svelte';
+  import AppBackground from './AppBackground.svelte';
   import InstanceIcon from './InstanceIcon.svelte';
   import ProfileMoreMenu from './ProfileMoreMenu.svelte';
   import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
@@ -26,14 +27,14 @@
   import { enter } from '../lib/motion';
   import { rememberScroll } from '../lib/scrollMemory';
   import NoAccountHint from './NoAccountHint.svelte';
-  import { heroFacts } from '../lib/infoLine';
+  import { versionLoaderFacts } from '../lib/infoLine';
   import InfoLine from './InfoLine.svelte';
   import type { Key } from '../lib/i18n';
   import { untrack } from 'svelte';
   import { createLoadState } from '../lib/loadState.svelte';
   import { CONTENT_TAB_TYPE, effectiveTab, isContentTab, profileTabs } from '../lib/profileTabs';
   import { actions, app, contentRev, errorText, getApi, isBusy, nav, openBackgroundPicker, openIconPicker, lang, t, toast, ui, type ProfileTab, stopping } from '../lib/stores.svelte';
-  import type { ContentItem, ContentType, UpdateInfo } from '../lib/types';
+  import type { ContentItem, ContentMeta, ContentType, UpdateInfo } from '../lib/types';
 
   let { id }: { id: string } = $props();
   const p = $derived(app.profiles.find((x) => x.id === id) ?? null);
@@ -43,17 +44,38 @@
   const cl = createLoadState<ContentItem[]>({ isEmpty: () => false });
   let items = $state<ContentItem[] | null>(null);
   let infos = $state<UpdateInfo[]>([]);
+  /** Author and client / server side per project id: a second, best-effort answer (needs the network); the table works without it. */
+  let meta = $state<Record<string, ContentMeta>>({});
   $effect(() => {
     const pid = id;
     void contentRev[pid];
     cl.run(async () => {
       const l = await getApi().contentList({ profileId: pid });
       getApi().contentCheckUpdates({ profileId: pid }).then((u) => { if (pid === id) infos = u; }, () => {});
+      getApi().contentMeta({ profileId: pid }).then((m) => { if (pid === id) meta = Object.fromEntries(m.map((x) => [x.projectId, x])); }, () => {});
       return l;
     }, { silent: untrack(() => items !== null) });
     return () => cl.cancel();
   });
   $effect(() => { if (cl.data) items = cl.data; });
+  let refreshing = $state(false);
+  /** The Refresh button: re-reads the folder (files added by hand), checks for updates and re-fetches author and sides. */
+  async function refresh() {
+    if (refreshing) return;
+    refreshing = true;
+    const pid = id;
+    try {
+      const api = getApi();
+      // at least one full turn of the arrows, so even a quick check is visible
+      const minTurn = new Promise((r) => setTimeout(r, 1000));
+      const l = await api.contentList({ profileId: pid });
+      const [u, m] = await Promise.all([api.contentCheckUpdates({ profileId: pid }).catch(() => null), api.contentMeta({ profileId: pid }).catch(() => null), minTurn]);
+      if (pid !== id) return;
+      items = l;
+      if (u) infos = u;
+      if (m) meta = Object.fromEntries(m.map((x) => [x.projectId, x]));
+    } catch (e) { toast(errorText(e), 'error'); } finally { refreshing = false; }
+  }
   const counts = $derived.by(() => {
     const c: Record<ContentType, number> = { mod: 0, shader: 0, resourcepack: 0, datapack: 0 };
     for (const i of items ?? []) c[i.type]++;
@@ -113,11 +135,12 @@
 {#if p}
   <div class="page">
     <section class="hero on-stage notch" style:--n="18px" use:contextmenu={() => pageMenu(p)}>
-      <!-- `auto` shows the one global engine behind the whole window (it keeps cycling across views and tabs); only an explicit choice gets its own layer -->
-      {#if p.background.kind !== 'auto'}<PanoramaBackground profileId={p.id} mcVersion={p.mcVersion} background={p.background} tint={p.color} />{/if}
+      <!-- an explicit choice (a picked image or an upload) gets its own layer; `auto` shows the slide of the one global engine here clear, with the slow animation, while the window behind stays blurred -->
+      {#if p.background.kind === 'wallpaper' || p.background.kind === 'image'}<PanoramaBackground profileId={p.id} mcVersion={p.mcVersion} background={p.background} tint={p.color} />
+      {:else}<AppBackground profileId={p.id} mcVersion={p.mcVersion} background={p.background} tint={p.color} mode="hero" mirror />{/if}
       <div class="inner">
         <div class="top">
-          <button class="btn ghost back" type="button" onclick={() => (nav.view = 'library')}><ArrowLeftIcon weight="bold" size={14} aria-hidden="true" />{t('nav.library')}</button>
+          <button class="btn ghost back" type="button" onclick={() => (nav.view = nav.profileFrom)}><ArrowLeftIcon weight="bold" size={14} aria-hidden="true" />{nav.profileFrom === 'home' ? t('nav.home') : t('nav.library')}</button>
           <div class="tools">
             <button class="bgbtn btn" type="button" use:tip={{ text: t('bg.change'), side: 'top' }} aria-label={t('bg.change')} onclick={() => openBackgroundPicker(p.id)}><ImageIcon weight="bold" size={16} aria-hidden="true" /></button>
             <ProfileMoreMenu profile={p} />
@@ -138,7 +161,7 @@
             {:else}
               <h1 title={t('rename.hint')} ondblclick={() => (ui.renameInline = p.id)}>{p.name}</h1>
             {/if}
-            <p class="info mono"><InfoLine facts={heroFacts(p, lang(), t)} size={15} /></p>
+            <p class="info mono"><InfoLine facts={versionLoaderFacts(p, t)} size={15} /></p>
           </div>
           <div class="playcol">
             <PlayButton mode={busy ? 'stop' : 'play'} label={busy ? (stopping[p.id] ? t('home.stopping') : t('home.stop')) : t('home.play')} onclick={toggle} disabled={!app.accounts.length && !busy} />
@@ -150,11 +173,11 @@
 
     <div class="tabs"><Seg options={opts} value={tab} label={p.name} role="tablist" idPrefix="ptab" onchange={(v) => (nav.profileTab = v as ProfileTab)} /></div>
 
-    <div class="panel" role="tabpanel" aria-labelledby="ptab-{tab}" use:rememberScroll={`${p.id}:${tab}`}>
+    <div class="panel" class:fill={isContentTab(tab) || tab === 'logs'} role="tabpanel" aria-labelledby="ptab-{tab}" use:rememberScroll={`${p.id}:${tab}`}>
       {#key `${p.id}:${tab}`}
         <div class="tabbody" in:enter={{ y: 6, duration: 160 }}>
         {#if tab === 'overview'}<Overview profile={p} modCount={items ? counts.mod : p.modCount} />
-        {:else if isContentTab(tab)}<Lazy load={tabs.content} props={{ profile: p, type: CONTENT_TAB_TYPE[tab], items, infos, load: cl, onitems: (l: ContentItem[]) => (items = l) }} fallback={skContent} />
+        {:else if isContentTab(tab)}<Lazy load={tabs.content} props={{ profile: p, type: CONTENT_TAB_TYPE[tab], items, infos, meta, load: cl, refreshing, onrefresh: refresh, onitems: (l: ContentItem[]) => (items = l) }} fallback={skContent} />
         {:else if tab === 'media'}<Lazy load={tabs.media} props={{ profile: p }} fallback={skMedia} />
         {:else if tab === 'backups'}<Lazy load={tabs.backups} props={{ profile: p }} fallback={skBackups} />
         {:else if tab === 'logs'}<Lazy load={tabs.logs} props={{ profile: p }} fallback={skLogs} />
@@ -191,4 +214,6 @@
   .tabs { flex: none; max-width: 100%; }
   /* a flex column so a tab can fill the panel with `flex: 1` (WebKitGTK does not resolve `height: 100%` against a flexed parent) */
   .panel { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 20px; display: flex; flex-direction: column; }
+  /* the content tabs (mods, shaders, ...) and the logs fill the window height: only their lists scroll, never the page around them */
+  .panel.fill .tabbody { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 </style>

@@ -101,7 +101,7 @@
       <section aria-labelledby="cr-causes">
         <h3 id="cr-causes" class="eyebrow">{t('crash.causes')}</h3>
         <ol class="causes">
-          {#each causes as c, i (c.code + i)}
+          {#each causes as c, i (`${i}:${c.code}`)}
             {@const v = view[i]}
             <li class="cause {c.confidence}">
               <div class="ch">

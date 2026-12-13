@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPE_PART, CAPE_TEX, SKIN_TEX, WALK_SWING, boxGeometry, capeMatrix, faceUv, isLegacySkin, m4, partGeometry, partMatrix, playerParts, swingAngle } from './skin3d';
+import { CAPE_PART, CAPE_TEX, SKIN_TEX, UV_INSET, WALK_SWING, boxGeometry, capeMatrix, faceUv, isLegacySkin, m4, partGeometry, partMatrix, playerParts, swingAngle } from './skin3d';
 import { FIGURE, flatRects } from './skinFlat';
 
 describe('boxGeometry', () => {
@@ -20,8 +20,9 @@ describe('boxGeometry', () => {
   it('the head front face maps to pixels (8,8)-(16,16) of the 64x64 skin', () => {
     expect(faceUv('front', 8, 8, 8, 0, 0)).toEqual([8, 8, 8, 8]);
     const g = boxGeometry(8, 8, 8, 0, 0);
-    // face 0 = front: corners (u0,v1) (u1,v1) (u1,v0) (u0,v0) in texture space
-    expect(g.uvs.slice(0, 8).map((x) => x * 64)).toEqual([8, 16, 16, 16, 16, 8, 8, 8]);
+    // face 0 = front: corners (u0,v1) (u1,v1) (u1,v0) (u0,v0) in texture space, pulled in by UV_INSET so nearest sampling never reads a neighbour
+    const e = UV_INSET;
+    g.uvs.slice(0, 8).map((x) => x * 64).forEach((x, i) => expect(x).toBeCloseTo([8 + e, 16 - e, 16 - e, 16 - e, 16 - e, 8 + e, 8 + e, 8 + e][i], 6));
   });
   it('the unwrap of a 4x12x4 limb: front 4 wide at u+4, right/left sides 4 wide, top above', () => {
     expect(faceUv('front', 4, 12, 4, 40, 16)).toEqual([44, 20, 4, 12]);

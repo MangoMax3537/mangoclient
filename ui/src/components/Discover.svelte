@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoaderIcon from './LoaderIcon.svelte';
+  import { loaderIconFor, loaderTitle } from '../lib/loaderLogo';
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
   import DownloadSimpleIcon from 'phosphor-svelte/lib/DownloadSimpleIcon';
   import HeartIcon from 'phosphor-svelte/lib/HeartIcon';
@@ -8,6 +10,18 @@
   import CircleNotchIcon from 'phosphor-svelte/lib/CircleNotchIcon';
   import XIcon from 'phosphor-svelte/lib/XIcon';
   import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
+  import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+  import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePieceIcon';
+  import TagIcon from 'phosphor-svelte/lib/TagIcon';
+  import StackIcon from 'phosphor-svelte/lib/StackIcon';
+  import TargetIcon from 'phosphor-svelte/lib/TargetIcon';
+  import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
+  import ArrowsClockwiseIcon from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
+  import MonitorIcon from 'phosphor-svelte/lib/MonitorIcon';
+  import HardDrivesIcon from 'phosphor-svelte/lib/HardDrivesIcon';
+  import { cm, openMenuFor, type MenuItem } from '../lib/contextMenu.svelte';
+  import { tip } from '../lib/tooltip';
+  import { sideIcons, sideOf } from '../lib/sides';
   import Tile from './Tile.svelte';
   import InstanceIcon from './InstanceIcon.svelte';
   import Seg from './Seg.svelte';
@@ -110,6 +124,22 @@
     if (h.type === 'modpack') startInstall({ kind: 'modpack', project: asProject(h), versionId });
     else startInstall({ kind: 'content', project: asProject(h), versionId, scopeProfileId: scope?.id ?? null });
   }
+  // filter / sort buttons open the shared menu (the same look as the sort button of the content tabs)
+  const SORT_ICON: Record<SearchSort, MenuItem['icon']> = { relevance: TargetIcon, downloads: DownloadSimpleIcon, follows: HeartIcon, newest: ClockIcon, updated: ArrowsClockwiseIcon };
+  const loaderMenu = (): MenuItem[] => [
+    { id: 'any', label: t('discover.anyLoader'), icon: StackIcon, run: () => (loader = '') },
+    ...LOADERS.map((l) => ({ id: l, label: loaderTitle(l, ''), icon: loaderIconFor(l), run: () => (loader = l) })),
+  ];
+  const versionMenu = (): MenuItem[] => [
+    { id: 'any', label: t('discover.anyVersion'), icon: StackIcon, run: () => (mcVersion = '') },
+    ...versions.map((v) => ({ id: v.id, label: v.id, icon: TagIcon, run: () => (mcVersion = v.id) })),
+  ];
+  const sortMenu = (): MenuItem[] => SORTS.map((x) => ({ id: x, label: t(`discover.sort.${x}` as Key), icon: SORT_ICON[x], run: () => (sort = x) }));
+  const SortIc = $derived(SORT_ICON[sort]);
+  /** Installing into one instance: its loader and Minecraft version are fixed, so they are shown, not offered. */
+  const fixed = $derived(!!scope && !isPack);
+  const isOpen = (id: string) => cm.open && cm.anchor?.dataset.menuFor === id;
+  const sideFor = (h: ProjectHit) => sideOf(h.clientSide, h.serverSide);
   function resetFilters() { query = ''; loader = ''; mcVersion = ''; }
   const filtered = $derived(!!query || !!loader || !!mcVersion);
 </script>
@@ -140,17 +170,25 @@
       <span class="sr-only">{t('discover.search')}</span>
       <input class="field" type="search" data-search placeholder={t('discover.searchIn')} bind:value={query} />
     </label>
+    {#if fixed}
+      {#if loader}<span class="btn static"><LoaderIcon {loader} size={16} />{loaderTitle(loader, '')}</span>{/if}
+      {#if mcVersion}<span class="btn static"><TagIcon weight="bold" size={16} aria-hidden="true" /><span class="mono">{mcVersion}</span></span>{/if}
+    {:else}
     {#if type === 'mod' || type === 'modpack'}
-      <label class="f"><span class="hint">{t('new.loader')}</span>
-        <select class="field" bind:value={loader}><option value="">{t('discover.any')}</option>{#each LOADERS as l (l)}<option value={l}>{l}</option>{/each}</select>
-      </label>
+      <button class="btn" type="button" aria-haspopup="menu" aria-expanded={isOpen('loader')} data-menu-for="loader" aria-label={t('new.loader')}
+        onclick={(e) => openMenuFor(e.currentTarget, loaderMenu(), t('new.loader'))}>
+        {#if loader}<LoaderIcon {loader} size={16} />{loaderTitle(loader, '')}{:else}<StackIcon weight="bold" size={16} aria-hidden="true" />{t('discover.anyLoader')}{/if}<CaretDownIcon class="caret" weight="bold" size={12} aria-hidden="true" />
+      </button>
     {/if}
-    <label class="f"><span class="hint">{t('col.version')}</span>
-      <select class="field mono" bind:value={mcVersion}><option value="">{t('discover.any')}</option>{#each versions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}</select>
-    </label>
-    <label class="f"><span class="hint">{t('library.sort')}</span>
-      <select class="field" bind:value={sort}>{#each SORTS as s (s)}<option value={s}>{t(`discover.sort.${s}` as Key)}</option>{/each}</select>
-    </label>
+    <button class="btn" type="button" aria-haspopup="menu" aria-expanded={isOpen('version')} data-menu-for="version" aria-label={t('col.version')}
+      onclick={(e) => openMenuFor(e.currentTarget, versionMenu(), t('col.version'))}>
+      {#if mcVersion}<TagIcon weight="bold" size={16} aria-hidden="true" /><span class="mono">{mcVersion}</span>{:else}<StackIcon weight="bold" size={16} aria-hidden="true" />{t('discover.anyVersion')}{/if}<CaretDownIcon class="caret" weight="bold" size={12} aria-hidden="true" />
+    </button>
+    {/if}
+    <button class="btn" type="button" aria-haspopup="menu" aria-expanded={isOpen('dsort')} data-menu-for="dsort" aria-label={t('library.sort')}
+      onclick={(e) => openMenuFor(e.currentTarget, sortMenu(), t('library.sort'))}>
+      {#if SortIc}<SortIc weight="bold" size={16} aria-hidden="true" />{/if}{t(`discover.sort.${sort}` as Key)}<CaretDownIcon class="caret" weight="bold" size={12} aria-hidden="true" />
+    </button>
   </div>
 
   <div class="results" aria-busy={loading}>
@@ -171,12 +209,17 @@
       <ul class="list">
         {#each hits as h (h.projectId)}
           {@const st = stateOf(h)}
-          <li class="row nb">
+          <!-- the whole row opens the project (the title button is its keyboard way in); only the install button does something else -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <li class="row nb clickable" onclick={(e) => { if (!(e.target as HTMLElement).closest('.ib')) drawer = h; }}>
             <Tile kind="mod" id={h.projectId} src={h.iconUrl} size={56} notch={9} />
             <div class="main">
               <div class="l1"><button class="ttl" type="button" onclick={() => (drawer = h)}>{h.title}</button><span class="by">{t('discover.by', { author: h.author })}</span></div>
               <p class="desc">{h.description}</p>
-              <div class="cats">{#each h.categories.slice(0, 3) as c (c)}<span class="tag">{c}</span>{/each}
+              <div class="cats">
+                {#if h.type === 'mod'}{@const sd = sideFor(h)}{#if sd}<span class="tag side" use:tip={t(`discover.side.${sd}Hint` as Key)}>
+                  {#if sideIcons(sd).client}<MonitorIcon weight="bold" size={12} aria-hidden="true" />{/if}{#if sideIcons(sd).server}<HardDrivesIcon weight="bold" size={12} aria-hidden="true" />{/if}{t(`discover.side.${sd}` as Key)}</span>{/if}{/if}
+                {#each h.categories.slice(0, 3) as c (c)}<span class="tag">{c}</span>{/each}
                 {#if !scope && h.installedIn.length && h.type !== 'modpack'}<span class="tag inst">{tp('discover.installedIn', h.installedIn.length)}</span>{/if}</div>
             </div>
             <div class="stats mono">
@@ -208,17 +251,18 @@
 {/if}
 
 <style>
-  .dc { height: 100%; overflow: auto; padding: var(--s-5) 32px 32px; display: flex; flex-direction: column; gap: var(--s-3); }
+  /* only the results scroll; the title, the tabs, the search and the filters stay where they are */
+  .dc { height: 100%; overflow: hidden; padding: var(--s-5) 32px 0; display: flex; flex-direction: column; gap: var(--s-3); }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-4); flex-wrap: wrap; }
   h1 { font-size: var(--fs-3xl); }
   .scope { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border: 1px solid var(--line); background: var(--ink-1); }
   .scope .who { flex: 1; display: grid; gap: 0; min-width: 0; }
   .scope b { font: 700 var(--fs-lg) var(--font-display); }
-  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .search { position: relative; flex: 1; min-width: 220px; }
   .search :global(svg) { position: absolute; left: 12px; top: 10px; color: var(--paper-mute); pointer-events: none; }
   .search .field { width: 100%; padding-left: 36px; }
-  .f { display: grid; gap: 2px; font-size: var(--fs-xs); }
+  .results { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: 24px; }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 132px; gap: 16px; align-items: center; padding: 12px 14px; --n: var(--notch-s); --fill: var(--ink-1); }
   /* the row box stays as it is on hover (only the install button reacts) */
@@ -230,6 +274,9 @@
   .desc { margin: 0; color: var(--paper-dim); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .cats { display: flex; gap: 6px; flex-wrap: wrap; }
   .tag { font-size: var(--fs-xs); padding: 1px 6px; border: 1px solid var(--line); color: var(--paper-dim); }
+  .btn.static { background: transparent; }
+  .btn.static:hover { background: transparent; }
+  .tag.side { display: inline-flex; align-items: center; gap: 4px; color: var(--paper); }
   .tag.inst { color: var(--leaf); border-color: color-mix(in srgb, var(--leaf) 45%, transparent); }
   .stats { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--paper-dim); justify-items: end; }
   .stats span { display: inline-flex; align-items: center; gap: 5px; }

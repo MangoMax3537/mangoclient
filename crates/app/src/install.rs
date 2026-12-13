@@ -3,13 +3,13 @@
 //! Browsing and planning go through `source.rs`; persistence goes through the
 //! store exactly like the legacy Modrinth path.
 
-use crate::content::{has_foreign_provider, InstallReporter, PROJECT_TYPES};
+use crate::content::{has_foreign_provider, valid_project_ref, InstallReporter, PROJECT_TYPES};
 use crate::error::{AppError, Res};
 use crate::events::{Event, LaunchLogEvent, LogLevelName};
 use crate::models::{
-    ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget, ModpackPlan,
-    PlanConflict, PlanRole, ProjectDetail, ProjectVersion, SearchParams, SearchResult,
-    TargetReason, TargetState,
+    BatchResult, ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget,
+    ModpackPlan, PlanConflict, PlanRole, ProjectDetail, ProjectVersion, SearchParams, SearchResult,
+    TargetReason, TargetState, UpdateStep,
 };
 use crate::service::{lock, now_ms, AppService};
 use crate::source::{
@@ -20,6 +20,17 @@ use crate::types::ProfileView;
 use mango_core::{ModRecord, ModType, Profile};
 use mango_modrinth as modrinth;
 use mango_net::{download_file, DownloadOptions};
+
+/// What one `fetch_step` downloaded (records not merged yet), and the first failure.
+struct Fetched {
+    installed: Vec<ModRecord>,
+    failure: Option<AppError>,
+    reporter: InstallReporter,
+    scale: u64,
+}
+
+/// Units of the byte-based install progress (`done / total` of the `install:progress` event).
+const PROGRESS_SCALE: u64 = 1000;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -166,7 +177,9 @@ impl AppService {
     pub async fn project_detail(&self, project_id: String) -> Res<ProjectDetail> {
         let src = self.source();
         let installed = self.installed_index();
-        src.detail(&project_id, &installed).await
+        let mut detail = src.detail(&project_id, &installed).await?;
+        detail.body = proxy_body_images(&detail.body, |u| self.check_icon_host(u).is_ok());
+        Ok(detail)
     }
 
     pub async fn project_versions(
@@ -603,23 +616,23 @@ impl AppService {
 
     // ---- apply ----
 
-    pub async fn install_apply(
+    /// Plans one project for the profile and downloads what it needs (the project and its missing required dependencies). Writes
+    /// nothing to the profile: the caller merges the returned records, so several of these can run at the same time.
+    async fn fetch_step(
         &self,
-        project_id: String,
-        version_id: Option<String>,
-        profile_id: String,
-        include: Vec<String>,
-    ) -> Res<Vec<ContentItem>> {
-        let _busy = self.busy_guard();
-        let profile = self.profile(&profile_id)?;
-        let built = self
-            .plan_for(&project_id, version_id.as_deref(), &profile)
-            .await?;
+        profile: &Profile,
+        project_id: &str,
+        version_id: Option<&str>,
+        include: &[String],
+        snapshot: bool,
+        claimed: Option<&std::sync::Mutex<HashSet<String>>>,
+    ) -> Res<Fetched> {
+        let built = self.plan_for(project_id, version_id, profile).await?;
         let Some(requested) = built.picks.first() else {
             return Err(unsupported_content());
         };
         let requested_id = requested.project.id.clone();
-        let reporter = InstallReporter::new(&self.inner, &profile_id, &requested_id);
+        let reporter = InstallReporter::new(&self.inner, &profile.id, &requested_id);
 
         let wanted: HashSet<&str> = include.iter().map(String::as_str).collect();
         let selected: Vec<&Pick> = built
@@ -631,18 +644,21 @@ impl AppService {
                 PlanRole::Incompatible => false,
             })
             .collect();
+        // In a batch two updates may need the same new dependency: the first claims it, so it is downloaded once.
         let to_install: Vec<&Pick> = selected
             .iter()
             .copied()
             .filter(|p| !p.item.already_installed)
+            .filter(|p| claimed.is_none_or(|c| lock(c).insert(p.project.id.clone())))
             .collect();
         // Replacing a build that is installed already: keep a way back.
         if let Some(replaced) = to_install
             .iter()
-            .find(|p| installed_record(&profile, &p.project.id).is_some())
+            .filter(|_| snapshot)
+            .find(|p| installed_record(profile, &p.project.id).is_some())
         {
-            self.auto_snapshot(
-                &profile_id,
+            self.snapshot_before_change(
+                &profile.id,
                 crate::backups::BackupReason::BeforeUpdate,
                 format!("Before updating {}", replaced.item.title),
             )
@@ -658,20 +674,43 @@ impl AppService {
             .map(|p| (p.version.id.as_str(), p.project.id.as_str()))
             .collect();
 
-        reporter.emit(0, total, &built.picks[0].item.title);
+        // Progress is reported in bytes (scaled to PROGRESS_SCALE) when the sizes are known, so a single file counts up smoothly instead of
+        // jumping from 0 to 100; without sizes it falls back to whole files.
+        let sizes: Vec<u64> = to_install
+            .iter()
+            .map(|p| p.item.size_bytes.unwrap_or(0))
+            .collect();
+        let all_bytes: u64 = sizes.iter().sum();
+        let by_bytes = all_bytes > 0 && sizes.iter().all(|s| *s > 0);
+        let scale = if by_bytes { PROGRESS_SCALE } else { total };
+        reporter.emit(0, scale, &built.picks[0].item.title);
         let src = self.source();
         let mut installed: Vec<ModRecord> = Vec::new();
         let mut failure: Option<AppError> = None;
+        let mut before: u64 = 0;
         for (n, pick) in to_install.iter().enumerate() {
-            reporter.emit(n as u64, total, &pick.item.title);
+            let progress: Option<mango_net::ProgressFn> = if by_bytes {
+                let r = reporter.clone();
+                let title = pick.item.title.clone();
+                let base = before;
+                Some(std::sync::Arc::new(move |got: u64, _total: u64| {
+                    let done = ((base + got).min(all_bytes) * PROGRESS_SCALE) / all_bytes;
+                    r.emit_throttled(done.min(PROGRESS_SCALE - 1), PROGRESS_SCALE, &title);
+                }))
+            } else {
+                reporter.emit(n as u64, total, &pick.item.title);
+                None
+            };
+            before += sizes[n];
             match self
                 .install_one(
                     &src,
-                    &profile,
+                    profile,
                     pick,
                     &requested_id,
                     &by_project,
                     &by_version,
+                    progress,
                 )
                 .await
             {
@@ -682,6 +721,39 @@ impl AppService {
                 }
             }
         }
+
+        Ok(Fetched {
+            installed,
+            failure,
+            reporter,
+            scale,
+        })
+    }
+
+    pub async fn install_apply(
+        &self,
+        project_id: String,
+        version_id: Option<String>,
+        profile_id: String,
+        include: Vec<String>,
+    ) -> Res<Vec<ContentItem>> {
+        let _busy = self.busy_guard();
+        let profile = self.profile(&profile_id)?;
+        let Fetched {
+            installed,
+            failure,
+            reporter,
+            scale,
+        } = self
+            .fetch_step(
+                &profile,
+                &project_id,
+                version_id.as_deref(),
+                &include,
+                true,
+                None,
+            )
+            .await?;
 
         // Keep the records of everything that did land on disk, even when a
         // later download failed, so no jar is left unknown to the profile.
@@ -700,10 +772,110 @@ impl AppService {
         if let Some(e) = failure {
             return Err(e);
         }
-        reporter.emit(total, total, "done");
+        reporter.emit(scale, scale, "done");
         Ok(self.items(&profile_id, &merged))
     }
 
+    /// Updates (or installs) several projects of one instance at the same time: one snapshot first, all downloads in parallel, then the
+    /// instance's list is written once. A project that fails is reported in `failed`; the others still land.
+    pub async fn install_apply_many(
+        &self,
+        profile_id: String,
+        steps: Vec<UpdateStep>,
+    ) -> Res<BatchResult> {
+        let _busy = self.busy_guard();
+        let profile = self.profile(&profile_id)?;
+        if steps.is_empty() {
+            return Ok(BatchResult {
+                items: self.items(&profile_id, &profile.mods),
+                failed: Vec::new(),
+            });
+        }
+        if steps.iter().any(|st| {
+            !valid_project_ref(&st.project_id)
+                || st
+                    .version_id
+                    .as_deref()
+                    .is_some_and(|v| !valid_project_ref(v))
+        }) {
+            return Err(AppError::validation("Invalid project or version id"));
+        }
+        if steps
+            .iter()
+            .any(|st| installed_record(&profile, &st.project_id).is_some())
+        {
+            self.snapshot_before_change(
+                &profile_id,
+                crate::backups::BackupReason::BeforeUpdate,
+                format!("Before updating {} items", steps.len()),
+            )
+            .await;
+        }
+        let claimed = std::sync::Arc::new(std::sync::Mutex::new(HashSet::new()));
+        let mut set = tokio::task::JoinSet::new();
+        for st in steps {
+            let svc = self.clone();
+            let prof = profile.clone();
+            let claimed = std::sync::Arc::clone(&claimed);
+            set.spawn(async move {
+                let r = svc
+                    .fetch_step(
+                        &prof,
+                        &st.project_id,
+                        st.version_id.as_deref(),
+                        &[],
+                        false,
+                        Some(&claimed),
+                    )
+                    .await;
+                (st.project_id, r)
+            });
+        }
+        let mut installed: Vec<ModRecord> = Vec::new();
+        let mut failed: Vec<String> = Vec::new();
+        let mut finished: Vec<(InstallReporter, u64)> = Vec::new();
+        while let Some(joined) = set.join_next().await {
+            match joined {
+                Ok((_, Ok(f))) => {
+                    installed.extend(f.installed);
+                    match f.failure {
+                        None => finished.push((f.reporter, f.scale)),
+                        Some(e) => {
+                            tracing::warn!("update failed: {e}");
+                            failed.push(f.reporter.project_id().to_string());
+                        }
+                    }
+                }
+                Ok((pid, Err(e))) => {
+                    tracing::warn!("update of {pid} failed: {e}");
+                    failed.push(pid);
+                }
+                Err(e) => tracing::warn!("update task failed: {e}"),
+            }
+        }
+        let mut merged = self.contain_records(&profile_id, &self.profile(&profile_id)?.mods);
+        if !installed.is_empty() {
+            let touched: Vec<String> = installed
+                .iter()
+                .filter_map(|r| r.project_id.clone())
+                .collect();
+            merged = modrinth::merge_installed(&merged, installed).await;
+            self.save_mods(&profile_id, &merged)?;
+            lock(&self.inner.updates)
+                .entry(profile_id.clone())
+                .and_modify(|m| m.retain(|k, _| !touched.contains(k)));
+        }
+        for (r, scale) in finished {
+            r.emit(scale, scale, "done");
+        }
+        Ok(BatchResult {
+            items: self.items(&profile_id, &merged),
+            failed,
+        })
+    }
+
+    // the lookups and the progress callback are all per-call state of one install run; a struct for them would only move the list
+    #[allow(clippy::too_many_arguments)]
     async fn install_one(
         &self,
         src: &ModrinthSource,
@@ -712,6 +884,7 @@ impl AppService {
         requested_id: &str,
         by_project: &HashMap<&str, &str>,
         by_version: &HashMap<&str, &str>,
+        progress: Option<mango_net::ProgressFn>,
     ) -> Res<ModRecord> {
         let (project, version, item) = (&pick.project, &pick.version, &pick.item);
         let url = src.download_url(project, version).await?.ok_or_else(|| {
@@ -728,6 +901,7 @@ impl AppService {
             &dest,
             &DownloadOptions {
                 expected: version.expected.clone(),
+                progress,
                 ..DownloadOptions::default()
             },
         )
@@ -896,4 +1070,52 @@ pub(crate) fn ram_patch(patch: &mut Value, hint: &mango_core::RamHint, mb: u32) 
     patch["ram"] = json!(mb);
     patch["ramSource"] = json!("modpack");
     patch["ramHint"] = json!(hint);
+}
+
+/// Images in a project body (Markdown `![alt](url)` and HTML `<img src="url">`) that come from an allow-listed CDN are pointed at the
+/// launcher's own image protocol, so the webview loads them through the backend (cached, size-capped) and never contacts the host itself.
+/// Every other image URL is left as it is; the UI drops images that are not on the launcher's protocol.
+pub(crate) fn proxy_body_images(body: &str, allowed: impl Fn(&str) -> bool) -> String {
+    use regex::{Captures, Regex};
+    use std::sync::OnceLock;
+    static MD: OnceLock<Regex> = OnceLock::new();
+    static HTML: OnceLock<Regex> = OnceLock::new();
+    // The patterns are literals that compile; `expect` can never fire.
+    let md = MD.get_or_init(|| {
+        Regex::new(r#"(!\[[^\]]*\]\(\s*<?)(https?://[^\s)>]+)"#).expect("static regex")
+    });
+    let html = HTML.get_or_init(|| {
+        Regex::new(r#"(?i)(<img\b[^>]*?\bsrc\s*=\s*["'])(https?://[^"']+)"#).expect("static regex")
+    });
+    let swap = |c: &Captures| {
+        let url = &c[2];
+        let to = if allowed(url) {
+            crate::image_protocol::remote_url(url)
+        } else {
+            url.to_string()
+        };
+        format!("{}{}", &c[1], to)
+    };
+    let once = md.replace_all(body, swap);
+    html.replace_all(&once, swap).into_owned()
+}
+
+#[cfg(test)]
+mod body_image_tests {
+    use super::proxy_body_images;
+
+    #[test]
+    fn cdn_images_go_through_the_image_protocol_others_stay() {
+        let ok = |u: &str| u.starts_with("https://cdn.modrinth.com/");
+        let body = "![a](https://cdn.modrinth.com/x.png) ![b](https://i.imgur.com/y.png) <img alt=\"c\" src=\"https://cdn.modrinth.com/z.gif\"> [link](https://cdn.modrinth.com/file.jar)";
+        let out = proxy_body_images(body, ok);
+        assert!(out.contains("![a](mangoimg://icon/"), "{out}");
+        assert!(out.contains("![b](https://i.imgur.com/y.png)"), "{out}");
+        assert!(out.contains("src=\"mangoimg://icon/"), "{out}");
+        // a plain link to the CDN is not an image and stays a link
+        assert!(
+            out.contains("[link](https://cdn.modrinth.com/file.jar)"),
+            "{out}"
+        );
+    }
 }

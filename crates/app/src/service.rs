@@ -234,6 +234,10 @@ pub(crate) struct Inner {
     pub pano_busy: Mutex<HashSet<String>>,
     /// Serializes creating, pruning, restoring and deleting backups.
     pub backup_gate: Mutex<()>,
+    /// Per profile: when the last automatic snapshot before an update / removal was taken (see `snapshot_before_change`).
+    pub recent_snapshots: Mutex<HashMap<String, std::time::Instant>>,
+    /// The MangoClient API's public ranks list, with when it was fetched (see `cosmetics`).
+    pub ranks_cache: Mutex<Option<(std::time::Instant, serde_json::Value)>>,
     /// Paths the user picked in native dialogs (see `path_grants`).
     pub grants: crate::path_grants::PathGrants,
     /// Serializes edits of the local skin library.
@@ -346,6 +350,8 @@ impl AppService {
                 blocks_run: Mutex::new(crate::block_icons::BlocksRun::default()),
                 pano_busy: Mutex::new(HashSet::new()),
                 backup_gate: Mutex::new(()),
+                recent_snapshots: Mutex::new(HashMap::new()),
+                ranks_cache: Mutex::new(None),
                 grants,
                 skin_gate: Mutex::new(()),
                 skin_flights: Mutex::new(HashMap::new()),

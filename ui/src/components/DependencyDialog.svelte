@@ -24,16 +24,18 @@
     /** Update mode: the button says Update and the title names the update. */
     update?: boolean;
     onconfirm: (steps: RunStep[]) => void;
+    /** Nothing to decide (every required dependency is there, no conflict): the install starts without the dialog. */
+    onquick?: (steps: RunStep[]) => void;
     onback?: () => void;
     onclose: () => void;
   }
-  let { project, versionId, profileIds, update = false, onconfirm, onback, onclose }: Props = $props();
+  let { project, versionId, profileIds, update = false, onconfirm, onquick, onback, onclose }: Props = $props();
 
   type Loaded = { plans: Record<string, InstallPlan | 'error'>; errors: Record<string, string> };
   const pl = createLoadState<Loaded>({ isEmpty: () => false });
   const plans = $derived(pl.data?.plans ?? {});
   const errors = $derived(pl.data?.errors ?? {});
-  /** Optional ids the user ticked, per profile. Nothing is ticked by default. */
+  /** Optional dependencies are never offered or installed; kept as an empty map so the plan helpers keep their shape. */
   let chosen = $state<Record<string, string[]>>({});
   const loading = $derived(pl.phase === 'loading' || pl.phase === 'idle');
 
@@ -61,10 +63,6 @@
   const name = (id: string) => app.profiles.find((p) => p.id === id)?.name ?? id;
   const prof = (id: string) => app.profiles.find((p) => p.id === id);
 
-  function tick(profileId: string, projectId: string, on: boolean) {
-    const cur = chosen[profileId] ?? [];
-    chosen[profileId] = on ? [...cur.filter((x) => x !== projectId), projectId] : cur.filter((x) => x !== projectId);
-  }
   function confirm() {
     if (!usable.length || loading) return;
     onconfirm(usable.map((profileId) => ({
@@ -72,9 +70,16 @@
       include: includeFor(plans[profileId] as InstallPlan, chosen[profileId] ?? []),
     })));
   }
+  /** The dialog only appears when there is something to show: a required dependency that is missing, a conflict, an error, or nothing new. */
+  const quick = $derived(!loading && pl.phase !== 'error' && profileIds.length > 0 && usable.length === profileIds.length && !nothingNew
+    && usable.every((id) => { const p = plans[id] as InstallPlan; return !p.conflicts.length && planGroups(p).required.every((d) => d.alreadyInstalled); }));
+  let went = false;
+  $effect(() => { if (quick && onquick && !went) { went = true; const steps = usable.map((profileId) => ({ profileId, projectId: project.projectId, versionId, title: project.title, include: [] })); onquick(steps); } });
+  const showDialog = $derived(!onquick || (!loading && !quick) || pl.phase === 'error');
   const sz = (i: InstallPlanItem) => (i.sizeBytes ? fmtBytes(i.sizeBytes, lang()) : '');
 </script>
 
+{#if showDialog}
 <Modal title={update ? t('flow.dep.titleUpdate', { name: project.title }) : t('flow.dep.title', { name: project.title })} {onclose} size="lg" onenter={confirm}>
   {#if pl.phase === 'error'}
     <LoadError error={pl.error} onretry={() => pl.retry()} />
@@ -118,22 +123,6 @@
           </ul>
         {/if}
 
-        {#if g.optional.length}
-          <h4 class="eyebrow">{tp('flow.dep.optional', g.optional.length)}</h4>
-          <ul class="deps">
-            {#each g.optional as d (d.projectId)}
-              <li class="item" class:done={d.alreadyInstalled}>
-                <Tile kind="mod" id={d.projectId} src={d.iconUrl} size={32} radius={6} />
-                <label class="t" for="opt-{pid}-{d.projectId}"><b>{d.title}</b>
-                  <span class="hint mono">{d.alreadyInstalled ? t('flow.dep.installedV', { v: d.installedVersion ?? '' }) : t('flow.dep.optionalHint')}</span></label>
-                <span class="sz mono">{d.alreadyInstalled ? '' : sz(d)}</span>
-                <span class="lock">{#if d.alreadyInstalled}<CheckIcon weight="bold" size={16} aria-hidden="true" />{:else}
-                  <input id="opt-{pid}-{d.projectId}" type="checkbox" checked={(chosen[pid] ?? []).includes(d.projectId)} onchange={(e) => tick(pid, d.projectId, e.currentTarget.checked)} />{/if}</span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-
         {#if plan.conflicts.length}
           <div class="warn" role="alert">
             <WarningIcon weight="bold" size={16} aria-hidden="true" />
@@ -159,6 +148,7 @@
     </button>
   {/snippet}
 </Modal>
+{/if}
 
 <style>
   .inst + .inst { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }

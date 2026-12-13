@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi } from './mockApi';
 import { activityItems } from './activity';
 import {
-  app, applyTheme, closeFlow, contentRev, errorText, flow, init, installs, launches, nav, resetStores, runs, startContentRun, startInstall,
-  startModpackRun, t, theme, toasts,
+  app, closeFlow, contentRev, errorText, flow, init, installs, launches, nav, resetStores, runs, startContentRun, startInstall,
+  startModpackRun, t, toasts,
 } from './stores.svelte';
 
 async function boot(opts = {}) {
@@ -34,8 +34,7 @@ describe('install flow store', () => {
     expect(run.finished).toBe(true);
     expect(run.jobs.map((j) => j.status)).toEqual(['done', 'done']);
     expect(contentRev[neo.id]).toBe(1);
-    expect(toasts.at(-1)?.kind).toBe('ok');
-    expect(toasts.at(-1)?.text).toContain('2');
+    expect(toasts).toHaveLength(0); // success is not announced
   });
 
   it('a failing step is marked with its code and the summary says how many finished', async () => {
@@ -81,7 +80,7 @@ describe('install flow store', () => {
   });
 });
 
-describe('providers state, errors, theme, activity', () => {
+describe('providers state, errors, activity', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => { vi.useRealTimers(); resetStores(); });
 
@@ -91,11 +90,6 @@ describe('providers state, errors, theme, activity', () => {
     expect(errorText({ code: 'net.timeout' })).toBe(t('err.net.timeout'));
     expect(new Set(['net.timeout', 'project_not_found', 'totally.unknown'].map((c) => errorText({ code: c }))).size).toBe(3);
     expect(errorText({ code: 'totally.unknown' })).toBe(t('err.unknown'));
-  });
-
-  it('theme mode is kept in the store (system, dark, light)', () => {
-    applyTheme('light'); expect(theme.mode).toBe('light');
-    applyTheme('system'); expect(theme.mode).toBe('system');
   });
 
   it('activity lists launches in progress and running games, installs without a run', async () => {

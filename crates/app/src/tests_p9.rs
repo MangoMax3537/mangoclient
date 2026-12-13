@@ -42,6 +42,8 @@ fn fx_with(host: Option<Host>) -> Fx {
     let p = svc
         .profile_create("T".into(), "1.21.1".into(), "fabric".into(), None)
         .unwrap();
+    // automatic snapshots are off by default; these tests are about them, so they switch them on
+    svc.config_set(json!({"autoSnapshot": true})).unwrap();
     Fx {
         tmp,
         svc,
@@ -1106,7 +1108,7 @@ async fn an_empty_instance_gets_no_automatic_snapshot() {
 fn config_fields_validate_and_persist() {
     let f = fx();
     let c = f.svc.app_state().unwrap().config;
-    assert!(c.auto_snapshot);
+    assert!(c.auto_snapshot, "the fixture switches them on");
     assert_eq!(c.backup_keep, 5);
     for bad in [
         json!(0),
@@ -1156,8 +1158,9 @@ fn config_fields_validate_and_persist() {
     let json = serde_json::to_value(&c).unwrap();
     assert_eq!(json["autoSnapshot"], false);
     assert_eq!(json["backupKeep"], 9);
+    // a config without the field (older launchers): automatic snapshots are off
     let old = mango_core::Config::from_value(&json!({"ram": 4096}), 16_384);
-    assert!(old.auto_snapshot);
+    assert!(!old.auto_snapshot);
     assert_eq!(old.backup_keep, 5);
     let clamped = mango_core::Config::from_value(&json!({"backupKeep": 500}), 16_384);
     assert_eq!(clamped.backup_keep, 5);
@@ -1373,4 +1376,29 @@ fn world_icon_symlinks_are_rejected() {
             .status(),
         403
     );
+}
+
+#[tokio::test]
+async fn updating_many_mods_in_a_row_takes_one_snapshot() {
+    let f = fx();
+    write(&f.inst().join("mods/a.jar"), b"a");
+    for i in 0..5 {
+        f.svc
+            .snapshot_before_change(&f.pid, BackupReason::BeforeUpdate, format!("update {i}"))
+            .await;
+    }
+    let list = f.svc.backups_list(f.pid.clone()).await.unwrap();
+    assert_eq!(list.len(), 1, "{list:?}");
+}
+
+#[test]
+fn automatic_snapshots_are_off_by_default() {
+    let tmp = tempfile::tempdir().unwrap();
+    let svc = AppService::new(
+        Paths::new(tmp.path()),
+        Arc::new(Sink::default()),
+        ServiceOptions::default(),
+    )
+    .unwrap();
+    assert!(!svc.app_state().unwrap().config.auto_snapshot);
 }

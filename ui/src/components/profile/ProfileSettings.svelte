@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { loaderIconFor, loaderTitle } from '../../lib/loaderLogo';
   import { onDestroy, onMount, untrack } from 'svelte';
   import Skeleton from '../skeleton/Skeleton.svelte';
   import { BusyGate } from '../../lib/loadState.svelte';
@@ -28,6 +29,11 @@
   import { toAppError } from '../../lib/api';
   import { WINDOW_PRESETS, checkInstanceSize, javaLabel, missingMajor, normalizeJavaPath, requiredJavaMajor, windowPatch } from '../../lib/javaHint';
   import type { JavaInfo, Loader, LoaderVersion, ProfileView, VersionManifest, WindowSettings } from '../../lib/types';
+  import MenuSelect from '../MenuSelect.svelte';
+  import FolderOpenIcon from 'phosphor-svelte/lib/FolderOpenIcon';
+  import CoffeeIcon from 'phosphor-svelte/lib/CoffeeIcon';
+  import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePieceIcon';
+  import TagIcon from 'phosphor-svelte/lib/TagIcon';
 
   let { profile }: { profile: ProfileView } = $props();
   let matches = $state<Set<string> | null>(null);
@@ -216,7 +222,7 @@
     {#if sec('game')}
       <SettingSection id="p-game" title={t('settings.group.game')}>
         {#if show('version')}
-          <SettingRow id="version" label={t('psettings.version')} hintFacts={[versionFact(profile), { kind: 'loader', text: profile.loader === 'vanilla' ? t('profile.vanilla') : `${profile.loader} ${profile.loaderVersion ?? ''}`.trim() }]}>
+          <SettingRow id="version" label={t('psettings.version')} hintFacts={[versionFact(profile), { kind: 'loader', loader: profile.loader, text: profile.loader === 'vanilla' ? t('profile.vanilla') : `${profile.loader} ${profile.loaderVersion ?? ''}`.trim() }]}>
             <button class="btn" type="button" disabled={locked} onclick={() => (changing = true)}><SwapIcon weight="bold" size={16} aria-hidden="true" />{t('psettings.change')}</button>
           </SettingRow>
         {/if}
@@ -236,11 +242,8 @@
 
         {#if show('java')}
           <SettingRow id="java" stack label={t('psettings.java')} hint={needMajor !== null ? t('psettings.java.needs', { mc: profile.mcVersion, major: needMajor }) : t('psettings.java.hint')} forId="ps-java">
-            <select id="ps-java" class="field" value={javaValue} disabled={javas === null || locked} onchange={(e) => pickJava(e.currentTarget.value)}>
-              <option value="">{t('psettings.java.auto')}</option>
-              {#each javas ?? [] as j (j.path)}<option value={j.path}>{javaLabel(j)}</option>{/each}
-              <option value={CUSTOM}>{t('psettings.java.custom')}</option>
-            </select>
+            <MenuSelect id="ps-java" block value={javaValue} label={t('psettings.java')} disabled={javas === null || locked} onchange={(v) => pickJava(v)}
+              options={[{ value: '', label: t('psettings.java.auto'), icon: CoffeeIcon }, ...(javas ?? []).map((j) => ({ value: j.path, label: javaLabel(j), icon: CoffeeIcon })), { value: CUSTOM, label: t('psettings.java.custom'), icon: FolderOpenIcon }]} />
             {#snippet extra()}
               {#if isCustom}
                 <div class="cust">
@@ -337,12 +340,12 @@
     <div class="chg">
       <p class="hint">{t('psettings.changeHint')}</p>
       <label for="cv-loader">{t('new.loader')}</label>
-      <select id="cv-loader" class="field" bind:value={loader}>{#each LOADERS as l (l)}<option value={l}>{l === 'vanilla' ? t('profile.vanilla') : l}</option>{/each}</select>
+      <MenuSelect id="cv-loader" block value={loader} label={t('new.loader')} onchange={(v) => (loader = v)} options={LOADERS.map((l) => ({ value: l, label: loaderTitle(l, t('profile.vanilla')), icon: loaderIconFor(l) }))} />
       <label for="cv-mc">{t('col.version')}</label>
-      {#if !manifest && mGate.show}<Skeleton variant="box" w="100%" h={36} radius={8} />{:else}<select id="cv-mc" class="field mono" bind:value={mcVersion} disabled={!manifest}>{#each versions as v (v.id)}<option value={v.id}>{v.id}</option>{/each}</select>{/if}
+      {#if !manifest && mGate.show}<Skeleton variant="box" w="100%" h={36} radius={8} />{:else}<MenuSelect id="cv-mc" block mono value={mcVersion} label={t('col.version')} disabled={!manifest} onchange={(v) => (mcVersion = v)} options={versions.map((v) => ({ value: v.id, label: v.id, icon: TagIcon }))} />{/if}
       {#if loader !== 'vanilla'}
         <label for="cv-lv">{t('new.loaderVersion')}</label>
-        <select id="cv-lv" class="field mono" bind:value={loaderVersion}>{#each loaderVersions as lv (lv.version)}<option value={lv.version}>{lv.version}{lv.stable ? ` (${t('new.recommended')})` : ''}</option>{/each}</select>
+        <MenuSelect id="cv-lv" block mono value={loaderVersion} label={t('new.loaderVersion')} onchange={(v) => (loaderVersion = v)} options={loaderVersions.map((lv) => ({ value: lv.version, label: `${lv.version}${lv.stable ? ` (${t('new.recommended')})` : ''}`, icon: TagIcon }))} />
       {/if}
     </div>
     {#snippet footer()}

@@ -43,6 +43,8 @@ pub(crate) const SNAPSHOT_DIRS: [&str; 4] = ["mods", "config", "resourcepacks", 
 const MAX_MANIFEST: u64 = 32 * 1024 * 1024;
 const MAX_SIDECAR: u64 = 64 * 1024;
 const MAX_LABEL_CHARS: usize = 128;
+/// See [`AppService::snapshot_before_change`].
+const SNAPSHOT_WINDOW: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -980,6 +982,31 @@ impl AppService {
                 self.snapshot_failed(profile_id, &e.to_string());
                 None
             }
+        }
+    }
+
+    /// The automatic snapshot before an update or a removal, at most once per [`SNAPSHOT_WINDOW`] and profile: updating or removing many
+    /// mods in a row (one request per mod) then costs one copy of the instance instead of one per mod, and the one snapshot still holds
+    /// the state from before the whole run.
+    pub(crate) async fn snapshot_before_change(
+        &self,
+        profile_id: &str,
+        reason: BackupReason,
+        label: String,
+    ) {
+        let fresh = lock(&self.inner.recent_snapshots)
+            .get(profile_id)
+            .is_some_and(|t| t.elapsed() < SNAPSHOT_WINDOW);
+        if fresh {
+            return;
+        }
+        if self
+            .auto_snapshot(profile_id, reason, label)
+            .await
+            .is_some()
+        {
+            lock(&self.inner.recent_snapshots)
+                .insert(profile_id.to_string(), std::time::Instant::now());
         }
     }
 

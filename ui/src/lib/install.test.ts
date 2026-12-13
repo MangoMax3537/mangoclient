@@ -6,7 +6,7 @@ import {
   selectAll, selectionSummary, suggestInstance, targetRows, toggleSelection, updateRows, updateSteps,
 } from './install';
 import type { Api } from './api';
-import type { InstallPlan, InstallTarget, ProfileView } from './types';
+import type { InstallPlan, InstallPlanItem, InstallTarget, ProfileView } from './types';
 
 const settle = async <T>(p: Promise<T>, ms = 3000): Promise<T> => { await vi.advanceTimersByTimeAsync(ms); return p; };
 async function setup(opts = {}) {
@@ -127,6 +127,15 @@ describe('dependency plan to install_apply', () => {
     expect(out.map((r) => r.ok)).toEqual([true, false, true]);
     expect(out[1].code).toBe('no_compatible_version');
     expect(seen).toEqual(['0:true', '1:false', '2:true']);
+  });
+});
+
+describe('update rows: new dependencies', () => {
+  const item = (o: Partial<InstallPlanItem>): InstallPlanItem => ({ projectId: 'x', versionId: 'v', title: 'X', type: 'mod', iconUrl: null, role: 'required', alreadyInstalled: false, installedVersion: null, sizeBytes: null, ...o });
+  it('a required dependency that is installed in an older version is an upgrade, not new', () => {
+    const plan = { profileId: 'p', items: [item({ role: 'requested', projectId: 'm' }), item({ projectId: 'fabric-api', installedVersion: '0.168.0' }), item({ projectId: 'sodium' }), item({ projectId: 'same', alreadyInstalled: true, installedVersion: '1' })], totalBytes: 0, conflicts: [] } as unknown as InstallPlan;
+    const [row] = updateRows([{ projectId: 'm', title: 'M', from: '1', to: '2', versionId: 'v2' } as never], [plan]);
+    expect(row.newDeps.map((d) => d.projectId)).toEqual(['sodium']);
   });
 });
 

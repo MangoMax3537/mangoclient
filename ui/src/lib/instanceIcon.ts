@@ -1,7 +1,7 @@
 // Pure rules for instance icons and backgrounds (docs/ipc.md Parts 6 and 7). No Svelte, no Tauri: unit tested.
 import { hashId } from './fallbackImage';
 import { DEFAULT_SCRIM, MANGO_CLIENT_ID, type Wallpaper } from './wallpapers';
-import { buildPool, resolveAuto, versionWallpaper, type PoolItem } from './bgCycle';
+import { buildPool, resolveAuto, type PoolItem } from './bgCycle';
 import type { BlockIcon, Loader, BlockIconsStatus, InstanceIcon, PanoramaSet, ProfileBackground, ProfileView } from './types';
 
 /** Reserved `iconBlock` value (mirrors `BRAND_ICON_ID` in Rust): the real MangoClient icon as an explicit choice. */
@@ -77,7 +77,7 @@ export interface BackgroundContext {
   mcVersion: string; profileId: string;
   panorama: PanoramaSet | null | undefined;
   wallpapers: readonly Wallpaper[];
-  /** Version wallpaper + generic wallpapers (bgCycle.buildPool); default = built from `wallpapers`; empty = the MangoClient surface. */
+  /** Every bundled wallpaper (bgCycle.buildPool); default = built from `wallpapers`; empty = the MangoClient surface. */
   pool?: readonly PoolItem[];
 }
 
@@ -87,22 +87,19 @@ export function resolvePoolItem(i: PoolItem): ResolvedBackground {
 }
 
 /**
- * image -> that image; none -> plain surface; panorama -> the Minecraft panorama (watermark until it is extracted);
- * wallpaper -> the bundled wallpaper with that id (auto when it no longer exists); auto -> version wallpaper, else a deterministic
- * pool member (bundled wallpapers only, so auto is always an image that ships with the app).
+ * image -> that image;
+ * wallpaper -> the bundled wallpaper with that id (auto when it no longer exists); auto (and the retired none / panorama kinds) -> a pool member (bundled wallpapers only, so auto is always an image that ships with the app).
  */
 export function resolveBackground(bg: ProfileBackground | null | undefined, c: BackgroundContext): ResolvedBackground {
   const b = bg ?? { kind: 'auto' as const };
   if (b.kind === 'image') return { kind: 'image', url: b.url, scrim: DEFAULT_SCRIM, source: 'custom' };
-  if (b.kind === 'none') return { kind: 'plain' };
-  if (b.kind === 'panorama') return c.panorama && c.panorama.faces.length === 6 ? { kind: 'panorama', set: c.panorama } : { kind: 'watermark' };
   if (b.kind === 'wallpaper') {
     if (b.id === MANGO_CLIENT_ID) return { kind: 'watermark' };
     const w = c.wallpapers.find((x) => x.id === b.id);
     if (w) return { kind: 'image', url: w.url, scrim: w.scrim, source: 'wallpaper' };
   }
-  // auto: (a) the wallpaper whose version rule matches, (b) a deterministic pick from the bundled wallpapers (never a runtime panorama)
-  return resolvePoolItem(resolveAuto({ mcVersion: c.mcVersion, profileId: c.profileId, wallpapers: c.wallpapers, pool: c.pool ?? buildPool(c.wallpapers, versionWallpaper(c.wallpapers, c.mcVersion, c.profileId)) }).item);
+  // auto (and the retired panorama / none kinds of older versions): a pick from the bundled wallpapers, any version can show any of them
+  return resolvePoolItem(resolveAuto({ profileId: c.profileId, pool: c.pool ?? buildPool(c.wallpapers) }));
 }
 
 /** Overlay strength and blur (px) a background is drawn with: the instance's dim/blur override, else the resolved defaults. */
@@ -126,6 +123,9 @@ export const panoramaDelay = (angle: number): number => -(angle / 360) * PANORAM
 export const LOADER_TINT: Record<Loader, string> = {
   vanilla: 'var(--leaf)', fabric: 'var(--sky)', quilt: 'var(--mango)', forge: 'var(--tomato)', neoforge: 'var(--mango)',
 };
+/** The accent colours an instance can have (they tint its block icon). */
+export const ICON_COLORS = ['#ffad32', '#86b86b', '#ed665c', '#6fa8d6', '#d6c27a', '#e6a3b8'] as const;
+
 export const iconTint = (p: Pick<ProfileView, 'color' | 'loader'> | null | undefined): string | null => (p ? p.color ?? LOADER_TINT[p.loader] : null);
 
 /** What the icon picker edits: auto, a block, a new image (path from the OS dialog), or `keep` (the image the instance already has). */
@@ -142,17 +142,14 @@ export function sameChoice(a: IconChoice, b: IconChoice): boolean {
 
 /** What the background picker edits. `keep` = the image the instance already has. */
 export type BackgroundChoice =
-  | { kind: 'auto' } | { kind: 'none' } | { kind: 'keep' } | { kind: 'panorama' }
-  | { kind: 'screenshot'; name: string; url: string }
+  | { kind: 'auto' } | { kind: 'keep' }
   | { kind: 'image'; path: string; name: string; preview: string | null }
   | { kind: 'wallpaper'; id: string; label: string; url: string };
 export function choiceFromBackground(b: ProfileBackground, list: readonly Wallpaper[] = []): BackgroundChoice {
   switch (b.kind) {
     case 'image': return { kind: 'keep' };
-    case 'none': return { kind: 'none' };
-    case 'panorama': return { kind: 'panorama' };
     case 'wallpaper': {
-      if (b.id === MANGO_CLIENT_ID) return { kind: 'wallpaper', id: b.id, label: 'Mango Client', url: '' };
+      if (b.id === MANGO_CLIENT_ID) return { kind: 'wallpaper', id: b.id, label: 'MangoClient', url: '' };
       const w = list.find((x) => x.id === b.id);
       return w ? { kind: 'wallpaper', id: w.id, label: w.label, url: w.url } : { kind: 'auto' };
     }
@@ -161,7 +158,6 @@ export function choiceFromBackground(b: ProfileBackground, list: readonly Wallpa
 }
 export function sameBackground(a: BackgroundChoice, b: BackgroundChoice): boolean {
   if (a.kind !== b.kind) return false;
-  if (a.kind === 'screenshot' && b.kind === 'screenshot') return a.name === b.name;
   if (a.kind === 'image' && b.kind === 'image') return a.path === b.path;
   if (a.kind === 'wallpaper' && b.kind === 'wallpaper') return a.id === b.id;
   return true;
@@ -170,11 +166,8 @@ export function sameBackground(a: BackgroundChoice, b: BackgroundChoice): boolea
 export function previewBackground(c: BackgroundChoice, current: ProfileBackground): ProfileBackground {
   switch (c.kind) {
     case 'auto': return { kind: 'auto' };
-    case 'panorama': return { kind: 'panorama' };
-    case 'none': return { kind: 'none' };
     case 'keep': return current;
     case 'wallpaper': return { kind: 'wallpaper', id: c.id };
-    case 'screenshot': return { kind: 'image', url: c.url };
     case 'image': return c.preview ? { kind: 'image', url: c.preview } : current;
   }
 }

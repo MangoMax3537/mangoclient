@@ -1,11 +1,9 @@
-// Background pool + Home cycling (UI rules for "auto" backgrounds).
-//   Pool = the instance's version wallpaper + generic wallpapers, all bundled with the app (assets/backgrounds), so an auto background is
-//   always a real image that ships in the download. Minecraft panoramas (read from the user's game files at runtime) are never auto
-//   slides; they only show when an instance explicitly picks the panorama background. No brand surface.
-//   Instance hero, kind 'auto': (a) wallpaper whose manifest versions rule matches the Minecraft version, (b) deterministic pool member.
-//   Home: when the instance's background is 'auto', crossfades through the shuffled pool every 30 s.
+// Background pool + cycling (UI rules for "auto" backgrounds).
+//   Pool = every wallpaper bundled with the app (assets/backgrounds). Every Minecraft version / instance may show any of them: there is no
+//   version rule. Minecraft panoramas are not part of it. Auto starts on a random member on every app start and then crossfades to the next
+//   shuffled one every 30 s (exactly, no jitter).
 import { hashId } from './fallbackImage';
-import { versionMatches, type Wallpaper } from './wallpapers';
+import type { Wallpaper } from './wallpapers';
 import type { PanoramaSet } from './types';
 
 export type PoolItem =
@@ -15,45 +13,29 @@ export type PoolItem =
 
 export const poolKey = (i: PoolItem): string => (i.kind === 'wallpaper' ? `w:${i.id}` : i.kind === 'panorama' ? `p:${i.id}` : 'brand');
 
-/**
- * Version wallpaper and generic wallpapers (every bundled one when none is generic), in a stable order. Only bundled images: the
- * MangoClient logo and runtime panoramas are never background slides.
- */
-export function buildPool(wallpapers: readonly Wallpaper[], own: Wallpaper | null = null): PoolItem[] {
-  const pool: PoolItem[] = [];
+/** Every bundled wallpaper once, in a stable order. Only bundled images: the MangoClient logo and runtime panoramas are never background slides. */
+export function buildPool(wallpapers: readonly Wallpaper[]): PoolItem[] {
   const seen = new Set<string>();
-  // the instance's own version wallpaper always takes part
-  if (own) { seen.add(own.id); pool.push({ kind: 'wallpaper', id: own.id, url: own.url, scrim: own.scrim }); }
-  const generic = wallpapers.some((w) => w.generic);
-  for (const w of wallpapers) if ((w.generic || !generic) && !seen.has(w.id)) { seen.add(w.id); pool.push({ kind: 'wallpaper', id: w.id, url: w.url, scrim: w.scrim }); }
+  const pool: PoolItem[] = [];
+  for (const w of wallpapers) if (!seen.has(w.id)) { seen.add(w.id); pool.push({ kind: 'wallpaper', id: w.id, url: w.url, scrim: w.scrim }); }
   return pool;
 }
 
-/** (a) rule-matching wallpaper (several: hash pick), else null. */
-export function versionWallpaper(list: readonly Wallpaper[], mcVersion: string, profileId: string): Wallpaper | null {
-  const v = list.filter((w) => !w.generic && w.versions.some((p) => versionMatches(p, mcVersion)));
-  return v.length ? v[hashId(profileId) % v.length] : null;
-}
+/** Chosen once per app start: which member of the pool an instance's own `auto` hero shows differs from run to run. */
+const SESSION_SALT = Math.floor(Math.random() * 0x7fffffff);
 
-export interface AutoCtx { mcVersion: string; profileId: string; wallpapers: readonly Wallpaper[]; pool: readonly PoolItem[] }
-export type AutoRuleHit = 'version' | 'pool';
-/** The instance's own hero for kind 'auto': (a) version wallpaper, (b) hash pick from the pool of bundled wallpapers. */
-export function resolveAuto(c: AutoCtx): { item: PoolItem; rule: AutoRuleHit } {
-  const w = versionWallpaper(c.wallpapers, c.mcVersion, c.profileId);
-  if (w) return { item: { kind: 'wallpaper', id: w.id, url: w.url, scrim: w.scrim }, rule: 'version' };
+export interface AutoCtx { profileId: string; pool: readonly PoolItem[]; salt?: number }
+/** The instance's own hero for kind 'auto': a pick from the pool that differs per instance and per app start. */
+export function resolveAuto(c: AutoCtx): PoolItem {
   // only reachable with no image at all: the instance hero falls back to its own MangoClient surface (never part of the cycling pool)
   const pool: readonly PoolItem[] = c.pool.length ? c.pool : [{ kind: 'brand', id: 'brand' }];
-  return { item: pool[hashId(c.profileId) % pool.length], rule: 'pool' };
+  return pool[(hashId(c.profileId) + (c.salt ?? SESSION_SALT)) % pool.length];
 }
 
 /* ---- the cycle ---- */
-/** Shortest interval between two background changes; each wait adds a random 0..CYCLE_JITTER_MS (so 30-60 s). */
+/** Time between two background changes. */
 export const CYCLE_MS = 30_000;
-export const CYCLE_JITTER_MS = 30_000;
 export const FADE_MS = 1800;
-
-/** Delay per cycle: 30 s plus a random 0-30 s. */
-export const nextDelay = (rand: () => number = Math.random): number => CYCLE_MS + Math.floor(Math.min(0.999999, Math.max(0, rand())) * CYCLE_JITTER_MS);
 
 /** Fisher-Yates over a copy. */
 export function shuffle<T>(a: readonly T[], rand: () => number = Math.random): T[] {
@@ -93,7 +75,6 @@ export class Order {
 export interface SchedulerDeps {
   setTimeout: (fn: () => void, ms: number) => unknown;
   clearTimeout: (h: unknown) => void;
-  rand?: () => number;
   /** Overrides the delay (dev flag `?mockCycleMs=`). */
   fixedMs?: number | null;
 }
@@ -119,7 +100,7 @@ export class CycleScheduler {
   #clear(): void { if (this.#h !== null) { this.deps.clearTimeout(this.#h); this.#h = null; } }
   #arm(): void {
     if (!this.#running || this.#paused || this.#waiting || this.#h !== null) return;
-    const ms = this.deps.fixedMs && this.deps.fixedMs > 0 ? this.deps.fixedMs : nextDelay(this.deps.rand);
+    const ms = this.deps.fixedMs && this.deps.fixedMs > 0 ? this.deps.fixedMs : CYCLE_MS;
     this.#h = this.deps.setTimeout(() => { this.#h = null; this.#waiting = true; this.onNext(); }, ms);
   }
 }

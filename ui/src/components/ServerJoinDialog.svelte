@@ -1,11 +1,10 @@
 <script lang="ts">
+  import PlayIcon from 'phosphor-svelte/lib/PlayIcon';
   // "Choose an instance" for joining a server (Servers view, Home quick join). Same dark angular dialog as the install target picker.
   // Fitting instances come first (the selected one on top), "not sure" ones are allowed, instances that do not fit or already run are disabled
   // with the reason. Picking a row launches that instance and quick-joins the server.
   import { onMount } from 'svelte';
-  import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
   import ProhibitIcon from 'phosphor-svelte/lib/ProhibitIcon';
-  import QuestionIcon from 'phosphor-svelte/lib/QuestionIcon';
   import Modal from './Modal.svelte';
   import Tile from './Tile.svelte';
   import InstanceIcon from './InstanceIcon.svelte';
@@ -34,8 +33,7 @@
   <div class="head">
     <Tile kind="server" id={server.id} src={st?.iconUrl ?? server.iconUrl} size={40} radius={8} />
     <div class="ht">
-      <p class="hint">{t('servers.joinHint')}</p>
-      <p class="hint mono sup">{range ? t('servers.supports', { range }) : t('servers.versionUnknown')}</p>
+      <p class="hint mono sup"><InfoLine facts={[{ kind: 'version', text: range ?? t('servers.versionUnknown') }]} /></p>
     </div>
   </div>
 
@@ -55,8 +53,7 @@
               </span>
               <span class="state" class:why={!r.enabled} class:ok={r.compat === 'yes'}>
                 {#if !r.enabled}<ProhibitIcon weight="bold" size={14} aria-hidden="true" /><span>{reason(r)}</span>
-                {:else if r.compat === 'yes'}<CheckIcon weight="bold" size={14} aria-hidden="true" /><span>{t('servers.fits')}</span>
-                {:else}<QuestionIcon weight="bold" size={14} aria-hidden="true" /><span>{t('servers.notSure')}</span>{/if}
+                {:else}<span class="play" aria-hidden="true"><PlayIcon weight="fill" size={16} /></span><span class="sr-only">{r.compat === 'yes' ? t('servers.fits') : t('servers.notSure')}</span>{/if}
               </span>
             </button>
           </li>
@@ -75,6 +72,7 @@
   .ht { display: grid; gap: 2px; min-width: 0; }
   .head p { margin: 0; }
   .sup { font-size: var(--fs-sm); }
+  .play { display: grid; place-items: center; width: 32px; height: 32px; background: var(--accent-fill); color: var(--on-fill); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); overflow: hidden; }
   .list li { border-bottom: 1px solid var(--line-soft); }
   .list li:last-child { border-bottom: 0; }

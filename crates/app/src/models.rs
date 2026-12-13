@@ -50,6 +50,9 @@ pub struct ProjectHit {
     pub date_modified: String,
     /// Ids of the profiles that have this project installed.
     pub installed_in: Vec<String>,
+    /// Modrinth's `required | optional | unsupported | unknown`: where the project runs.
+    pub client_side: Option<String>,
+    pub server_side: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -62,6 +65,34 @@ pub struct ProjectDetail {
     pub license: Option<String>,
     pub source_url: Option<String>,
     pub issues_url: Option<String>,
+}
+
+/// One update of `install_apply_many`: a project and the build to install (`None` = the best one).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UpdateStep {
+    pub project_id: String,
+    #[ts(optional = nullable)]
+    pub version_id: Option<String>,
+}
+
+/// Result of `install_apply_many`: the instance's list after the run, and the projects that could not be installed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchResult {
+    pub items: Vec<ContentItem>,
+    pub failed: Vec<String>,
+}
+
+/// Display data of an installed Modrinth project: who made it and where it runs.
+/// `client_side` / `server_side` are Modrinth's `required | optional | unsupported | unknown`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentMeta {
+    pub project_id: String,
+    pub author: String,
+    pub client_side: Option<String>,
+    pub server_side: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

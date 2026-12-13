@@ -113,7 +113,8 @@
   .down { transform: rotateX(90deg) translateZ(calc(var(--p) * -1)) scale(1.003); }
 
   /* --sc = overlay strength (0.3-0.9, default 0.6): left text side gets sc*1.5, the middle sc*1.2, the right sc*0.3 */
-  .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(var(--scrim), calc(var(--sc) * 1.5)) 0%, rgba(var(--scrim), calc(var(--sc) * 1.2)) 42%, rgba(var(--scrim), calc(var(--sc) * 0.3)) 100%), linear-gradient(0deg, rgba(var(--scrim), calc(var(--sc) * 1.08)), transparent 55%); }
+  /* the hero look (text-side darkening, bottom fade) covers only the hero: the engine passes its height as --scrim-h, so the page below it is dimmed by that page alone */
+  .scrim { position: absolute; left: 0; right: 0; top: 0; height: var(--scrim-h, 100%); background: linear-gradient(90deg, rgba(var(--scrim), calc(var(--sc) * 1.5)) 0%, rgba(var(--scrim), calc(var(--sc) * 1.2)) 42%, rgba(var(--scrim), calc(var(--sc) * 0.3)) 100%), linear-gradient(0deg, rgba(var(--scrim), calc(var(--sc) * 1.08)), transparent 55%); }
   .scrim.plain { background: linear-gradient(90deg, rgba(var(--scrim), 0.35), transparent 70%); }
   @keyframes spin { from { transform: translateZ(var(--p)) rotateX(-5deg) rotateY(0deg); } to { transform: translateZ(var(--p)) rotateX(-5deg) rotateY(360deg); } }
   @keyframes kb { to { transform: scale(1.08) translate3d(-1%, -1%, 0); } }

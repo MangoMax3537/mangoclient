@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const css = readFileSync(fileURLToPath(new URL('../app.css', import.meta.url)), 'utf8');
 
-// ---- tokens: the skeleton grey has >= 3:1 against the page surfaces in both themes ----
+// ---- tokens: the skeleton grey has >= 3:1 against the page surfaces ----
 const hex = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
 const lin = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
 const lum = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -20,20 +20,17 @@ function theme(block: RegExp) {
   return { ink0: tok('ink-0'), ink2: tok('ink-2'), paper: tok('paper'), mixPct };
 }
 const dark = theme(/:root \{[\s\S]*?\n\}/);
-const light = theme(/:root\[data-theme='light'\] \{[\s\S]*?\n\}/);
 
 describe('skeleton token', () => {
-  for (const [name, t] of [['dark', dark], ['light', light]] as const) {
+  for (const [name, t] of [['dark', dark]] as const) {
     it(`${name}: the shape has >= 3:1 against ink-0 and ink-2 (paper mixed over ink-0)`, () => {
       const skel = mix(t.paper, t.ink0, t.mixPct);
       expect(ratio(skel, t.ink0)).toBeGreaterThanOrEqual(3);
       expect(ratio(skel, t.ink2)).toBeGreaterThanOrEqual(3);
     });
   }
-  it('is derived from the surface tokens and the media-query light block uses the same mix as data-theme=light', () => {
+  it('is derived from the surface tokens', () => {
     expect(css).toMatch(/--skel:\s*color-mix\(in srgb, var\(--paper\) var\(--skel-mix\), var\(--ink-0\)\)/);
-    const media = css.match(/@media \(prefers-color-scheme: light\) \{[\s\S]*?\n\}/)?.[0] ?? '';
-    expect(Number(media.match(/--skel-mix:\s*(\d+)%/)?.[1]) / 100).toBe(light.mixPct);
   });
   it('the pulse only animates opacity (1 <-> 0.55) and is static under prefers-reduced-motion', () => {
     const frames = css.match(/@keyframes skel \{[^}]*\}/)?.[0] ?? '';

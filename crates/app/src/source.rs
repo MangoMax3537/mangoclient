@@ -6,7 +6,9 @@
 
 use crate::content::{hit_from_search, loader_accepts, public_icon, valid_project_ref};
 use crate::error::{AppError, Res};
-use crate::models::{ContentType, ProjectDetail, ProjectHit, SearchParams, SearchResult};
+use crate::models::{
+    ContentMeta, ContentType, ProjectDetail, ProjectHit, SearchParams, SearchResult,
+};
 use mango_core::{Loader, ModType};
 use mango_modrinth as modrinth;
 use mango_net::{Expected, FetchOptions};
@@ -209,6 +211,67 @@ fn mr_version(v: &modrinth::Version) -> VersionInfo {
 }
 
 impl ModrinthSource {
+    /// Author and environment of many projects at once: one batch for the projects, one for their teams (best effort, never an error).
+    pub(crate) async fn meta(&self, ids: &[String]) -> Vec<ContentMeta> {
+        const CHUNK: usize = 50;
+        let mut projects = Vec::new();
+        for chunk in ids.chunks(CHUNK) {
+            projects.extend(self.client.projects(chunk).await.unwrap_or_default());
+        }
+        let team_of = |p: &modrinth::Project| {
+            p.extra
+                .get("team")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        };
+        let mut teams: Vec<String> = projects.iter().filter_map(team_of).collect();
+        teams.sort();
+        teams.dedup();
+        let mut owner: HashMap<String, String> = HashMap::new();
+        for chunk in teams.chunks(CHUNK) {
+            let json = serde_json::to_string(chunk).unwrap_or_else(|_| "[]".into());
+            let q: String = url::form_urlencoded::byte_serialize(json.as_bytes()).collect();
+            let url = format!("{}/teams?ids={q}", self.client.base());
+            let lists: Vec<Vec<Value>> = mango_net::get_json(&url, &self.fetch)
+                .await
+                .unwrap_or_default();
+            for members in lists {
+                let name = |m: &Value| {
+                    m.pointer("/user/username")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                };
+                let team = members
+                    .first()
+                    .and_then(|m| m.get("team_id"))
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                let who = members
+                    .iter()
+                    .find(|m| m.get("role").and_then(Value::as_str) == Some("Owner"))
+                    .and_then(name)
+                    .or_else(|| members.first().and_then(name));
+                if let (Some(team), Some(who)) = (team, who) {
+                    owner.insert(team, who);
+                }
+            }
+        }
+        projects
+            .iter()
+            .map(|p| {
+                let side = |k: &str| p.extra.get(k).and_then(Value::as_str).map(str::to_string);
+                ContentMeta {
+                    project_id: p.id.clone(),
+                    author: team_of(p)
+                        .and_then(|t| owner.get(&t).cloned())
+                        .unwrap_or_default(),
+                    client_side: side("client_side"),
+                    server_side: side("server_side"),
+                }
+            })
+            .collect()
+    }
+
     /// Owner's name (`/project/<id>/members`); empty when unavailable.
     async fn author(&self, project_id: &str) -> String {
         let url = format!("{}/project/{project_id}/members", self.client.base());
@@ -311,6 +374,8 @@ impl ModrinthSource {
             loaders: strings("loaders"),
             date_modified: str_of("updated").unwrap_or_default(),
             installed_in: installed.get(&project.id).cloned().unwrap_or_default(),
+            client_side: str_of("client_side"),
+            server_side: str_of("server_side"),
         };
         let gallery = x
             .get("gallery")

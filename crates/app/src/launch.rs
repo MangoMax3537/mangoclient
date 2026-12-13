@@ -156,6 +156,8 @@ impl AppService {
         let outcome =
             mangoconfig::ensure_with_log(paths, &profile, &config, &bundle_dir, &|l| log(l));
         log(&format!("MangoConfig: {outcome:?}"));
+        // the cosmetics picked in the launcher, also in an instance created after the pick
+        crate::cosmetics::write_to_instance(paths, &profile, &crate::cosmetics::load(paths));
         if config.performance_mods {
             let lookup = ModrinthPerf(mango_modrinth::Client::with_options(
                 &inner.opts.modrinth_api,

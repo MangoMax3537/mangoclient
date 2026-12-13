@@ -33,7 +33,8 @@
   const activeDays = $derived((data?.days ?? []).filter((d) => d.ms > 0).length);
   // nothing played in the range: one empty state instead of zero tiles, a flat chart and a list of zeros
   const empty = $derived(!!data && data.totalMs === 0);
-  const avg = $derived(data && data.days.length ? data.totalMs / data.days.length : 0);
+  // average over the days you actually played (days without a session do not pull it down)
+  const avg = $derived(data && activeDays ? data.totalMs / activeDays : 0);
   const top = $derived(data?.perProfile[0] ?? null);
   const ticks = $derived([max, max / 2].map((v) => Math.round(v / 3600000 * 10) / 10));
   const label = (iso: string) => new Intl.DateTimeFormat(lang(), { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`));

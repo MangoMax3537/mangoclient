@@ -11,7 +11,7 @@
   import ImagePick from './ImagePick.svelte';
   import { brandIcon } from '../lib/fallbackImage';
   import {
-    BRAND_ICON_ID, blockForSeed, choiceFromIcon, findBlock, iconTint, pickerState, sameChoice, selectedBlockId, type IconChoice,
+    BRAND_ICON_ID, ICON_COLORS, blockForSeed, choiceFromIcon, findBlock, iconTint, pickerState, sameChoice, selectedBlockId, type IconChoice,
   } from '../lib/instanceIcon';
   import { imageDrop, type PickedImage } from '../lib/pickImage';
   import type { Key } from '../lib/i18n';
@@ -24,12 +24,15 @@
     seed?: string;
     tint?: string | null;
     initial?: IconChoice;
-    onchoose?: (c: IconChoice) => void;
+    onchoose?: (c: IconChoice, color: string | null) => void;
     onclose: () => void;
   }
   let { profileId, seed = '', tint = null, initial, onchoose, onclose }: Props = $props();
 
   const profile = $derived(profileId ? app.profiles.find((p) => p.id === profileId) ?? null : null);
+  // the instance's accent colour, picked here together with the icon
+  const startColor = untrack(() => (profile ? profile.color ?? null : tint));
+  let color = $state<string | null>(startColor);
   const start: IconChoice = untrack(() => initial ?? (profile ? choiceFromIcon(profile.icon) : { kind: 'auto' }));
   let draft = $state<IconChoice>(start);
   let tab = $state<'gallery' | 'upload' | 'logo'>(start.kind === 'keep' ? 'logo' : 'gallery');
@@ -39,9 +42,9 @@
 
   const st = $derived(pickerState(blocks.status));
   const hasLogo = $derived(!!profile?.coverUrl && profile.icon?.kind === 'image');
-  const tone = $derived(iconTint(profile) ?? tint ?? 'var(--leaf)');
+  const tone = $derived(color ?? iconTint(profile) ?? 'var(--leaf)');
   const autoBlock = $derived<Block | null>(profile ? findBlock(blocks.status, profile.autoBlock) : st.state === 'ready' ? blockForSeed(seed, st.blocks) : null);
-  const changed = $derived(!sameChoice(draft, start));
+  const changed = $derived(!sameChoice(draft, start) || color !== startColor);
   const selected = $derived(draft.kind === 'block' ? draft.block : draft.kind === 'auto' ? 'auto' : '');
 
   // what the preview shows for the current draft
@@ -75,9 +78,11 @@
   }
 
   async function apply() {
-    if (!profileId) { onchoose?.(draft); onclose(); return; }
+    if (!profileId) { onchoose?.(draft, color); onclose(); return; }
     busy = true;
     try {
+      if (color !== startColor && color) await actions.updateProfile(profileId, { color });
+      if (sameChoice(draft, start)) { onclose(); return; }
       if (draft.kind === 'auto') await actions.clearIcon(profileId);
       else if (draft.kind === 'block') await actions.setIconBlock(profileId, draft.block);
       else if (draft.kind === 'image') await actions.setIconImage(profileId, draft.path);
@@ -98,7 +103,7 @@
   ]);
 </script>
 
-<Modal title={profile ? t('icons.title', { name: profile.name }) : t('icons.titleNew')} size="lg" {onclose} onenter={changed ? apply : undefined}>
+<Modal title={profile ? t('icons.title', { name: profile.name }) : t('icons.titleNew')} size="lg" {onclose} onenter={changed ? apply : undefined} fixedBody>
   <div class="pk" use:imageDrop={{ over: (b) => (over = b), drop: onFile, reject: () => { bad = true; tab = 'upload'; } }}>
     <div class="prev">
       <div class="big">
@@ -108,6 +113,13 @@
         {:else}<Tile kind="profile" id={profileId ?? seed} src={null} tint={tone} fill notch={20} />{/if}
       </div>
       <p class="cap" aria-live="polite"><b>{sumLabel}</b></p>
+      <div class="sws" role="radiogroup" aria-label={t('new.color')}>
+        {#each ICON_COLORS as c (c)}
+          <button type="button" role="radio" aria-checked={color === c} aria-label={c} class="sw" class:on={color === c} style:background={c} onclick={() => (color = c)}>
+            {#if color === c}<CheckIcon weight="bold" size={14} color="#1a1100" aria-hidden="true" />{/if}
+          </button>
+        {/each}
+      </div>
       <button class="btn small" type="button" disabled={draft.kind === 'auto'} onclick={() => (draft = { kind: 'auto' })}><ArrowCounterClockwiseIcon weight="bold" size={14} aria-hidden="true" />{t('icons.reset')}</button>
     </div>
 
@@ -175,15 +187,21 @@
 </Modal>
 
 <style>
-  .pk { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 20px; min-height: 340px; }
+  /* only the gallery scrolls: preview, colours, tabs and the hint stay put */
+  .pk { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 20px; min-height: 340px; flex: 1 1 auto; padding-bottom: 16px; }
+  .pk, .main, .panel { min-height: 0; }
   .prev { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: 10px; }
   .big { width: 168px; height: 168px; }
   .file { width: 100%; height: 100%; display: grid; place-items: center; background: var(--ink-3); color: var(--paper-dim); }
   .prev .btn { white-space: normal; height: auto; min-height: 28px; padding-block: 4px; text-align: center; }
+  .sws { display: grid; grid-template-columns: repeat(6, 24px); gap: 4px; }
+  .sw { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid transparent; }
+  .sw.on { border-color: var(--paper); }
   .cap { margin: 0; text-align: center; font-size: var(--fs-sm); max-width: 168px; overflow-wrap: anywhere; }
-  .main { min-width: 0; display: grid; align-content: start; gap: 10px; }
-  .panel { display: grid; gap: 10px; align-content: start; min-height: 260px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; padding: 6px; }
+  .main { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .panel { display: grid; gap: 10px; grid-template-rows: minmax(0, 1fr) auto; align-content: start; }
+  /* only the gallery scrolls; the preview, the reset button and the tabs stay where they are */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; padding: 6px; min-height: 0; overflow-y: auto; align-content: start; }
   .cell { display: grid; gap: 4px; justify-items: stretch; text-align: center; padding: 6px 6px 8px; border: 1px solid transparent; }
   .cell:hover { background: var(--ink-3); }
   .cell.on { border-color: var(--accent-fill); background: var(--ink-3); }

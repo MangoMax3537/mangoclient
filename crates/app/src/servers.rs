@@ -134,19 +134,34 @@ impl AppService {
     /// Partner servers first (starred), then the selected profile's own list.
     pub async fn servers_list(&self) -> Res<Vec<ServerEntry>> {
         let paths = self.inner.paths.clone();
-        let selected = self
-            .inner
-            .with_store(|s| s.selected_profile().map(|p| p.id.clone()));
-        let listed = match selected.and_then(|id| paths.instance_dir(&id).ok()) {
-            Some(dir) => match read_server_list(&dir.join("servers.dat")).await {
-                Ok(root) => listed_servers(&root),
-                Err(e) => {
-                    tracing::warn!("servers.dat unreadable: {e}");
-                    Vec::new()
-                }
-            },
-            None => Vec::new(),
-        };
+        // Every server the player has been on, from the servers.dat of every instance: the selected instance first, then the others by
+        // last played. Duplicates (same address in several instances) collapse in `build_entries`.
+        let order: Vec<String> = self.inner.with_store(|s| {
+            let sel = s.selected_profile().map(|p| p.id.clone());
+            let mut rest: Vec<&mango_core::Profile> = s
+                .profiles
+                .iter()
+                .filter(|p| Some(&p.id) != sel.as_ref())
+                .collect();
+            rest.sort_by_key(|p| std::cmp::Reverse(p.last_played.unwrap_or(0)));
+            sel.into_iter()
+                .chain(rest.into_iter().map(|p| p.id.clone()))
+                .collect()
+        });
+        let mut listed = Vec::new();
+        for id in order {
+            let Ok(dir) = paths.instance_dir(&id) else {
+                continue;
+            };
+            let file = dir.join("servers.dat");
+            if !file.exists() {
+                continue;
+            }
+            match read_server_list(&file).await {
+                Ok(root) => listed.extend(listed_servers(&root)),
+                Err(e) => tracing::warn!("servers.dat of {id} unreadable: {e}"),
+            }
+        }
         let icons = Arc::clone(&self.inner.icons);
         let partners = self.inner.opts.partners.clone();
         Ok(tokio::task::spawn_blocking(move || {

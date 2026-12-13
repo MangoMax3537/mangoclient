@@ -12,9 +12,17 @@
   $effect(() => { void req; picked = req?.kind === 'content' && req.scopeProfileId ? [req.scopeProfileId] : null; });
 
   function start(kind: 'content' | 'update', title: string, iconUrl: string | null, steps: RunStep[]) {
+    // updates run in the background: each mod's update button counts up to 100 % and then shows the new version (no progress window)
+    if (kind === 'update') { quick(kind, title, iconUrl, steps); return; }
     for (const s of steps) rememberInstallProfile(s.profileId);
     const run = startContentRun(kind, title, iconUrl, steps);
     startInstall({ kind: 'run', runId: run.id });
+  }
+  /** Everything the project needs is there: install in the background, no dialog and no progress window (the button and a toast report it). */
+  function quick(kind: 'content' | 'update', title: string, iconUrl: string | null, steps: RunStep[]) {
+    for (const s of steps) rememberInstallProfile(s.profileId);
+    startContentRun(kind, title, iconUrl, steps, false);
+    closeFlow();
   }
   function createInstance() {
     if (req?.kind !== 'content') return;
@@ -32,7 +40,8 @@
   {:else}
     <Lazy load={dialogs.dependencyDialog} props={{ project: req.project, versionId: req.versionId, profileIds: picked, update: req.update,
       onback: req.scopeProfileId ? undefined : () => (picked = null),
-      onconfirm: (steps: RunStep[]) => start(req.update ? 'update' : 'content', req.project.title, req.project.iconUrl, steps), onclose: closeFlow }} />
+      onconfirm: (steps: RunStep[]) => start(req.update ? 'update' : 'content', req.project.title, req.project.iconUrl, steps),
+      onquick: (steps: RunStep[]) => quick(req.update ? 'update' : 'content', req.project.title, req.project.iconUrl, steps), onclose: closeFlow }} />
   {/if}
 {:else if req?.kind === 'modpack'}
   <Lazy load={dialogs.modpackDialog} props={{ project: req.project, versionId: req.versionId, onclose: closeFlow }} />

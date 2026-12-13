@@ -3,7 +3,6 @@
   // like the service (3..16 of A-Za-z0-9_). The current skin can be kept in the library first, so nothing is lost; after the copy the
   // dialog shows the result (front and back) before it closes.
   import Modal from './Modal.svelte';
-  import Seg from './Seg.svelte';
   import SkinFlat from './SkinFlat.svelte';
   import Toggle from './Toggle.svelte';
   import { checkUsername } from '../lib/skinFlows';
@@ -42,12 +41,9 @@
 <Modal title={t('skins.user.title')} {onclose} onenter={result ? onclose : apply}>
   <div class="body">
     {#if !result}
-      <p class="hint">{t('skins.user.hint')}</p>
       <label class="lbl" for="sk-user">{t('skins.user.name')}</label>
       <input id="sk-user" class="field mono" bind:value={name} maxlength="16" autocomplete="off" spellcheck="false" aria-invalid={showInvalid} aria-describedby={showInvalid ? 'sk-user-err' : undefined} />
       {#if showInvalid}<div id="sk-user-err" class="err" role="alert">{t('accounts.nameInvalid')}</div>{/if}
-      <span class="lbl">{t('skins.model')}</span>
-      <Seg label={t('skins.model')} value={model} idPrefix="skumodel" options={[{ value: 'source', label: t('skins.user.sameModel') }, { value: 'classic', label: t('skins.classic') }, { value: 'slim', label: t('skins.slim') }]} onchange={(v) => (model = v as typeof model)} />
       {#if current}
         <label class="keep"><Toggle checked={keep} onchange={(on) => (keep = on)} /><span><span class="lbl">{t('skins.user.keep')}</span><br /><span class="hint">{t('skins.user.keepHint')}</span></span></label>
       {/if}
@@ -74,7 +70,7 @@
   .body { display: grid; gap: 8px; }
   p { margin: 0; }
   .lbl { font-weight: 500; }
-  .keep { display: flex; align-items: flex-start; gap: 12px; margin-top: 6px; }
+  .keep { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
   .res { display: flex; gap: 12px; }
   .fig { width: 84px; height: 168px; background: var(--ink-3); padding: 4px; }
   .ok { color: var(--leaf); }

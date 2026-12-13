@@ -22,7 +22,7 @@ export const en14 = {
 
   /* skins page */
   'skins.toolbar': 'Viewer options', 'skins.capeAnim': 'Cape animation', 'skins.resetView': 'Reset view', 'skins.saving': 'Saving...',
-  'skins.capeFailed': 'The cape was not changed.', 'skins.capeLoading': 'Loading capes...', 'skins.skinCached': 'Showing the saved skin. Updating...',
+  'skins.capeFailed': 'The cape was not changed.', 'skins.capeLoading': 'Loading capes...',
   'skins.capesTimeout': 'The capes did not load in time.', 'skins.pose.label': 'Pose',
   'err.skin.cape_not_applied': 'Mojang did not apply the cape. The previous cape is back. Try again in a moment.',
   'err.skin.rate_limited': 'Too many changes in a row. Try again in {s} seconds.', 'err.skin.rate_limited_nosec': 'Too many changes in a row. Try again in a moment.',
@@ -48,7 +48,7 @@ export const de14: Record<keyof typeof en14, string> = {
   'keys.sectionLabel': 'Tastenkürzel', 'keys.openSheet': 'Als Übersicht anzeigen',
 
   'skins.toolbar': 'Anzeige-Optionen', 'skins.capeAnim': 'Umhang-Animation', 'skins.resetView': 'Ansicht zurücksetzen', 'skins.saving': 'Wird gespeichert...',
-  'skins.capeFailed': 'Der Umhang wurde nicht geändert.', 'skins.capeLoading': 'Umhänge werden geladen...', 'skins.skinCached': 'Zeigt den gespeicherten Skin. Wird aktualisiert...',
+  'skins.capeFailed': 'Der Umhang wurde nicht geändert.', 'skins.capeLoading': 'Umhänge werden geladen...',
   'skins.capesTimeout': 'Die Umhänge haben nicht rechtzeitig geladen.', 'skins.pose.label': 'Pose',
   'err.skin.cape_not_applied': 'Mojang hat den Umhang nicht übernommen. Der vorherige ist wieder aktiv. Versuche es gleich noch einmal.',
   'err.skin.rate_limited': 'Zu viele Änderungen hintereinander. Versuche es in {s} Sekunden erneut.', 'err.skin.rate_limited_nosec': 'Zu viele Änderungen hintereinander. Versuche es gleich noch einmal.',

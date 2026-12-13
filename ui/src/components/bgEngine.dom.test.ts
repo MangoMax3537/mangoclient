@@ -31,7 +31,7 @@ describe('background engine', () => {
     flushSync();
     await vi.advanceTimersByTimeAsync(50);
     const h1 = target.querySelector('h1')!, info = target.querySelector('.hero [data-info-line]')!, content = target.querySelector('.content')!;
-    expect(h1).toBeTruthy(); expect(info.textContent).toMatch(/\d+\.\d+/); expect(info.querySelectorAll('svg').length).toBeGreaterThanOrEqual(3);
+    expect(h1).toBeTruthy(); expect(info.textContent).toMatch(/\d+\.\d+/); expect(info.querySelectorAll('svg, img').length).toBeGreaterThanOrEqual(3);
     // the engine layer sits in its own stacking context, content above it
     expect(target.querySelector('[data-bg-engine]')).toBeTruthy();
     expect(target.querySelector('[data-bg-engine]')?.contains(h1)).toBe(false);

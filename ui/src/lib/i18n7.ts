@@ -2,7 +2,7 @@
 export const en7 = {
   'icons.change': 'Change icon', 'icons.changeShort': 'Change', 'icons.title': 'Icon: {name}', 'icons.titleNew': 'Instance icon',
   'icons.tab.gallery': 'Gallery', 'icons.tab.upload': 'Upload', 'icons.tab.logo': 'Modpack logo',
-  'icons.brand': 'Mango Client', 'icons.auto': 'Auto', 'icons.autoHint': 'Auto picks a block from the instance id, so every instance gets its own. It never changes.',
+  'icons.brand': 'MangoClient', 'icons.auto': 'Auto', 'icons.autoHint': 'Auto picks a block from the instance id, so every instance gets its own. It never changes.',
   'icons.reset': 'Reset to auto', 'icons.apply': 'Apply icon', 'icons.use': 'Use this icon',
   'icons.missing': 'The block icons are not prepared yet.',
   'icons.prepare': 'Prepare icons',
@@ -20,23 +20,23 @@ export const en7 = {
   'err.block_unknown': 'This block is not in the gallery.', 'err.image_unsupported_type': 'Use a PNG, JPG, WebP or GIF image.',
   'err.image_too_large': 'This image is larger than 10 MB.', 'err.image_decode': 'This image could not be read.',
   'bg.change': 'Change background', 'bg.title': 'Background: {name}', 'bg.preview': 'Preview of the background',
-  'bg.tab.auto': 'Auto', 'bg.tab.wallpapers': 'Wallpapers', 'bg.tab.panorama': 'Panorama', 'bg.tab.screenshot': 'Screenshot', 'bg.tab.upload': 'Upload', 'bg.tab.none': 'None', 'bg.wallpaper.mango': 'Mango Client',
+  'bg.tab.auto': 'Auto', 'bg.tab.wallpapers': 'Wallpapers', 'bg.tab.upload': 'Upload', 'bg.wallpaper.mango': 'MangoClient',
   'bg.look': 'Look', 'bg.dim': 'Dim', 'bg.blur': 'Blur', 'psettings.bg.wallpaper': 'Wallpaper',
   'icons.logo.use': 'Use modpack logo', 'icons.logo.restored': 'The modpack logo is the icon again.', 'icons.upload.dialogTitle': 'Choose an image',
   'err.background': 'This background setting is not valid.', 'err.icon.no_modpack_logo': 'This instance has no modpack logo.',
   'err.backend_unreachable': 'The development server is not reachable.', 'err.validation': 'That value is not valid.', 'err.bad_args': 'The request was malformed.',
-  'bg.auto.title': 'Automatic background', 'bg.auto.cycle': 'The background changes to a random other image every 30-60 seconds.',
+  'bg.auto.cycle': 'A new image every 30 seconds',
   'bg.auto.still': 'Background changes are turned off in Settings.',
-  'bg.panorama.hint': 'The title-screen panorama of this Minecraft version, rotating slowly. It is read from your own Minecraft files.',
-  'bg.auto.none': 'Minecraft panorama: not extracted yet. It appears once your Minecraft files are read.',
-  'bg.auto.own': 'Minecraft {v} panorama', 'bg.auto.nearest': 'Nearest available panorama (Minecraft {v})',
-  'bg.shots.empty': 'No screenshots yet', 'bg.shots.emptyHint': 'Take screenshots in the game with F2 and pick one here.',
+ 
+ 
+ 
+ 
   'bg.upload.hint': 'PNG, JPG, WebP or GIF up to 10 MB. It is fitted into 1920 x 1080.',
-  'bg.none.title': 'No background', 'bg.none.hint': 'The hero shows the plain surface.',
+ 
   'bg.reset': 'Reset to auto', 'bg.apply': 'Apply background',
   'psettings.icon': 'Icon', 'psettings.iconHint': 'Modpack logo, your image or a Minecraft block.', 'psettings.iconChange': 'Change icon',
   'psettings.background': 'Background', 'psettings.backgroundChange': 'Change background',
-  'psettings.bg.auto': 'Auto: wallpaper by Minecraft version', 'psettings.bg.panorama': 'Minecraft panorama', 'psettings.bg.image': 'Your image', 'psettings.bg.none': 'None',
+  'psettings.bg.auto': 'Auto: changing wallpapers', 'psettings.bg.panorama': 'Minecraft panorama', 'psettings.bg.image': 'Your image', 'psettings.bg.none': 'None',
   'new.icon': 'Icon', 'new.iconHint': 'You can change it any time.',
   'library.menu': 'Options for {name}',
   'flow.pack.logoHint': 'The pack logo becomes the icon of the new instance.',
@@ -45,7 +45,7 @@ export const en7 = {
 export const de7: Record<keyof typeof en7, string> = {
   'icons.change': 'Symbol ändern', 'icons.changeShort': 'Ändern', 'icons.title': 'Symbol: {name}', 'icons.titleNew': 'Symbol der Instanz',
   'icons.tab.gallery': 'Galerie', 'icons.tab.upload': 'Hochladen', 'icons.tab.logo': 'Modpack-Logo',
-  'icons.brand': 'Mango Client', 'icons.auto': 'Automatisch', 'icons.autoHint': 'Automatisch wählt einen Block anhand der Instanz-ID, so bekommt jede Instanz ihren eigenen. Er ändert sich nie.',
+  'icons.brand': 'MangoClient', 'icons.auto': 'Automatisch', 'icons.autoHint': 'Automatisch wählt einen Block anhand der Instanz-ID, so bekommt jede Instanz ihren eigenen. Er ändert sich nie.',
   'icons.reset': 'Auf automatisch zurücksetzen', 'icons.apply': 'Symbol übernehmen', 'icons.use': 'Dieses Symbol verwenden',
   'icons.missing': 'Die Block-Symbole sind noch nicht vorbereitet.',
   'icons.prepare': 'Symbole vorbereiten',
@@ -63,23 +63,23 @@ export const de7: Record<keyof typeof en7, string> = {
   'err.block_unknown': 'Dieser Block ist nicht in der Galerie.', 'err.image_unsupported_type': 'Nutze ein PNG-, JPG-, WebP- oder GIF-Bild.',
   'err.image_too_large': 'Dieses Bild ist größer als 10 MB.', 'err.image_decode': 'Dieses Bild ließ sich nicht lesen.',
   'bg.change': 'Hintergrund ändern', 'bg.title': 'Hintergrund: {name}', 'bg.preview': 'Vorschau des Hintergrunds',
-  'bg.tab.auto': 'Auto', 'bg.tab.wallpapers': 'Bilder', 'bg.tab.panorama': 'Panorama', 'bg.tab.screenshot': 'Screenshot', 'bg.tab.upload': 'Hochladen', 'bg.tab.none': 'Keiner', 'bg.wallpaper.mango': 'Mango Client',
+  'bg.tab.auto': 'Auto', 'bg.tab.wallpapers': 'Bilder', 'bg.tab.upload': 'Hochladen', 'bg.wallpaper.mango': 'MangoClient',
   'bg.look': 'Darstellung', 'bg.dim': 'Abdunkeln', 'bg.blur': 'Unschärfe', 'psettings.bg.wallpaper': 'Bild',
   'icons.logo.use': 'Modpack-Logo verwenden', 'icons.logo.restored': 'Das Modpack-Logo ist wieder das Symbol.', 'icons.upload.dialogTitle': 'Bild auswählen',
   'err.background': 'Diese Hintergrund-Einstellung ist ungültig.', 'err.icon.no_modpack_logo': 'Diese Instanz hat kein Modpack-Logo.',
   'err.backend_unreachable': 'Der Entwicklungsserver ist nicht erreichbar.', 'err.validation': 'Dieser Wert ist ungültig.', 'err.bad_args': 'Die Anfrage war fehlerhaft.',
-  'bg.auto.title': 'Automatisches Hintergrundbild', 'bg.auto.cycle': 'Das Hintergrundbild wechselt alle 30-60 Sekunden auf ein zufälliges anderes Bild.',
+  'bg.auto.cycle': 'Alle 30 Sekunden ein neues Bild',
   'bg.auto.still': 'Der Wechsel der Hintergrundbilder ist in den Einstellungen ausgeschaltet.',
-  'bg.panorama.hint': 'Das Titelbild-Panorama dieser Minecraft-Version, das sich langsam dreht. Es wird aus deinen eigenen Minecraft-Dateien gelesen.',
-  'bg.auto.none': 'Minecraft-Panorama: noch nicht entpackt. Es erscheint, sobald deine Minecraft-Dateien gelesen wurden.',
-  'bg.auto.own': 'Minecraft-{v}-Panorama', 'bg.auto.nearest': 'Nächstes verfügbares Panorama (Minecraft {v})',
-  'bg.shots.empty': 'Noch keine Screenshots', 'bg.shots.emptyHint': 'Mach im Spiel mit F2 Screenshots und wähle hier einen aus.',
+ 
+ 
+ 
+ 
   'bg.upload.hint': 'PNG, JPG, WebP oder GIF bis 10 MB. Es wird in 1920 x 1080 eingepasst.',
-  'bg.none.title': 'Kein Hintergrund', 'bg.none.hint': 'Die Kopfzeile zeigt die einfache Fläche.',
+ 
   'bg.reset': 'Auf automatisch zurücksetzen', 'bg.apply': 'Hintergrund übernehmen',
   'psettings.icon': 'Symbol', 'psettings.iconHint': 'Modpack-Logo, dein Bild oder ein Minecraft-Block.', 'psettings.iconChange': 'Symbol ändern',
   'psettings.background': 'Hintergrund', 'psettings.backgroundChange': 'Hintergrund ändern',
-  'psettings.bg.auto': 'Automatisch: Bild passend zur Minecraft-Version', 'psettings.bg.panorama': 'Minecraft-Panorama', 'psettings.bg.image': 'Dein Bild', 'psettings.bg.none': 'Keiner',
+  'psettings.bg.auto': 'Automatisch: wechselnde Bilder', 'psettings.bg.panorama': 'Minecraft-Panorama', 'psettings.bg.image': 'Dein Bild', 'psettings.bg.none': 'Keiner',
   'new.icon': 'Symbol', 'new.iconHint': 'Du kannst es jederzeit ändern.',
   'library.menu': 'Optionen für {name}',
   'flow.pack.logoHint': 'Das Pack-Logo wird zum Symbol der neuen Instanz.',

@@ -2,6 +2,7 @@
 // give a real file path; in the browser mock an <input type=file> / DOM drop gives a File, passed on as a blob: URL (the mock accepts URLs).
 import { inTauri } from './api';
 import { getApi } from './stores.svelte';
+import { servesSchemeOnLocalhost, toLocalhostImg } from './imgScheme';
 
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
 export interface PickedImage { path: string; name: string; /** Something an <img> can show now (blob: URL in the browser), else null. */ preview: string | null }
@@ -14,7 +15,14 @@ export function fromFile(f: File): PickedImage | null {
   const url = URL.createObjectURL(f);
   return { path: url, name: f.name, preview: url };
 }
-const fromPath = (p: string): PickedImage | null => (isImageName(p) ? { path: p, name: baseName(p), preview: null } : null);
+/** `mangoimg://pick/<base64url path>`: the backend serves a picked / dropped image while its path is granted (see images.rs). */
+function previewOf(p: string): string {
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(p))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = `mangoimg://pick/${b64}`;
+  const localhost = typeof navigator !== 'undefined' && servesSchemeOnLocalhost(navigator.userAgent);
+  return localhost ? toLocalhostImg(raw, typeof location !== 'undefined' && location.protocol === 'https:') : raw;
+}
+const fromPath = (p: string): PickedImage | null => (isImageName(p) ? { path: p, name: baseName(p), preview: previewOf(p) } : null);
 
 /** Opens the file dialog. `null` = cancelled (or not an image). */
 export async function pickImage(title?: string): Promise<PickedImage | null> {

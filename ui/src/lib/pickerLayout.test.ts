@@ -24,7 +24,7 @@ describe('picker grids', () => {
     expect(th).toMatch(/overflow:\s*hidden/);
     expect(th).not.toMatch(/aspect-ratio/);
   });
-  it('the Mango Client tile comes first, before the image wallpapers', () => {
+  it('the MangoClient tile comes first, before the image wallpapers', () => {
     const s = read('BackgroundPicker.svelte');
     expect(s.indexOf('MANGO_CLIENT_ID, label')).toBeGreaterThan(0);
     expect(s.indexOf('MANGO_CLIENT_ID, label')).toBeLessThan(s.indexOf('{#each all as w'));

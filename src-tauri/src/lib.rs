@@ -10,13 +10,13 @@ use mango_app::image_protocol::Image;
 use mango_app::{
     AppError, AppService, AppState, Backup, BlockIconsStatus, ClipboardImage, JavaInfo, LibrarySkin,
     ResizeDirection, SkinInfo, SkinVariantName,
-    ConfigView, ContentItem, ContentType, CrashReport, Event, EventSink, ExportFormat, FileDialog,
+    BatchResult, ConfigView, CosmeticsState, ContentItem, ContentMeta, ContentType, CrashReport, Event, EventSink, ExportFormat, FileDialog,
     CurseForgeInstance, FileExport, Host, ImportPlan, InstallPlan, InstallTarget, LaunchResult, LoaderVersion,
     LogEntry, LogText, LogUpload, LoginOutcome, LoginWindow, ModpackPlan, PanoramaSet, PolicyInput,
     ProfileView, ProjectDetail, ProjectVersion, PublicAccount,
     Screenshot, ScreenshotAction, SearchParams, SearchResult, ServerEntry, ServerStatus,
     ServiceOptions, StatsSummary, StorageKey, StorageUsage, ToggleResult, UninstallResult,
-    UpdateInfo, UpdateStatus, VersionManifest, World,
+    UpdateInfo, UpdateStatus, UpdateStep, VersionManifest, World,
 };
 use mango_core::Paths;
 use serde::Deserialize;
@@ -179,6 +179,11 @@ async fn content_list(svc: Svc<'_>, profile_id: String) -> Res<Vec<ContentItem>>
 }
 
 #[tauri::command]
+async fn content_meta(svc: Svc<'_>, profile_id: String) -> Res<Vec<ContentMeta>> {
+    svc.content_meta(profile_id).await
+}
+
+#[tauri::command]
 async fn content_toggle(
     svc: Svc<'_>,
     profile_id: String,
@@ -305,6 +310,15 @@ async fn install_plan(
 ) -> Res<InstallPlan> {
     svc.install_plan(project_id, version_id, profile_id)
         .await
+}
+
+#[tauri::command]
+async fn install_apply_many(
+    svc: Svc<'_>,
+    profile_id: String,
+    steps: Vec<UpdateStep>,
+) -> Res<BatchResult> {
+    svc.install_apply_many(profile_id, steps).await
 }
 
 #[tauri::command]
@@ -681,6 +695,21 @@ async fn skin_upload(
     variant: SkinVariantName,
 ) -> Res<SkinInfo> {
     svc.skin_upload(uuid, file_path, variant).await
+}
+
+#[tauri::command]
+async fn cosmetics_get(svc: Svc<'_>, uuid: Option<String>) -> Res<CosmeticsState> {
+    svc.cosmetics_get(uuid).await
+}
+
+#[tauri::command]
+async fn cosmetics_set(svc: Svc<'_>, uuid: Option<String>, slot: String, id: String) -> Res<CosmeticsState> {
+    svc.cosmetics_set(uuid, slot, id).await
+}
+
+#[tauri::command]
+async fn skin_set_variant(svc: Svc<'_>, uuid: String, variant: SkinVariantName) -> Res<SkinInfo> {
+    svc.skin_set_variant(uuid, variant).await
 }
 
 #[tauri::command]
@@ -1152,6 +1181,7 @@ pub fn run() {
             game_running,
             open_folder,
             content_list,
+            content_meta,
             content_toggle,
             content_uninstall,
             content_check_updates,
@@ -1167,6 +1197,7 @@ pub fn run() {
             install_targets,
             install_plan,
             install_apply,
+            install_apply_many,
             modpack_plan,
             modpack_install,
             block_icons_status,
@@ -1223,6 +1254,9 @@ pub fn run() {
             skin_preview,
             skin_upload,
             skin_use_username,
+            skin_set_variant,
+            cosmetics_get,
+            cosmetics_set,
             skin_set_cape,
             skin_library_list,
             skin_library_add,

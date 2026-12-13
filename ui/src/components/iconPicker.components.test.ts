@@ -12,14 +12,14 @@ describe('IconPicker', () => {
     expect(out).toContain('role="radiogroup"');
     const radios = out.match(/role="radio"/g) ?? [];
     expect(radios.length).toBeGreaterThanOrEqual(2);
-    expect(out).toContain('Mango Client');
+    expect(out).toContain('MangoClient');
   });
   it('marks it checked when it is the initial choice', () => {
     const out = html({ profileId: null, seed: 's', initial: { kind: 'block', block: 'mangoclient' }, onclose: () => {} });
-    expect(out).toMatch(/aria-checked="true"[^>]*>[\s\S]*?Mango Client/);
+    expect(out).toMatch(/aria-checked="true"[^>]*>[\s\S]*?MangoClient/);
   });
   it('has the label in EN and DE', () => {
-    expect(en7['icons.brand']).toBe('Mango Client');
-    expect(de7['icons.brand']).toBe('Mango Client');
+    expect(en7['icons.brand']).toBe('MangoClient');
+    expect(de7['icons.brand']).toBe('MangoClient');
   });
 });

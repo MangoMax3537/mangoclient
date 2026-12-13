@@ -123,6 +123,10 @@ args! {
         /// Project ids of the optional dependencies to install as well.
         include: Vec<String>,
     }
+    InstallApplyManyArgs {
+        profile_id: String,
+        steps: Vec<crate::models::UpdateStep>,
+    }
     ModpackInstallArgs {
         project_id: String,
         #[ts(optional = nullable)]
@@ -224,6 +228,20 @@ args! {
         /// A path from `pick_image_file`; a 64x64 or 64x32 PNG up to 1 MB.
         file_path: String,
         variant: crate::skins::SkinVariantName,
+    }
+    SkinSetVariantArgs {
+        uuid: String,
+        variant: crate::skins::SkinVariantName,
+    }
+    CosmeticsGetArgs {
+        #[ts(optional = nullable)]
+        uuid: Option<String>,
+    }
+    CosmeticsSetArgs {
+        #[ts(optional = nullable)]
+        uuid: Option<String>,
+        slot: String,
+        id: String,
     }
     SkinPreviewArgs {
         /// A path from `pick_image_file`; returns a `data:image/png` URL of the validated skin.
@@ -343,6 +361,7 @@ table! {
         |s, a| s.content_uninstall(a.profile_id, a.project_id).await;
     "content_check_updates": ProfileIdArgs => Vec<UpdateInfo> =
         |s, a| s.content_check_updates(a.profile_id).await;
+    "content_meta": ProfileIdArgs => Vec<ContentMeta> = |s, a| s.content_meta(a.profile_id).await;
     "content_open_folder": ContentOpenFolderArgs => String =
         |s, a| s.content_open_folder(a.profile_id, a.kind);
     "modrinth_search": SearchArgs => SearchResult = |s, a| s.modrinth_search(a.params).await;
@@ -363,6 +382,7 @@ table! {
         |s, a| s.install_targets(a.project_id, a.version_id).await;
     "install_plan": InstallPlanArgs => InstallPlan =
         |s, a| s.install_plan(a.project_id, a.version_id, a.profile_id).await;
+    "install_apply_many": InstallApplyManyArgs => BatchResult = |s, a| s.install_apply_many(a.profile_id, a.steps).await;
     "install_apply": InstallApplyArgs => Vec<ContentItem> = |s, a| {
         s.install_apply(a.project_id, a.version_id, a.profile_id, a.include)
             .await
@@ -452,6 +472,10 @@ table! {
     "skin_get": UuidArgs => SkinInfo = |s, a| s.skin_get(a.uuid).await;
     "skin_upload": SkinUploadArgs => SkinInfo =
         |s, a| s.skin_upload(a.uuid, a.file_path, a.variant).await;
+    "cosmetics_get": CosmeticsGetArgs => crate::cosmetics::CosmeticsState = |s, a| s.cosmetics_get(a.uuid).await;
+    "cosmetics_set": CosmeticsSetArgs => crate::cosmetics::CosmeticsState = |s, a| s.cosmetics_set(a.uuid, a.slot, a.id).await;
+    "skin_set_variant": SkinSetVariantArgs => SkinInfo =
+        |s, a| s.skin_set_variant(a.uuid, a.variant).await;
     "skin_use_username": SkinUseUsernameArgs => SkinInfo =
         |s, a| s.skin_use_username(a.uuid, a.name, a.variant).await;
     "skin_set_cape": SkinSetCapeArgs => SkinInfo =

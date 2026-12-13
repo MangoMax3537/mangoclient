@@ -840,6 +840,21 @@ impl AppService {
             .await
     }
 
+    /// Switch the model (classic / slim) of the account's current skin: the cached skin texture is uploaded again with the other model.
+    pub async fn skin_set_variant(&self, uuid: String, variant: SkinVariantName) -> Res<SkinInfo> {
+        self.microsoft_account(&uuid)?;
+        let paths = self.inner.paths.clone();
+        let id = uuid.clone();
+        let bytes = tokio::task::spawn_blocking(move || {
+            crate::image_protocol::cached_skin_png(&paths, &id)
+        })
+        .await?
+        .ok_or_else(|| AppError::new("skin.not_found", "The current skin is not loaded yet"))?;
+        validate_skin_png(&bytes)?;
+        self.upload_and_refresh(&uuid, &bytes, variant.into(), "skin.png")
+            .await
+    }
+
     /// Copy another player's public skin onto this account.
     pub async fn skin_use_username(
         &self,

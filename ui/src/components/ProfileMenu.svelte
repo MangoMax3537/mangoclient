@@ -22,7 +22,7 @@
 <svelte:document onclick={onDoc} />
 <div class="menu" bind:this={root} onkeydown={onKey} role="presentation">
   <button class="btn text" type="button" {disabled} aria-haspopup="listbox" aria-expanded={open} onclick={() => (open = !open)}>
-    {t('home.switch')}<CaretDownIcon weight="bold" size={14} aria-hidden="true" />
+    {t('home.switch')}<CaretDownIcon class="caret" weight="bold" size={14} aria-hidden="true" />
   </button>
   {#if open}
     <ul class="list pop menu-list" role="listbox" aria-label={t('home.switch')}>

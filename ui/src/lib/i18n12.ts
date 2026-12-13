@@ -19,7 +19,7 @@ export const en12 = {
   'content.updatesAvailable.datapack.one': '{n} data pack update available', 'content.updatesAvailable.datapack.other': '{n} data pack updates available',
 
   /* settings */
-  'settings.search.label': 'Search settings', 'settings.search.placeholder': 'Search settings, for example "dark mode", "ram" or "backup"',
+  'settings.search.label': 'Search settings', 'settings.search.placeholder': 'Search settings',
   'settings.search.clear': 'Clear search', 'settings.search.none': 'Nothing found for "{q}"', 'settings.search.matched': 'matched: {alias}',
   'settings.fullscreen': 'Start in fullscreen', 'settings.fullscreenHint': 'The game window fills the screen when it starts.',
   'settings.windowSize': 'Window size', 'settings.windowSizeHint': 'Width and height of the game window in pixels. Not used in fullscreen.',
@@ -47,7 +47,7 @@ export const de12: Record<keyof typeof en12, string> = {
   'content.updatesAvailable.resourcepack.one': '{n} Ressourcenpaket-Update verfügbar', 'content.updatesAvailable.resourcepack.other': '{n} Ressourcenpaket-Updates verfügbar',
   'content.updatesAvailable.datapack.one': '{n} Datenpaket-Update verfügbar', 'content.updatesAvailable.datapack.other': '{n} Datenpaket-Updates verfügbar',
 
-  'settings.search.label': 'Einstellungen durchsuchen', 'settings.search.placeholder': 'Einstellungen suchen, zum Beispiel „Dark Mode“, „RAM“ oder „Backup“',
+  'settings.search.label': 'Einstellungen durchsuchen', 'settings.search.placeholder': 'Einstellungen suchen',
   'settings.search.clear': 'Suche leeren', 'settings.search.none': 'Nichts gefunden für „{q}“', 'settings.search.matched': 'Treffer: {alias}',
   'settings.fullscreen': 'Im Vollbild starten', 'settings.fullscreenHint': 'Das Spielfenster füllt beim Start den ganzen Bildschirm.',
   'settings.windowSize': 'Fenstergröße', 'settings.windowSizeHint': 'Breite und Höhe des Spielfensters in Pixeln. Im Vollbild nicht verwendet.',

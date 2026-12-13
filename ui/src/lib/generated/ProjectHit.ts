@@ -9,4 +9,8 @@ type: ProjectType, iconUrl: string | null, downloads: number, follows: number, c
 /**
  * Ids of the profiles that have this project installed.
  */
-installedIn: Array<string>, };
+installedIn: Array<string>, 
+/**
+ * Modrinth's `required | optional | unsupported | unknown`: where the project runs.
+ */
+clientSide: string | null, serverSide: string | null, };

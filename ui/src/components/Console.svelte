@@ -8,8 +8,10 @@
   import { writeClipboard } from '../lib/clipboard';
   import { clearConsole, consoles, t, tp } from '../lib/stores.svelte';
 
-  let { profileId }: { profileId: string } = $props();
-  let open = $state(true);
+  /** `fill`: the console window; always open, fills its window, no collapse button. */
+  let { profileId, fill = false }: { profileId: string; fill?: boolean } = $props();
+  let openState = $state(true);
+  const open = $derived(fill || openState);
   let box: HTMLDivElement | undefined = $state();
   const lines = $derived(consoles[profileId] ?? []);
 
@@ -34,15 +36,19 @@
   });
 </script>
 
-<section class="console" aria-label={t('console.title')}>
+<section class="console" class:fill aria-label={t('console.title')}>
   <header>
-    <button class="toggle" type="button" aria-expanded={open} onclick={() => (open = !open)} aria-controls="console-body">
-      <TerminalIcon weight="bold" size={16} aria-hidden="true" />
-      <span>{t('console.title')}</span>
-      <span class="count mono">{tp('console.lines', lines.length)}</span>
-      <span class="caret" class:open><CaretDownIcon weight="bold" size={14} aria-hidden="true" /></span>
-      <span class="sr-only">{open ? t('console.hide') : t('console.show')}</span>
-    </button>
+    {#if fill}
+      <span class="toggle static"><TerminalIcon weight="bold" size={16} aria-hidden="true" /><span>{t('console.title')}</span><span class="count mono">{tp('console.lines', lines.length)}</span></span>
+    {:else}
+      <button class="toggle" type="button" aria-expanded={open} onclick={() => (openState = !openState)} aria-controls="console-body">
+        <TerminalIcon weight="bold" size={16} aria-hidden="true" />
+        <span>{t('console.title')}</span>
+        <span class="count mono">{tp('console.lines', lines.length)}</span>
+        <span class="caret" class:open><CaretDownIcon weight="bold" size={14} aria-hidden="true" /></span>
+        <span class="sr-only">{open ? t('console.hide') : t('console.show')}</span>
+      </button>
+    {/if}
     <span class="sr-only" role="status" aria-live="polite">{copied ? t('console.copied') : ''}</span>
     {#if open}
       <button class="btn ghost small" type="button" disabled={!lines.length} onclick={copyAll}>
@@ -68,12 +74,13 @@
 </section>
 
 <style>
-  .console { background: var(--ink-1); border: 1px solid var(--line-soft); overflow: hidden; }
+  .console { display: flex; flex-direction: column; background: var(--ink-1); border: 1px solid var(--line-soft); overflow: hidden; }
   header { display: flex; align-items: center; justify-content: space-between; padding-right: 6px; }
   .toggle { display: flex; align-items: center; gap: 8px; padding: 10px 14px; flex: 1; text-align: left; font-weight: 600; }
   .count { color: var(--paper-mute); font-size: var(--fs-xs); font-weight: 400; }
   .caret { margin-left: auto; display: inline-flex; transition: transform var(--dur) var(--ease); transform: rotate(-90deg); }
   .caret.open { transform: none; }
+  .console.fill .body { flex: 1; max-height: none; min-height: 0; }
   .small { height: 28px; font-size: var(--fs-sm); }
   .body { max-height: 220px; overflow: auto; padding: 8px 14px 12px; font-size: 12.5px; line-height: 1.55; border-top: 1px solid var(--line-soft); user-select: text; }
   .ln { white-space: pre-wrap; word-break: break-word; color: var(--paper-dim); }

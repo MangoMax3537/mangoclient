@@ -23,8 +23,8 @@ export interface MockCtx {
 }
 
 export type Part2 = Pick<Api,
-  'contentList' | 'contentToggle' | 'contentUninstall' | 'contentCheckUpdates' | 'contentOpenFolder' | 'searchProjects'
-  | 'projectDetail' | 'projectVersions' | 'installTargets' | 'installPlan' | 'installApply' | 'modpackPlan' | 'modpackInstall'
+  'contentList' | 'contentMeta' | 'contentToggle' | 'contentUninstall' | 'contentCheckUpdates' | 'contentOpenFolder' | 'searchProjects'
+  | 'projectDetail' | 'projectVersions' | 'installTargets' | 'installPlan' | 'installApply' | 'installApplyMany' | 'modpackPlan' | 'modpackInstall'
   | 'serversList' | 'serversPingAll' | 'serversPing' | 'serversAdd' | 'serversUpdate' | 'serversRemove' | 'serversStar' | 'screenshotsList'
   | 'screenshotAction' | 'logsList' | 'logsRead' | 'logsUpload' | 'logsDelete' | 'statsSummary' | 'storageUsage' | 'storageClear'
   | 'updateStatus' | 'updateCheck' | 'updateInstall'>;
@@ -47,6 +47,9 @@ function toHit(projectId: string, now: number): ProjectHit {
     projectId: slug, slug, title, author, description, type, iconUrl: null, downloads, follows: Math.floor(downloads / 38),
     categories: cats.split(','), gameVersions: m.gameVersions, loaders: m.loaders,
     dateModified: new Date(now - (1 + (h % 160)) * DAY).toISOString(), installedIn: [],
+    // a deterministic side per mod; packs and shaders run on the client only
+    clientSide: type === 'mod' ? (['required', 'required', 'optional', 'unsupported'] as const)[h % 4] : 'required',
+    serverSide: type === 'mod' ? (['unsupported', 'required', 'optional', 'required'] as const)[h % 4] : 'unsupported',
   };
 }
 
@@ -279,6 +282,15 @@ export function createContentApi(ctx: MockCtx): Part2 {
 
   return {
     async contentList({ profileId }) { await sleep(60); return snap(listFor(profileId)); },
+    // deterministic stand-in for Modrinth's author and client / server side (the server side of a mod is a hash pick, like the catalogue)
+    async contentMeta({ profileId }) {
+      await sleep(120);
+      const sides = [['required', 'unsupported'], ['required', 'optional'], ['required', 'required'], ['optional', 'optional']] as const;
+      return listFor(profileId).filter((i) => !i.local).map((i) => {
+        const [c, s] = sides[[...i.projectId].reduce((a, ch) => a + ch.charCodeAt(0), 0) % sides.length];
+        return { projectId: i.projectId, author: rowOfSlug(i.projectId)?.[2] ?? '', clientSide: c, serverSide: s };
+      });
+    },
     async contentToggle({ profileId, projectId, enabled }) {
       const l = listFor(profileId);
       const it = l.find((i) => i.projectId === projectId);
@@ -378,6 +390,12 @@ export function createContentApi(ctx: MockCtx): Part2 {
     async installPlan({ projectId, versionId, profileId }): Promise<InstallPlan> {
       await sleep(160);
       return planFor(projectId, versionId ?? undefined, profileId);
+    },
+    // all updates at the same time, like the backend: every one runs, failures are listed, the final list comes back once
+    async installApplyMany({ profileId, steps }) {
+      const failed: string[] = [];
+      await Promise.all(steps.map((st) => this.installApply({ projectId: st.projectId, versionId: st.versionId ?? null, profileId, include: [] }).catch(() => { failed.push(st.projectId); })));
+      return { items: snap(listFor(profileId)), failed };
     },
     async installApply({ projectId, versionId, profileId, include }) {
       const plan = planFor(projectId, versionId ?? undefined, profileId);

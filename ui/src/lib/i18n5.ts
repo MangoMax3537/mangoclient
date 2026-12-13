@@ -82,8 +82,7 @@ export const en5 = {
   'err.auth': 'Sign-in failed. Open Accounts and sign in again.',
 
   /* settings */
-  'settings.group.appearance': 'Appearance', 'settings.theme': 'Theme', 'settings.theme.hint': 'System follows your operating system.',
-  'settings.theme.system': 'System', 'settings.theme.dark': 'Dark', 'settings.theme.light': 'Light',
+  'settings.group.appearance': 'Appearance',
 
   /* delete instance, accounts, misc consequences */
   'psettings.lose.title': 'What you lose', 'psettings.lose.playtime': 'Playtime', 'psettings.lose.mods': 'Mods installed', 'psettings.lose.last': 'Last played',
@@ -157,8 +156,7 @@ export const de5: Record<keyof typeof en5, string> = {
   'err.external_url_forbidden': 'Dieser Link steht nicht auf der Erlaubnisliste, daher wurde er nicht geöffnet.',
   'err.invalid_profile': 'Diese Instanz hat eine Einstellung, die der Launcher nicht nutzen kann.',
   'err.auth': 'Anmeldung fehlgeschlagen. Öffne Konten und melde dich erneut an.',
-  'settings.group.appearance': 'Darstellung', 'settings.theme': 'Design', 'settings.theme.hint': 'System folgt deinem Betriebssystem.',
-  'settings.theme.system': 'System', 'settings.theme.dark': 'Dunkel', 'settings.theme.light': 'Hell',
+  'settings.group.appearance': 'Darstellung',
   'psettings.lose.title': 'Das geht verloren', 'psettings.lose.playtime': 'Spielzeit', 'psettings.lose.mods': 'Installierte Mods', 'psettings.lose.last': 'Zuletzt gespielt',
   'psettings.lose.warn': 'Alles im Instanzordner geht mit, auch Logs und die Einstellungen dieser Instanz.',
   'psettings.lose.running': 'Beende zuerst das Spiel. Eine laufende Instanz lässt sich nicht löschen.',

@@ -124,7 +124,7 @@ export async function runSteps(
 export interface UpdateRow {
   info: UpdateInfo;
   plan: InstallPlan | null;
-  /** Required dependencies the new version adds (not installed yet). */
+  /** Required dependencies the new version adds: not installed at all. A dependency that is installed but in an older version is an upgrade, not a new one. */
   newDeps: InstallPlanItem[];
   conflicts: InstallPlan['conflicts'];
   bytes: number;
@@ -135,7 +135,7 @@ export function updateRows(infos: UpdateInfo[], plans: (InstallPlan | null)[]): 
     const g = plan ? planGroups(plan) : null;
     return {
       info, plan,
-      newDeps: g ? g.required.filter((d) => !d.alreadyInstalled) : [],
+      newDeps: g ? g.required.filter((d) => !d.alreadyInstalled && d.installedVersion === null) : [],
       conflicts: plan?.conflicts ?? [],
       bytes: plan?.totalBytes ?? 0,
     };

@@ -85,48 +85,44 @@ const walls = buildWallpapers(
 const ctx = (o: Partial<BackgroundContext> = {}): BackgroundContext => ({ mcVersion: '1.21.4', profileId: 'p1', panorama: set, wallpapers: walls, ...o });
 
 describe('background resolution', () => {
-  it('image and none', () => {
+  const urls = ['pale.url', 'bad.url'];
+  it('image', () => {
     expect(resolveBackground({ kind: 'image', url: 'u' }, ctx())).toMatchObject({ kind: 'image', url: 'u', source: 'custom', scrim: 0.6 });
-    expect(resolveBackground({ kind: 'none' }, ctx())).toEqual({ kind: 'plain' });
   });
-  it('auto = the wallpaper of the version rule, with its own scrim', () => {
-    expect(resolveBackground({ kind: 'auto' }, ctx())).toMatchObject({ kind: 'image', url: 'pale.url', scrim: 0.4, source: 'wallpaper' });
-  });
-  it('auto without a version rule: a bundled wallpaper, even when the instance has its own panorama', () => {
-    expect(resolveBackground({ kind: 'auto' }, ctx({ mcVersion: '1.7.10' }))).toMatchObject({ kind: 'image', url: 'bad.url' });
-    const noOwn = resolveBackground({ kind: 'auto' }, ctx({ mcVersion: '1.7.10', panorama: null, pool: buildPool(walls) }));
-    expect(noOwn).toMatchObject({ url: 'bad.url' });
+  it('auto = a bundled wallpaper for any Minecraft version (no version rule), with its own scrim; nothing bundled gives the watermark', () => {
+    for (const v of ['1.21.4', '1.7.10', '26.3']) {
+      const r = resolveBackground({ kind: 'auto' }, ctx({ mcVersion: v }));
+      expect(r).toMatchObject({ kind: 'image', source: 'wallpaper' });
+      expect(urls).toContain((r as { url: string }).url);
+    }
     expect(resolveBackground({ kind: 'auto' }, ctx({ wallpapers: [], panorama: null }))).toEqual({ kind: 'watermark' });
-  });
-  it('the version wallpaper beats the own panorama; the persisted panorama kind shows the panorama (watermark until extracted)', () => {
-    expect(resolveBackground({ kind: 'auto' }, ctx()).kind).toBe('image');
-    expect(resolveBackground({ kind: 'panorama' }, ctx()).kind).toBe('panorama');
-    expect(resolveBackground({ kind: 'panorama' }, ctx({ panorama: null })).kind).toBe('watermark');
-    expect(resolveBackground({ kind: 'panorama' }, ctx({ panorama: { ...set, faces: ['a'] } })).kind).toBe('watermark');
     expect(resolveBackground(undefined, ctx()).kind).toBe('image');
+  });
+  it('the retired panorama / none kinds of older versions resolve like auto', () => {
+    expect(resolveBackground({ kind: 'panorama' }, ctx()).kind).toBe('image');
+    expect(resolveBackground({ kind: 'none' }, ctx()).kind).toBe('image');
   });
   it('a wallpaper kind resolves by id with the wallpaper scrim; an unknown id falls back to auto', () => {
     expect(resolveBackground({ kind: 'wallpaper', id: 'badlands' }, ctx())).toMatchObject({ kind: 'image', url: 'bad.url', source: 'wallpaper' });
-    expect(resolveBackground({ kind: 'wallpaper', id: 'gone' }, ctx())).toMatchObject({ url: 'pale.url' });
+    expect(urls).toContain((resolveBackground({ kind: 'wallpaper', id: 'gone' }, ctx()) as { url: string }).url);
   });
-  it('dim and blur: the instance override wins, else the resolved default (panorama is blurred by default)', () => {
-    const img = resolveBackground({ kind: 'auto' }, ctx());
+  it('dim and blur: the instance override wins, else the resolved default', () => {
+    const img = resolveBackground({ kind: 'wallpaper', id: 'pale-garden' }, ctx());
     expect(backgroundStyle({ kind: 'auto' }, img)).toEqual({ dim: 0.4, blur: 0 });
     expect(backgroundStyle({ kind: 'auto', dim: 0.8, blur: 12 }, img)).toEqual({ dim: 0.8, blur: 12 });
     expect(backgroundStyle({ kind: 'auto', dim: 0 }, img).dim).toBe(0);
-    expect(backgroundStyle({ kind: 'panorama' }, resolveBackground({ kind: 'panorama' }, ctx()))).toEqual({ dim: 0.6, blur: PANORAMA_BLUR });
-    expect(backgroundStyle({ kind: 'none' }, { kind: 'plain' })).toEqual({ dim: 0.6, blur: 0 });
+    expect(backgroundStyle({ kind: 'auto' }, { kind: 'plain' })).toEqual({ dim: 0.6, blur: 0 });
   });
   it('picker drafts', () => {
-    expect(choiceFromBackground({ kind: 'panorama' })).toEqual({ kind: 'panorama' });
+    expect(choiceFromBackground({ kind: 'panorama' })).toEqual({ kind: 'auto' });
+    expect(choiceFromBackground({ kind: 'none' })).toEqual({ kind: 'auto' });
     expect(choiceFromBackground({ kind: 'auto' })).toEqual({ kind: 'auto' });
     expect(choiceFromBackground({ kind: 'image', url: 'u' })).toEqual({ kind: 'keep' });
     expect(choiceFromBackground({ kind: 'wallpaper', id: 'badlands' }, walls)).toEqual({ kind: 'wallpaper', id: 'badlands', label: 'B', url: 'bad.url' });
     expect(choiceFromBackground({ kind: 'wallpaper', id: 'gone' }, walls)).toEqual({ kind: 'auto' });
-    expect(sameBackground({ kind: 'screenshot', name: 'a', url: '1' }, { kind: 'screenshot', name: 'b', url: '1' })).toBe(false);
-    expect(previewBackground({ kind: 'panorama' }, { kind: 'none' })).toEqual({ kind: 'panorama' });
-    expect(previewBackground({ kind: 'wallpaper', id: 'badlands', label: 'B', url: 'x' }, { kind: 'none' })).toEqual({ kind: 'wallpaper', id: 'badlands' });
-    expect(previewBackground({ kind: 'keep' }, { kind: 'none' })).toEqual({ kind: 'none' });
+    expect(sameBackground({ kind: 'image', path: 'a', name: 'a', preview: null }, { kind: 'image', path: 'b', name: 'b', preview: null })).toBe(false);
+    expect(previewBackground({ kind: 'wallpaper', id: 'badlands', label: 'B', url: 'x' }, { kind: 'auto' })).toEqual({ kind: 'wallpaper', id: 'badlands' });
+    expect(previewBackground({ kind: 'keep' }, { kind: 'auto' })).toEqual({ kind: 'auto' });
   });
 });
 

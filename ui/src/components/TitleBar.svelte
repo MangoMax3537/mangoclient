@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChangelogDialog from './ChangelogDialog.svelte';
   // The custom title bar. LEFT: Brand (click = Home) + Back / Forward, then the drag region. CENTER: the page or instance title.
   // RIGHT: update pill, activity, version and (Windows / Linux) Minimize / Maximize or Restore / Close. macOS keeps its native traffic
   // lights (left padding instead of buttons). In the plain browser there is no drag logic and no controls; the layout does not shift.
@@ -16,7 +17,7 @@
   import { stripMouseAction, titleBarModel, windowControls } from '../lib/titlebar';
   import { tip } from '../lib/tooltip';
   import type { Key } from '../lib/i18n';
-  import { app, getApi, goView, hist, nav, navBack, lang, navForward, platform, t, win } from '../lib/stores.svelte';
+  import { app, getApi, goView, hist, nav, navBack, lang, navForward, platform, t, win, ui } from '../lib/stores.svelte';
 
   const model = $derived(titleBarModel(platform.mode, win));
   const wc = () => windowControls(getApi());
@@ -27,7 +28,9 @@
     home: 'nav.home', library: 'nav.library', discover: 'nav.discover', servers: 'nav.servers', skins: 'nav.skins', stats: 'nav.stats', settings: 'nav.settings',
   };
   const title = $derived(
-    nav.view === 'profile' ? (app.profiles.find((p) => p.id === nav.profileId)?.name ?? t('nav.library')) : t(VIEW_KEY[nav.view] ?? 'nav.home'),
+    // during the setup and the tour that follows it, the window says where you are: onboarding
+    (app.config && !app.config.firstRunDone) || ui.tour ? t('onb.title')
+    : nav.view === 'profile' ? (app.profiles.find((p) => p.id === nav.profileId)?.name ?? t('nav.library')) : t(VIEW_KEY[nav.view] ?? 'nav.home'),
   );
 
   function down(e: MouseEvent) {
@@ -36,6 +39,7 @@
     e.preventDefault();
     if (a === 'toggle') void wc().toggleMaximize(); else void wc().startDrag();
   }
+  let changelog = $state(false);
 </script>
 
 <header class="strip" class:dim={model.dimmed} data-mode={model.mode} style:--inset="{model.leftInset}px" onmousedown={down} role="presentation">
@@ -51,7 +55,7 @@
   <div class="right">
     <UpdatePill />
     <Activity />
-    <span class="ver mono">{app.version}</span>
+    <button class="ver mono" type="button" use:tip={{ text: t('changelog.open'), side: 'bottom' }} onclick={() => (changelog = true)}>{app.version}</button>
     {#if model.showControls}
       <div class="wc" role="group" aria-label={t('title.window')}>
         <button class="c" type="button" use:tip={{ text: t('title.minimize'), side: 'bottom' }} aria-label={t('title.minimize')} onclick={() => wc().minimize()}><MinusIcon weight="bold" size={14} aria-hidden="true" /></button>
@@ -63,6 +67,8 @@
     {/if}
   </div>
 </header>
+
+{#if changelog}<ChangelogDialog onclose={() => (changelog = false)} />{/if}
 
 <style>
   .strip {
@@ -82,7 +88,8 @@
   .mid { min-width: 0; max-width: 40vw; text-align: center; padding: 0 12px; }
   .ttl { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--paper-dim); }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; height: 100%; }
-  .ver { color: var(--paper-mute); }
+  .ver { color: var(--paper-mute); height: 28px; padding: 0 6px; }
+  .ver:hover { background: var(--ink-3); color: var(--paper); }
   .wc { display: flex; height: 100%; margin-left: 4px; }
   .c { width: 46px; height: 100%; display: grid; place-items: center; color: var(--paper-dim); transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
   .c:hover { background: var(--ink-3); color: var(--paper); }

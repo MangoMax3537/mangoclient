@@ -25,6 +25,12 @@
   import { arrangeServers, SERVER_SORTS, serverFacts, type ServerSort } from '../lib/serverList';
   import { actions, app, applyPinged, errorText, getApi, requestJoin, servers, setServerSort, t, toast } from '../lib/stores.svelte';
   import type { Key } from '../lib/i18n';
+  import MenuSelect from './MenuSelect.svelte';
+  import ListNumbersIcon from 'phosphor-svelte/lib/ListNumbersIcon';
+  import CellSignalHighIcon from 'phosphor-svelte/lib/CellSignalHighIcon';
+  import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+  import SortAscendingIcon from 'phosphor-svelte/lib/SortAscendingIcon';
+  const SORT_ICON = { manual: ListNumbersIcon, ping: CellSignalHighIcon, players: UsersIcon, name: SortAscendingIcon };
   import type { ServerEntry } from '../lib/types';
 
   let query = $state('');
@@ -66,7 +72,7 @@
 
 <div class="sv">
   <header>
-    <div><h1 class="display">{t('nav.servers')}</h1><div class="hint">{t('servers.hint')}</div></div>
+    <div><h1 class="display">{t('nav.servers')}</h1><div class="hint">{t('servers.sub')}</div></div>
     <div class="ctrl">
       <button class="btn" type="button" disabled={servers.pinging} onclick={() => actions.pingServers()}>
         <span class:spin={servers.pinging} class="ic"><ArrowsClockwiseIcon weight="bold" size={16} aria-hidden="true" /></span>{t('servers.refresh')}
@@ -79,11 +85,8 @@
     <label class="search"><MagnifyingGlassIcon weight="bold" size={16} aria-hidden="true" />
       <input class="field" type="search" bind:value={query} placeholder={t('servers.search')} aria-label={t('servers.search')} autocomplete="off" spellcheck="false" />
     </label>
-    <label class="sort"><span class="hint">{t('servers.sort')}</span>
-      <select class="field" value={servers.sort} onchange={(e) => setServerSort(e.currentTarget.value as ServerSort)}>
-        {#each SERVER_SORTS as k (k)}<option value={k}>{t(`servers.sort.${k}` as Key)}</option>{/each}
-      </select>
-    </label>
+    <MenuSelect value={servers.sort} label={t('servers.sort')} onchange={(v) => setServerSort(v as ServerSort)}
+      options={SERVER_SORTS.map((k) => ({ value: k, label: t(`servers.sort.${k}` as Key), icon: SORT_ICON[k] }))} />
   </div>
 
   {#if !app.accounts.length}<NoAccountHint />{/if}
@@ -117,10 +120,17 @@
             </div>
             <div class="addr mono">{s.address}</div>
           </div>
+          <!-- fixed columns, so version, players and ping stand exactly under each other in every row -->
           <div class="stats mono">
-            {#if !st && pingLate}<span class="hint">{t('load.timeout')}</span>
-            {:else if !st && pingGate.show}<Skeleton variant="bar" lh={20} h={12} w={150} />
-            {:else if st}<InfoLine facts={f.stats} />{/if}
+            {#if !st && pingLate}<span class="c wide hint">{t('load.timeout')}</span>
+            {:else if !st && pingGate.show}<span class="c wide"><Skeleton variant="bar" lh={20} h={12} w={180} /></span>
+            {:else if st}
+              {@const players = f.stats.find((x) => x.kind === 'players')}
+              {@const ping = f.stats.find((x) => x.kind === 'ping')}
+              <span class="c ver"><InfoLine facts={f.version} /></span>
+              <span class="c">{#if players}<InfoLine facts={[players]} />{/if}</span>
+              <span class="c">{#if ping}<InfoLine facts={[ping]} />{/if}</span>
+            {/if}
           </div>
           <div class="acts">
             {#if s.partner}
@@ -152,14 +162,12 @@
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
   h1 { font-size: var(--fs-3xl); }
   .ctrl { display: flex; gap: 10px; align-items: flex-end; }
-  .bar { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; }
+  .bar { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; }
   .search { position: relative; flex: 1; min-width: 220px; display: block; }
   .search :global(svg) { position: absolute; left: 12px; top: 10px; color: var(--paper-mute); pointer-events: none; }
   .search .field { width: 100%; padding-left: 36px; }
-  .sort { display: grid; gap: 4px; font-size: 12px; line-height: 1.3; min-width: 12rem; }
-  .sort .field { width: 100%; font-size: var(--fs-md); line-height: normal; text-overflow: ellipsis; }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .row { display: grid; grid-template-columns: 56px minmax(0, 1fr) max-content auto auto; gap: 16px; align-items: center; padding: 12px 14px; }
+  .row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 380px 104px auto; gap: 16px; align-items: center; padding: 12px 14px; }
   .row.off { opacity: 0.72; }
   .info { min-width: 0; display: grid; gap: 2px; }
   .l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -167,18 +175,23 @@
   .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; padding: 1px 7px; background: rgba(255, 173, 50, 0.14); color: var(--mango); white-space: nowrap; }
   .addr { font-size: 12.5px; color: var(--paper-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* players and ping are never squeezed into each other: the cell is as wide as its facts, nothing is clipped or overlapped */
-  .stats { font-size: 12.5px; color: var(--paper-dim); min-width: 0; padding-inline: 2px; }
+  .stats { font-size: 12.5px; color: var(--paper-dim); min-width: 0; display: grid; grid-template-columns: 150px 120px 90px; gap: 10px; align-items: center; }
+  .c { min-width: 0; overflow: hidden; }
+  .c.wide { grid-column: 1 / -1; }
+  .c.ver :global(.il) { overflow: hidden; }
   .stats :global(.il) { overflow: visible; }
   .stats :global(.it) { flex: none; }
-  .acts { display: flex; align-items: center; gap: 2px; }
+  /* the star always sits in the first slot, so all stars (also the partner's) stand under each other */
+  .acts { display: flex; align-items: center; gap: 2px; justify-content: flex-start; }
   .ib, .star { width: 32px; height: 32px; display: grid; place-items: center; color: var(--paper-mute); }
   .ib:hover { color: var(--paper); background: var(--ink-3); }
   .ib.on, .star.pinned { color: var(--mango); }
   .ib.hov { opacity: 0; transition: opacity var(--dur) var(--ease); }
-  .row:hover .ib.hov, .row:focus-within .ib.hov { opacity: 1; }
+  /* edit / remove only while the pointer is on the row, or the keyboard is in it (a clicked star must not keep them visible) */
+  .row:hover .ib.hov, .row:has(:focus-visible) .ib.hov { opacity: 1; }
   .ic { display: inline-flex; }
   .slot { display: block; width: 56px; height: 56px; }
   .spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (max-width: 1100px) { .row { grid-template-columns: 56px minmax(0, 1fr) auto auto; } .stats { display: none; } }
+  @media (max-width: 1100px) { .row { grid-template-columns: 56px minmax(0, 1fr) 104px auto; } .stats { display: none; } }
 </style>

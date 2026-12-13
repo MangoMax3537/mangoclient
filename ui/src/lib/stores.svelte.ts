@@ -62,6 +62,8 @@ export const nav = $state({
   iconPicker: null as string | null, backgroundPicker: null as string | null,
   /** The Mods tab picks this up once as its search text (crash cause "related mods" link there). */
   contentQuery: null as string | null,
+  /** Where the profile page was opened from: its back button goes there (Home or the Library). */
+  profileFrom: 'library' as 'home' | 'library',
 });
 export const openIconPicker = (id: string): void => { nav.iconPicker = id; };
 export const openBackgroundPicker = (id: string): void => { nav.backgroundPicker = id; };
@@ -97,6 +99,7 @@ async function initBlocks(): Promise<void> {
 }
 
 export function openProfile(id: string, tab: ProfileTab = 'overview'): void {
+  if (nav.view !== 'profile') nav.profileFrom = nav.view === 'home' ? 'home' : 'library';
   nav.profileId = id; nav.profileTab = tab; nav.view = 'profile';
 }
 export function openDiscover(profileId: string | null = null, type: ProjectType = 'mod'): void {
@@ -133,6 +136,8 @@ export const goView = (v: View): void => { if (v === 'discover') openDiscover();
 export const platform: Platform = currentPlatform(inTauri());
 export const win = $state<WinState>({ ...INITIAL_WIN });
 export const ui = $state({
+  /** The first-run tour (arrows that point at the rail) is showing. */
+  tour: false,
   /** The keyboard shortcut sheet is open. */
   shortcuts: false,
   /** Instance whose game the user asked to stop with the keyboard (a confirm is shown first). */
@@ -198,30 +203,14 @@ export interface InstallRun {
 export const runs = $state<InstallRun[]>([]);
 let runId = 0;
 
-/* ---- theme ---- */
-export type ThemeMode = 'system' | 'dark' | 'light';
-/** Same key as the pre-paint snippet in main.ts. Absent = follow the system. */
-const THEME_KEY = 'mango-theme';
-export const theme = $state({ mode: 'system' as ThemeMode });
-export function applyTheme(mode: ThemeMode): void {
-  theme.mode = mode;
-  if (typeof document !== 'undefined') {
-    if (mode === 'system') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', mode);
-  }
-  try { if (mode === 'system') globalThis.localStorage?.removeItem(THEME_KEY); else globalThis.localStorage?.setItem(THEME_KEY, mode); } catch { /* ignore */ }
-}
-export function initTheme(): void {
-  let m: string | null = null;
-  try { m = globalThis.localStorage?.getItem(THEME_KEY) ?? null; } catch { /* ignore */ }
-  applyTheme(m === 'dark' || m === 'light' ? m : 'system');
-}
-
 /* ---- toasts ---- */
 export interface Toast { id: number; text: string; kind: 'info' | 'ok' | 'error'; /** One follow-up button (opens a panel, navigates ...). */ action?: { label: string; run: () => void } }
 export const toasts = $state<Toast[]>([]);
 let toastId = 0;
+/** The launcher shows no info or success notifications (the UI itself shows what happened: a switched toggle, a new version, a filled
+ *  list). Only errors are reported, so a failure never goes unnoticed. */
 export function toast(text: string, kind: Toast['kind'] = 'info', ms = 4500, action?: Toast['action']): void {
+  if (kind !== 'error') return;
   const id = ++toastId;
   toasts.push(action ? { id, text, kind, action } : { id, text, kind });
   setTimeout(() => dismissToast(id), ms);
@@ -260,6 +249,8 @@ export function setServerSort(s: ServerSort): void {
 /** Running installs keyed by projectId (modpacks have no profile yet, so projectId is the only stable key). */
 export const installs = $state<Record<string, InstallProgressEvent>>({});
 /** Bumped when a profile's content folder changed on disk; content views watch it. */
+/** Modrinth project id of Fabric API, installed into every new Fabric instance. */
+export const FABRIC_API_ID = 'P7dR8mSH';
 export const contentRev = $state<Record<string, number>>({});
 export const updates = $state({ status: { state: 'idle' } as UpdateStatus, overlay: false, installing: false });
 
@@ -267,7 +258,7 @@ let lineId = 0;
 let currentApi: Api = defaultApi;
 let unlisteners: Unlisten[] = [];
 
-export const lang = (): Lang => app.config?.language ?? DEFAULT_LANG;
+export const lang = (): Lang => consoleWin.lang ?? app.config?.language ?? DEFAULT_LANG;
 /** Reactive translate: reads the language rune, so templates re-render on change. */
 export const t = (key: Key, vars?: Vars): string => translate(lang(), key, vars);
 export const tp = (key: PluralKey, n: number, vars?: Vars): string => plural(lang(), key, n, vars);
@@ -347,13 +338,21 @@ export function applyProgress(ev: LaunchProgressEvent): void {
   launches[ev.profileId] = { ...prev, progress: ev, downloadFraction: Math.min(1, f) };
 }
 
+/** The console window (a second webview) mirrors these buffers: lib/consoleWindow.ts hooks in here, the stores know nothing about windows. */
+export const consoleHooks: { line?: (profileId: string, l: ConsoleLine) => void; clear?: (profileId: string) => void } = {};
+/** Set only inside the console window: the language the main window had when it opened it (the window has no config of its own). */
+export const consoleWin = $state<{ lang: Lang | null }>({ lang: null });
+
 export function pushLog(profileId: string, line: string, level: LogLevel): void {
   const buf = consoles[profileId] ?? (consoles[profileId] = []);
-  buf.push({ id: ++lineId, line, level });
+  const entry: ConsoleLine = { id: ++lineId, line, level };
+  buf.push(entry);
   if (buf.length > CONSOLE_CAP) buf.splice(0, buf.length - CONSOLE_CAP);
+  consoleHooks.line?.(profileId, entry);
 }
 export function clearConsole(profileId: string): void {
   consoles[profileId] = [];
+  consoleHooks.clear?.(profileId);
 }
 
 function applyAppState(s: AppState): void {
@@ -422,6 +421,20 @@ export function startContentRun(kind: 'content' | 'update', title: string, iconU
   const run: InstallRun = { id: ++runId, kind, title, iconUrl, jobs: steps.map((s) => ({ ...s, status: 'queued' as const })), finished: false, watching };
   runs.push(run);
   const live = runs[runs.length - 1];
+  // updates of one instance run together in one backend call: all downloads at the same time, the list written once
+  if (kind === 'update' && steps.length > 0 && steps.every((x) => x.profileId === steps[0].profileId)) {
+    for (const j of live.jobs) j.status = 'running';
+    void currentApi.installApplyMany({ profileId: steps[0].profileId, steps: steps.map((x) => ({ projectId: x.projectId, versionId: x.versionId ?? null })) })
+      .then((r) => { for (const j of live.jobs) { const bad = r.failed.includes(j.projectId); j.status = bad ? 'error' : 'done'; if (bad) j.error = 'install_failed'; } return r.failed.length; },
+        (e) => { for (const j of live.jobs) { j.status = 'error'; j.error = toAppError(e).code; } return live.jobs.length; })
+      .then(async (bad) => {
+        live.finished = true;
+        contentRev[steps[0].profileId] = (contentRev[steps[0].profileId] ?? 0) + 1;
+        await refresh();
+        if (bad) toast(t('flow.done.partial', { ok: steps.length - bad, total: steps.length, name: title }), 'error', 9000);
+      });
+    return live;
+  }
   void runSteps(currentApi, steps, {
     onStart: (i) => { live.jobs[i].status = 'running'; },
     onResult: (i, r) => { live.jobs[i].status = r.ok ? 'done' : 'error'; if (!r.ok) live.jobs[i].error = r.code; },
@@ -469,7 +482,7 @@ export function resetStores(): void {
   for (const k of Object.keys(launches)) delete launches[k];
   for (const k of Object.keys(consoles)) delete consoles[k];
   nav.view = 'home'; nav.newProfile = false; nav.newProfilePrefill = null; nav.accounts = false; nav.profileId = null; nav.profileTab = 'overview';
-  nav.discoverProfile = null; nav.discoverType = 'mod'; nav.iconPicker = null; nav.backgroundPicker = null; nav.contentQuery = null;
+  nav.discoverProfile = null; nav.discoverType = 'mod'; nav.iconPicker = null; nav.backgroundPicker = null; nav.contentQuery = null; nav.profileFrom = 'library';
   navHistory.clear(); syncHist(); ui.shortcuts = false; ui.confirmStop = null; ui.rename = null; ui.renameInline = null; ui.confirmDelete = null;
   blocks.status = null; blocks.requested = false; panoramaAsked.clear(); panoramaPool.sets = []; panoramaPool.loaded = false;
   for (const k of Object.keys(skinRev)) delete skinRev[k];
@@ -573,6 +586,13 @@ export const actions = {
     if (Object.keys(extra).length) p = await currentApi.profileUpdate({ id: p.id, patch: extra });
     app.profiles = [...app.profiles, p];
     await actions.selectProfile(p.id);
+    // a Fabric instance comes with Fabric API (almost every Fabric mod needs it): installed in the background, newest build for its
+    // version, listed in its mods like any other; a failure only shows as an error toast
+    if (p.loader === 'fabric') {
+      void currentApi.installApply({ projectId: FABRIC_API_ID, versionId: null, profileId: p.id, include: [] })
+        .then(() => { contentRev[p.id] = (contentRev[p.id] ?? 0) + 1; })
+        .catch((e) => toast(errorText(e), 'error'));
+    }
     return p;
   },
   async play(id: string, quickJoin?: string) {
@@ -669,6 +689,23 @@ export async function refreshAccounts(): Promise<void> {
   if (!s) return;
   app.accounts = s.accounts;
   if (app.config) app.config.selectedAccount = s.config.selectedAccount;
+}
+
+/** Updates mods of one instance right away, all at the same time, in the background (no dialog, no progress window). */
+export function startUpdates(profileId: string, list: { projectId: string; title: string; versionId?: string | null }[]): void {
+  if (!list.length) return;
+  startContentRun('update', list.length === 1 ? list[0].title : tp('flow.upd.items', list.length), null,
+    list.map((x) => ({ profileId, projectId: x.projectId, versionId: x.versionId ?? undefined, include: [], title: x.title })), false);
+}
+
+/**
+ * On every launcher start: checks every instance that has content for mod updates (one after the other, in the background, silently). The
+ * backend keeps the result, so the Mods tabs show the update buttons and the "updates available" bar at once.
+ */
+export async function checkModUpdatesOnStart(): Promise<void> {
+  for (const p of app.profiles.filter((x) => x.modCount > 0)) {
+    try { await currentApi.contentCheckUpdates({ profileId: p.id }); } catch { /* offline or Modrinth unreachable: next start */ }
+  }
 }
 
 export async function refresh(): Promise<void> {

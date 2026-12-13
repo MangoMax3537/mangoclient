@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, tick, mount, unmount } from 'svelte';
 import Harness from './testing/ServersHarness.svelte';
 import { createMockApi } from '../lib/mockApi';
 import { app, init, nav, resetStores, servers } from '../lib/stores.svelte';
@@ -57,25 +57,24 @@ describe('Home quick join', () => {
     unmount(a);
   });
 
-  it('a click joins directly when the selected instance fits, else the chooser opens', async () => {
+  it('a click always opens the instance chooser (even when the selected instance fits); nothing starts by itself', async () => {
     const { target, a } = await open('home');
-    const sel = app.profiles.find((p) => p.id === app.config?.selectedProfile) ?? app.profiles[0];
-    expect(sel.mcVersion).toBe('1.21.4');
     const card = (name: string) => [...target.querySelectorAll('ul.strip')[1].querySelectorAll<HTMLElement>('[data-media-card]')].find((c) => text(c.querySelector('.nm')) === name)!;
-    // Iron Hollow SMP is 1.21.4 only: fits the selected 1.21.4 instance -> no dialog, launch starts
     const api = (await import('../lib/stores.svelte')).getApi();
     const launch = vi.spyOn(api, 'gameLaunch');
+    // Iron Hollow SMP fits the selected 1.21.4 instance: still the chooser
     card('Iron Hollow SMP').querySelector<HTMLButtonElement>('button.open')!.click();
+    flushSync();
     await vi.advanceTimersByTimeAsync(50);
-    expect(servers.join).toBeNull();
-    expect(launch).toHaveBeenCalledWith({ profileId: sel.id, quickJoin: 'smp.ironhollow.example:25570' });
-    launch.mockClear();
+    expect(servers.join?.name).toBe('Iron Hollow SMP');
+    expect(launch).not.toHaveBeenCalled();
+    servers.join = null;
     // VincentVanilla needs 1.21.5+: the chooser opens, nothing starts
     nav.view = 'home';
     card('VincentVanilla').querySelector<HTMLButtonElement>('button.open')!.click();
     flushSync();
     await vi.advanceTimersByTimeAsync(50);
-    expect(servers.join?.name).toBe('VincentVanilla');
+    expect((servers.join as { name: string } | null)?.name).toBe('VincentVanilla');
     expect(launch).not.toHaveBeenCalled();
     // unknown range (Creative Plots, Folia): chooser too
     servers.join = null;
@@ -107,11 +106,15 @@ describe('Servers view', () => {
   it('sorts by ping and name but the partner stays first; search filters', async () => {
     const { target, a } = await open('servers');
     const names = () => [...target.querySelectorAll('li.row .nm')].map(text);
-    const sort = target.querySelector<HTMLSelectElement>('.sort select')!;
-    sort.value = 'name'; sort.dispatchEvent(new Event('change', { bubbles: true })); flushSync();
+    // the sort dropdown (MenuSelect): open it and pick the option by its label
+    const pick = async (re: RegExp) => {
+      target.querySelector<HTMLButtonElement>('button.ms')!.click(); flushSync(); await tick();
+      [...target.querySelectorAll<HTMLElement>('[role=option]')].find((o) => re.test(text(o)))!.click(); flushSync();
+    };
+    await pick(/^(Name)$/);
     expect(names()[0]).toBe('VincentVanilla');
     expect(names().slice(2)).toEqual(['Bedwars Arena', 'Creative Plots', 'Modern Realm', 'Old Survival 1.8', 'Skyblock Realms']);
-    sort.value = 'ping'; sort.dispatchEvent(new Event('change', { bubbles: true })); flushSync();
+    await pick(/^Ping$/);
     expect(names().slice(0, 2)).toEqual(['VincentVanilla', 'Iron Hollow SMP']);
     expect(names().slice(-2).sort()).toEqual(['Old Survival 1.8', 'Skyblock Realms']);    // offline last
     const q = target.querySelector<HTMLInputElement>('input[type=search]')!;

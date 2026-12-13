@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The product name as a label or title: the real Mango Client icon next to the wordmark in --brand-gold. In running sentences write the
+  // The product name as a label or title: the real MangoClient icon next to the wordmark in --brand-gold. In running sentences write the
   // name as plain text instead.
   import Img from './Img.svelte';
   import { brandIcon } from '../lib/fallbackImage';

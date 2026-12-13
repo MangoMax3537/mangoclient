@@ -1,9 +1,9 @@
 // Part 13: Skins page, per-instance Java and window, custom title bar, keyboard shortcuts, Home background cycling.
 export const en13 = {
-  'nav.skins': 'Skins',
+  'nav.skins': 'Cosmetics',
 
   /* title bar */
-  'title.home': 'Mango Client home', 'title.history': 'Navigation history', 'title.window': 'Window controls',
+  'title.home': 'MangoClient home', 'title.history': 'Navigation history', 'title.window': 'Window controls',
   'title.minimize': 'Minimize', 'title.maximize': 'Maximize', 'title.restore': 'Restore', 'title.close': 'Close',
 
   /* keyboard */
@@ -14,7 +14,7 @@ export const en13 = {
   'keys.stopTitle': 'Stop {name}?', 'keys.stopBody': 'The game closes and unsaved progress in it is lost.',
 
   /* settings: home background */
-  'settings.cycleBg': 'Change the Home background', 'settings.cycleBgHint': 'With the automatic background, Home fades to a new wallpaper, panorama or the Mango Client surface every 30 seconds. Off when your system prefers reduced motion.',
+  'settings.cycleBg': 'Change the Home background', 'settings.cycleBgHint': 'With the automatic background, Home fades to a new wallpaper, panorama or the MangoClient surface every 30 seconds. Off when your system prefers reduced motion.',
 
   /* instance: Java and window */
   'psettings.java': 'Java', 'psettings.java.hint': 'Which Java runs this instance. Automatic picks a suitable one and installs it when needed.',
@@ -31,9 +31,9 @@ export const en13 = {
   'psettings.window.noMax': 'Minecraft has no option to start maximized.',
 
   /* skins */
-  'skins.hint': 'Your player model, your skin library and capes.', 'skins.account': 'Account', 'skins.noAccount': 'No account yet',
+  'skins.account': 'Account', 'skins.noAccount': 'No account yet',
   'skins.noAccountHint': 'Add a Microsoft or offline account to see its skin.', 'skins.viewer': 'Skin viewer', 'skins.viewer.label': 'Skin of {name}, 3D view',
-  'skins.pose': 'Pose', 'skins.pose.idle': 'Idle', 'skins.pose.walking': 'Walking', 'skins.drag': 'Drag to rotate, double-click to reset',
+  'skins.pose': 'Pose', 'skins.pose.idle': 'Idle', 'skins.pose.walking': 'Walking',
   'skins.flat': '3D view is not available here. Showing the front and back.',
   'skins.offlineNote': 'The skin of an offline account cannot be changed. It is shown as the game would show it.',
   'skins.needsLogin': 'This session expired. Changing the skin asks you to sign in again.',
@@ -63,9 +63,9 @@ export const en13 = {
 } as const;
 
 export const de13: Record<keyof typeof en13, string> = {
-  'nav.skins': 'Skins',
+  'nav.skins': 'Cosmetics',
 
-  'title.home': 'Mango Client Startseite', 'title.history': 'Verlauf', 'title.window': 'Fenstersteuerung',
+  'title.home': 'MangoClient Startseite', 'title.history': 'Verlauf', 'title.window': 'Fenstersteuerung',
   'title.minimize': 'Minimieren', 'title.maximize': 'Maximieren', 'title.restore': 'Wiederherstellen', 'title.close': 'Schließen',
 
   'keys.title': 'Tastenkürzel', 'keys.back': 'Zurück', 'keys.forward': 'Vor', 'keys.search': 'Auf dieser Seite suchen',
@@ -89,9 +89,9 @@ export const de13: Record<keyof typeof en13, string> = {
   'psettings.window.invalid': 'Breite 640 bis 16384 und Höhe 480 bis 16384, ganze Zahlen.',
   'psettings.window.noMax': 'Minecraft kann nicht maximiert starten.',
 
-  'skins.hint': 'Dein Spielermodell, deine Skin-Bibliothek und Capes.', 'skins.account': 'Konto', 'skins.noAccount': 'Noch kein Konto',
+  'skins.account': 'Konto', 'skins.noAccount': 'Noch kein Konto',
   'skins.noAccountHint': 'Füge ein Microsoft- oder Offline-Konto hinzu, um dessen Skin zu sehen.', 'skins.viewer': 'Skin-Ansicht', 'skins.viewer.label': 'Skin von {name}, 3D-Ansicht',
-  'skins.pose': 'Pose', 'skins.pose.idle': 'Ruhig', 'skins.pose.walking': 'Laufen', 'skins.drag': 'Ziehen zum Drehen, Doppelklick zum Zurücksetzen',
+  'skins.pose': 'Pose', 'skins.pose.idle': 'Ruhig', 'skins.pose.walking': 'Laufen',
   'skins.flat': 'Die 3D-Ansicht ist hier nicht verfügbar. Gezeigt werden Vorder- und Rückseite.',
   'skins.offlineNote': 'Der Skin eines Offline-Kontos lässt sich nicht ändern. Er wird so gezeigt, wie ihn das Spiel zeigt.',
   'skins.needsLogin': 'Diese Sitzung ist abgelaufen. Beim Ändern des Skins wirst du erneut angemeldet.',

@@ -58,8 +58,17 @@
   // outside interaction closes the menu
   $effect(() => {
     if (!cm.open) return;
-    const down = (e: Event) => { if (el && !el.contains(e.target as Node)) closeMenu(false); };
-    const scroll = (e: Event) => { if (!(el && e.target instanceof Node && el.contains(e.target))) closeMenu(false); };
+    // a press on the button that opened the menu is left to that button (it toggles), otherwise the press would close the menu and the click reopen it
+    const down = (e: Event) => { if (el && !el.contains(e.target as Node) && !cm.anchor?.contains(e.target as Node)) closeMenu(false); };
+    // a scroll somewhere else (a list re-rendering, a lazy page) must not close a menu whose button did not move; one opened at the
+    // pointer has nothing to follow, so any scroll closes it
+    const at = cm.anchor?.getBoundingClientRect();
+    const scroll = (e: Event) => {
+      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      const now = cm.anchor?.getBoundingClientRect();
+      if (at && now && Math.abs(now.top - at.top) < 1 && Math.abs(now.left - at.left) < 1) return;
+      closeMenu(false);
+    };
     const off = () => closeMenu(false);
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('scroll', scroll, true);
@@ -75,7 +84,7 @@
 {#if cm.open}
   <div class="float" style:left="{pos.left}px" style:top="{pos.top}px" style:visibility={placed ? 'visible' : 'hidden'}>
     <div bind:this={el} class="ctx nb" style:--n="8px" role="menu" tabindex="-1" aria-label={cm.label || undefined} onkeydown={key}>
-      {#each cm.items as it, i (it.id + i)}
+      {#each cm.items as it, i (`${i}:${it.id}`)}
         {#if it.separator}
           <div class="sep" role="separator"></div>
         {:else}
@@ -95,7 +104,8 @@
 <style>
   /* below tooltips (400) and resize zones (1000), above everything else including the rail */
   .float { position: fixed; z-index: 380; }
-  .ctx { min-width: 200px; max-width: 320px; padding: 5px; display: grid; outline: none; animation: ctx-in var(--dur-fast) var(--ease); }
+  /* long lists (Minecraft versions) scroll inside the menu */
+  .ctx { min-width: 200px; max-width: 320px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto; padding: 5px; display: grid; outline: none; animation: ctx-in var(--dur-fast) var(--ease); }
   button { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px 0 8px; text-align: left; color: var(--paper); font-size: var(--fs-md); white-space: nowrap; }
   button:hover:not([aria-disabled='true']), button.cur:not([aria-disabled='true']) { background: var(--ink-4); }
   button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

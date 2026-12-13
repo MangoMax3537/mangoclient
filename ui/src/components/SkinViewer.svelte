@@ -3,7 +3,7 @@
   // The GL context only lives while this component is mounted (the Skins page destroys it when you leave) and the loop pauses while the
   // document is hidden. Textures: lib/skinTexture.ts (fetch -> blob -> ImageBitmap first, CORS <img> second, plain <img> = flat only).
   import { onDestroy, onMount } from 'svelte';
-  import { SkinRenderer, webglAvailable, type Pose } from '../lib/skin3d';
+  import { SkinRenderer, webglAvailable, type HatModel, type Pose } from '../lib/skin3d';
   import { drawFlat, FIGURE } from '../lib/skinFlat';
   import { glSafe, loadTexture, type LoadedTexture, type TexPath } from '../lib/skinTexture';
 
@@ -19,8 +19,12 @@
     mode?: 'loading' | 'gl' | 'flat' | 'error';
     /** Which texture path delivered the skin (diagnostics / the report). */
     path?: TexPath | null;
+    /** MangoConfig cosmetics on the model (texture URLs; a Mango cape replaces the Mojang cape, like in the game). */
+    wingsUrl?: string | null;
+    wingsGlow?: boolean;
+    hat?: { model: HatModel; url: string } | null;
   }
-  let { skinUrl, capeUrl = null, slim, pose = 'idle', capeAnim = true, label, mode = $bindable('loading'), path = $bindable(null) }: Props = $props();
+  let { skinUrl, capeUrl = null, slim, pose = 'idle', capeAnim = true, label, mode = $bindable('loading'), path = $bindable(null), wingsUrl = null, wingsGlow = false, hat = null }: Props = $props();
 
   let glCanvas: HTMLCanvasElement | undefined = $state();
   let front: HTMLCanvasElement | undefined = $state();
@@ -76,6 +80,30 @@
     if (!c) { r.setCape(null); return; }
     if (!glSafe(c)) { r.setCape(null); return; }
     try { r.setCape(c.source); } catch { r.setCape(null); }
+  });
+  // cosmetics: their textures load like the cape's; a texture that fails just leaves the item off
+  let wings = $state.raw<LoadedTexture | null>(null);
+  let hatTex = $state.raw<LoadedTexture | null>(null);
+  let wseq = 0, hseq = 0;
+  $effect(() => {
+    const url = wingsUrl, my = ++wseq;
+    if (!url) { wings = null; return; }
+    loadTexture(url, { allowPlain: true }).then((t) => { if (my === wseq) wings = t; }, () => { if (my === wseq) wings = null; });
+  });
+  $effect(() => {
+    const url = hat?.url ?? null, my = ++hseq;
+    if (!url) { hatTex = null; return; }
+    loadTexture(url, { allowPlain: true }).then((t) => { if (my === hseq) hatTex = t; }, () => { if (my === hseq) hatTex = null; });
+  });
+  $effect(() => {
+    const r = renderer, w = wings, glow = wingsGlow;
+    if (!useGl || !r) return;
+    try { r.setWings(w && glSafe(w) ? w.source : null, glow); } catch { r.setWings(null); }
+  });
+  $effect(() => {
+    const r = renderer, h = hatTex, m = hat?.model ?? null;
+    if (!useGl || !r) return;
+    try { r.setHat(m && h && glSafe(h) ? m : null, h && glSafe(h) ? h.source : null); } catch { r.setHat(null, null); }
   });
   $effect(() => { renderer?.setSlim(slim); });
   $effect(() => { renderer?.setPose(pose); });

@@ -6,6 +6,7 @@
   import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
   import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
   import CellSignalFullIcon from 'phosphor-svelte/lib/CellSignalFullIcon';
+  import LoaderIcon from './LoaderIcon.svelte';
   import type { Fact, FactKind } from '../lib/infoLine';
   import type { Key } from '../lib/i18n';
   import { t } from '../lib/stores.svelte';
@@ -27,7 +28,7 @@
   {#each facts as f (f.kind)}
     {@const Icon = ICONS[f.kind]}
     <span class="it" class:dim={f.dim} data-fact={f.kind} title={t(LABEL[f.kind])}>
-      <Icon weight="bold" {size} aria-hidden="true" />
+      {#if f.kind === 'loader' && f.loader}<LoaderIcon loader={f.loader} {size} />{:else}<Icon weight="bold" {size} aria-hidden="true" />{/if}
       <span class="sr-only">{t(LABEL[f.kind])}: </span><span class="tx">{f.text}</span>
     </span>
   {/each}

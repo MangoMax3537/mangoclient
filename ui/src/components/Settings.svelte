@@ -20,11 +20,13 @@
   import { BACKUP_KEEP_MAX, BACKUP_KEEP_MIN, clampKeep, parseKeep } from '../lib/backups';
   import { fmtBytes, fmtRam } from '../lib/format';
   import type { Key } from '../lib/i18n';
+  import MenuSelect from './MenuSelect.svelte';
+  import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
   import { entriesFor } from '../lib/settingsIndex';
   import { SHORTCUT_GROUPS, capText } from '../lib/keybinds';
   import { jumpTo } from '../lib/settingsJump';
   import { parseWindowSize } from '../lib/windowSize';
-  import { actions, anyGameActive, app, applyTheme, errorText, getApi, lang, nav, platform, setCycleBackgrounds, t, theme, toast, ui, updates, type ThemeMode } from '../lib/stores.svelte';
+  import { actions, anyGameActive, app, errorText, getApi, lang, nav, platform, setCycleBackgrounds, t, toast, ui, updates } from '../lib/stores.svelte';
   import type { StorageKey, StorageUsage } from '../lib/types';
 
   const cfg = $derived(app.config);
@@ -46,7 +48,6 @@
     catch (e) { toast(errorText(e), 'error'); }
     clearing = null; confirmKey = null;
   }
-  const themeOpts = $derived((['system', 'dark', 'light'] as ThemeMode[]).map((m) => ({ value: m, label: t(`settings.theme.${m}` as Key) })));
 
   /* settings search: while a query is typed only the matching rows (and the sections that hold them) are shown */
   let matches = $state<Set<string> | null>(null);
@@ -104,11 +105,6 @@
     <div class="set-sections">
       {#if sec('look')}
         <SettingSection id="look" title={t('settings.group.appearance')}>
-          {#if show('theme')}
-            <SettingRow id="theme" label={t('settings.theme')} hint={t('settings.theme.hint')}>
-              <Seg options={themeOpts} value={theme.mode} label={t('settings.theme')} idPrefix="theme" onchange={(v) => applyTheme(v as ThemeMode)} />
-            </SettingRow>
-          {/if}
           {#if show('cycleBg')}
             <SettingRow id="cycleBg" asLabel label={t('settings.cycleBg')} hint={t('settings.cycleBgHint')}>
               <Toggle checked={ui.cycleBackgrounds} onchange={(on) => setCycleBackgrounds(on)} />
@@ -121,10 +117,8 @@
         <SettingSection id="launcher" title={t('settings.group.general')}>
           {#if show('language')}
             <SettingRow id="language" label={t('settings.language')} forId="lang">
-              <select id="lang" class="field" value={cfg.language} onchange={(e) => actions.setConfig({ language: e.currentTarget.value as 'de' | 'en' })}>
-                <option value="de">{t('settings.language.de')}</option>
-                <option value="en">{t('settings.language.en')}</option>
-              </select>
+              <MenuSelect id="lang" value={cfg.language} label={t('settings.language')} onchange={(v) => actions.setConfig({ language: v })}
+                options={[{ value: 'de', label: t('settings.language.de'), icon: TranslateIcon }, { value: 'en', label: t('settings.language.en'), icon: TranslateIcon }]} />
             </SettingRow>
           {/if}
           {#if show('keepOpen')}

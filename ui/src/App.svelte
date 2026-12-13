@@ -4,6 +4,7 @@
   import ResizeBorders from './components/ResizeBorders.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
   import Rail from './components/Rail.svelte';
+  import Tour from './components/Tour.svelte';
   import AppBackground from './components/AppBackground.svelte';
   import { engineProfile } from './lib/bgMode';
   import Home from './components/Home.svelte';
@@ -16,7 +17,8 @@
   import DropHint from './components/DropHint.svelte';
   import { dialogs, screens, skeletons } from './lib/lazy';
   import { pf, watchDrops } from './lib/portability.svelte';
-  import { actions, app, auth, errorText, flow, init, initTheme, nav, platform, selectedProfile, servers, t, toast, ui, updates, lang } from './lib/stores.svelte';
+  import { startConsoleBridge } from './lib/consoleWindow';
+  import { checkModUpdatesOnStart, actions, app, auth, errorText, flow, init, nav, platform, selectedProfile, servers, t, toast, ui, updates, lang } from './lib/stores.svelte';
   import { inTauri, kind } from './lib/api';
   import { installShortcuts } from './lib/shortcutActions';
   import { installNativeMenuGuard } from './lib/contextMenu.svelte';
@@ -31,13 +33,26 @@
   // Boot: nothing for the first ~150 ms, then the skeleton of the screen that is about to appear.
   const boot = new BusyGate();
   $effect(() => { boot.update(!app.ready); });
+  // the loading screen (index.html) runs to 100 % and fades out once the launcher's state is there
+  $effect(() => {
+    if (!app.ready) return;
+    const el = document.getElementById('splash');
+    if (!el) return;
+    el.classList.add('done');
+    setTimeout(() => el.remove(), 320);
+  });
   onMount(() => {
-    initTheme();
-    void init().then(() => { if (updates.status.state === 'idle') actions.updateCheck(); });
+    void init().then(() => {
+      if (updates.status.state === 'idle') actions.updateCheck();
+      // a moment after start, so the first paint and the launcher update check come first
+      setTimeout(() => { void checkModUpdatesOnStart(); }, 3000);
+    });
     const off = installShortcuts();
     const noNative = installNativeMenuGuard();
     const stop = watchDrops({ tauri: inTauri(), mock: kind === 'mock' });
-    return () => { off(); noNative(); stop(); };
+    let stopConsole: (() => void) | undefined;
+    void startConsoleBridge().then((o) => { stopConsole = o; });
+    return () => { off(); noNative(); stop(); stopConsole?.(); };
   });
   $effect(() => { document.documentElement.dataset.shell = platform.mode; });
   const stopName = $derived(app.profiles.find((p) => p.id === ui.confirmStop)?.name ?? '');
@@ -106,6 +121,7 @@
   {#if pf.crash}<Lazy load={dialogs.crashPanel} props={{ profileId: pf.crash.profileId, logId: pf.crash.logId, onclose: () => (pf.crash = null) }} />{/if}
   {#if updates.overlay}<Lazy load={dialogs.updateOverlay} />{/if}
   {#if app.ready && app.config && !app.config.firstRunDone}<Lazy load={screens.onboarding} />{/if}
+  {#if ui.tour && app.config?.firstRunDone}<Tour />{/if}
   {#if auth.relogin}<Lazy load={dialogs.reloginDialog} />{/if}
   {#if ui.shortcuts}<Lazy load={dialogs.shortcutSheet} props={{ onclose: () => (ui.shortcuts = false) }} />{/if}
   {#if ui.confirmStop}

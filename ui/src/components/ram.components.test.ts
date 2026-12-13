@@ -18,7 +18,7 @@ const limits = { minMb: 1024, maxMb: 14336, totalMb: 16384 };
 describe('Brand', () => {
   it('shows the product name next to the real icon, in two sizes', () => {
     const sm = html(Brand, {});
-    expect(sm).toContain('Mango Client');
+    expect(sm).toContain('MangoClient');
     expect(sm).toContain('class="brand sm');
     expect(html(Brand, { size: 'lg' })).toContain('class="brand lg');
     expect(sm).toMatch(/aria-hidden="true"/);
@@ -27,8 +27,8 @@ describe('Brand', () => {
     const src = readFileSync(fileURLToPath(new URL('./Brand.svelte', import.meta.url)), 'utf8');
     expect(src).toMatch(/\.wm \{ color: var\(--brand-gold\)/);
   });
-  it('no dictionary spells the product name MangoClient', () => {
-    for (const lang of ['de', 'en'] as const) for (const [k, v] of Object.entries(dictionaries[lang])) expect(v, `${lang}:${k}`).not.toMatch(/MangoClient/);
+  it('the product name is written MangoClient, never with a space', () => {
+    for (const lang of ['de', 'en'] as const) for (const [k, v] of Object.entries(dictionaries[lang])) expect(v, `${lang}:${k}`).not.toMatch(/Mango Client/);
   });
 });
 

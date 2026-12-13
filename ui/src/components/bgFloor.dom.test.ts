@@ -11,8 +11,8 @@ type Behavior = 'ok' | 'fail' | 'delay';
 let behave: (src: string) => Behavior = () => 'ok';
 const ready = new Set<string>();
 const srcOf = (el: HTMLImageElement) => el.getAttribute('src') ?? '';
-/** With Math.random pinned to `r`: the generic wallpaper the engine picks as its floor. */
-const generic = () => wallpapers.filter((w) => w.generic);
+/** With Math.random pinned to `r`: the wallpaper the engine picks as its floor (any bundled one). */
+const generic = () => [...wallpapers];
 const floorAt = (r: number) => generic()[Math.floor(r * generic().length)].url;
 
 beforeEach(() => {
@@ -98,7 +98,7 @@ describe('the background is never missing', () => {
     unmount(a);
   });
 
-  it('every app start paints a random generic bundled wallpaper first, also with a broken storage', async () => {
+  it('every app start paints a random bundled wallpaper first, also with a broken storage', async () => {
     expect(generic().length).toBeGreaterThan(1);
     localStorage.setItem(LAST_BG_KEY, wallpapers[0].id);
     await init(createMockApi());

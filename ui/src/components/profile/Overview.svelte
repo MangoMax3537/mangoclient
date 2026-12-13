@@ -6,8 +6,6 @@
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon';
   import CalendarPlusIcon from 'phosphor-svelte/lib/CalendarPlusIcon';
   import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
-  import CoffeeIcon from 'phosphor-svelte/lib/CoffeeIcon';
-  import MemoryIcon from 'phosphor-svelte/lib/MemoryIcon';
   import ImagesIcon from 'phosphor-svelte/lib/ImagesIcon';
   import Img from '../Img.svelte';
   import LoadError from '../LoadError.svelte';
@@ -15,7 +13,7 @@
   import LogLineSkeleton from '../skeleton/LogLineSkeleton.svelte';
   import { createLoadState } from '../../lib/loadState.svelte';
   import { fallbackImage } from '../../lib/fallbackImage';
-  import { fmtDate, fmtDuration, fmtRam, fmtRelative } from '../../lib/format';
+  import { fmtDate, fmtDuration, fmtRelative } from '../../lib/format';
   import { logLevel } from '../../lib/logs';
   import { actions, errorText, getApi, lang, nav, openDiscover, openProfile, t, toast } from '../../lib/stores.svelte';
   import type { LogEntry, ProfileView, Screenshot } from '../../lib/types';
@@ -61,9 +59,6 @@
     <div><dt><TimerIcon weight="bold" size={14} aria-hidden="true" />{t('home.playtime')}</dt><dd class="mono big">{fmtDuration(profile.playTimeMs)}</dd></div>
     <div><dt><CalendarPlusIcon weight="bold" size={14} aria-hidden="true" />{t('overview.created')}</dt><dd class="mono">{fmtDate(profile.created, lang())}</dd></div>
     <div><dt><ClockIcon weight="bold" size={14} aria-hidden="true" />{t('home.lastPlayed')}</dt><dd class="mono">{profile.lastPlayed ? fmtRelative(profile.lastPlayed, lang()) : t('home.never')}</dd></div>
-    <div><dt><PuzzlePieceIcon weight="bold" size={14} aria-hidden="true" />{t('home.mods')}</dt><dd class="mono">{modCount}</dd></div>
-    <div><dt><CoffeeIcon weight="bold" size={14} aria-hidden="true" />{t('chip.java')}</dt><dd class="mono">{t('chip.auto')}</dd></div>
-    <div><dt><MemoryIcon weight="bold" size={14} aria-hidden="true" />{t('chip.ram')}</dt><dd class="mono">{profile.effectiveRamMb ? fmtRam(profile.effectiveRamMb) : t('chip.default')}</dd></div>
   </dl>
 
   {#if showShots}
@@ -110,8 +105,9 @@
 </div>
 
 <style>
-  .ov { display: grid; gap: 22px; max-width: 980px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 0; padding: 1px; overflow: hidden; }
+  /* one column as wide as the window; nothing (a long log line) may make it wider */
+  .ov { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 0; margin: 0; padding: 1px; overflow: hidden; }
   .tiles > div { padding: 12px 16px; border-right: 1px solid var(--line-soft); }
   .tiles > div:last-child { border-right: 0; }
   dt { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--paper-mute); font-weight: 600; }
@@ -124,7 +120,8 @@
   .strip button { display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); }
   .strip button:hover { border-color: var(--mango); }
   .skpre { background: var(--ink-1); border: 1px solid var(--line); }
-  pre { margin: 0; padding: 10px 14px; background: var(--ink-1); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.55; overflow: auto; user-select: text; }
+  /* long lines wrap inside the window width; the box scrolls vertically */
+  pre { margin: 0; padding: 10px 14px; background: var(--ink-1); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; overflow-y: auto; max-height: 340px; user-select: text; }
   .ln { color: var(--paper-dim); }
   .ln.warn { color: var(--mango); }
   .ln.error { color: var(--tomato); }

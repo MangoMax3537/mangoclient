@@ -22,16 +22,16 @@ describe('part 9 flows against the mock', () => {
     await tick(50);
     expect(pf.impOpen).toBe(true);
     expect(pf.imp).toMatchObject({ s: 'plan', path: SAMPLES[0] });
-    expect(toasts.some((x) => /1 more file was ignored|weitere Datei/.test(x.text))).toBe(true);
+    expect(toasts).toHaveLength(0); // the ignored files are not announced (no info notifications)
   });
 
-  it('a drop without any modpack only toasts', async () => {
+  it('a drop without any modpack does nothing (no info notification)', async () => {
     const api = createMockApi({ timeScale: 0.01 });
     await init(api);
     api.dev.drop(['/home/mango/Downloads/notes.txt']);
     await tick(50);
     expect(pf.imp).toBeNull();
-    expect(toasts).toHaveLength(1);
+    expect(toasts).toHaveLength(0);
   });
 
   it('Modrinth and Prism files produce their plans; a CurseForge pack is rejected with a clear code and a localized message', async () => {

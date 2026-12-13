@@ -7,6 +7,8 @@ mod accounts;
 mod background;
 mod backgrounds;
 mod backups;
+mod cosmetics;
+pub use cosmetics::{CosmeticsState, Loadout};
 pub mod bindings;
 mod block_icons;
 mod content;
@@ -88,12 +90,12 @@ pub use host::{
 pub use import::{CurseForgeInstance, ImportKind, ImportPlan};
 pub use java_cmds::{JavaInfo, JavaSourceName};
 pub use models::{
-    ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget, LogEntry, LogKind,
-    LogText, LogUpload, ModpackPlan, PlanConflict, PlanRole, ProjectDetail, ProjectHit,
-    ProjectVersion, Screenshot, ScreenshotAction, SearchParams, SearchResult, ServerEntry,
-    ServerPlayers, ServerStatus, StatsDay, StatsProfile, StatsSummary, StorageKey, StorageUsage,
-    TargetReason, TargetState, ToggleResult, UninstallResult, UpdateInfo, UpdateStatus,
-    VersionRange,
+    BatchResult, ContentItem, ContentMeta, ContentType, InstallPlan, InstallPlanItem,
+    InstallTarget, LogEntry, LogKind, LogText, LogUpload, ModpackPlan, PlanConflict, PlanRole,
+    ProjectDetail, ProjectHit, ProjectVersion, Screenshot, ScreenshotAction, SearchParams,
+    SearchResult, ServerEntry, ServerPlayers, ServerStatus, StatsDay, StatsProfile, StatsSummary,
+    StorageKey, StorageUsage, TargetReason, TargetState, ToggleResult, UninstallResult, UpdateInfo,
+    UpdateStatus, UpdateStep, VersionRange,
 };
 pub use outfile::FileExport;
 pub use path_grants::DEFAULT_GRANT_TTL;

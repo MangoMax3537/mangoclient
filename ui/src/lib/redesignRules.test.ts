@@ -99,8 +99,9 @@ describe('neutral panels, no white rings, no rail rings', () => {
 });
 
 describe('first run without instances', () => {
-  it('onboarding opens the creation dialog when there is no instance; Home and Library have the create call to action', () => {
-    expect(src('../components/Onboarding.svelte')).toMatch(/app\.profiles\.length === 0\) nav\.newProfile = true/);
+  it('onboarding ends in the tour (it points at "+" first and offers the first instance at the end); Home and Library have the create call to action', () => {
+    expect(src('../components/Onboarding.svelte')).toMatch(/ui\.tour = true/);
+    expect(src('../components/Tour.svelte')).toMatch(/nav\.newProfile = true/);
     expect(src('../components/Home.svelte')).toMatch(/home\.createInstance/);
     expect(src('../components/Library.svelte')).toMatch(/home\.createInstance/);
   });

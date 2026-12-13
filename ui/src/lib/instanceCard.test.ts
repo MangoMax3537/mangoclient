@@ -8,7 +8,7 @@ function setup(selected = false) {
 }
 describe('instance card clicks', () => {
   it('a single click selects and does not open', () => { const { log, h } = setup(); h.onclick({ detail: 1 }); expect(log).toEqual(['select:p1']); });
-  it('an already selected card is not selected again', () => { const { log, h } = setup(true); h.onclick({ detail: 1 }); expect(log).toEqual([]); });
+  it('a single click on the card that is selected already opens it (and does not select it again)', () => { const { log, h } = setup(true); h.onclick({ detail: 1 }); expect(log).toEqual(['open:p1']); });
   it('double click: the second click does nothing, dblclick opens once', () => {
     const { log, h } = setup(); h.onclick({ detail: 1 }); h.onclick({ detail: 2 }); h.ondblclick();
     expect(log).toEqual(['select:p1', 'open:p1']);

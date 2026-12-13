@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import { bgNow } from '../lib/bgNow.svelte';
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
   import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
   import SlidersIcon from 'phosphor-svelte/lib/SlidersIcon';
@@ -7,7 +9,6 @@
   import InstanceIcon from './InstanceIcon.svelte';
   import PlayButton from './PlayButton.svelte';
   import LaunchProgress from './LaunchProgress.svelte';
-  import Console from './Console.svelte';
   import ProfileMenu from './ProfileMenu.svelte';
   import QuickJoin from './QuickJoin.svelte';
   import MediaCard from './MediaCard.svelte';
@@ -24,7 +25,7 @@
   import { instanceMenu } from '../lib/instanceMenu';
   import { contextmenu } from '../lib/contextMenu.svelte';
   import {
-    LAUNCH_STAGES, actions, app, consoles, getApi, isBusy, isRunning, lang, launchInfo, nav, openBackgroundPicker, openIconPicker, openProfile, selectedProfile, stageProgress, stopping, t, tp,
+    LAUNCH_STAGES, actions, app, getApi, isBusy, isRunning, lang, launchInfo, nav, openBackgroundPicker, openIconPicker, openProfile, selectedProfile, stageProgress, stopping, t, tp,
   } from '../lib/stores.svelte';
   import type { StatsSummary } from '../lib/types';
   import Loadable from './Loadable.svelte';
@@ -35,11 +36,27 @@
   const p = $derived(selectedProfile());
   const info = $derived(p ? launchInfo(p.id) : null);
   const busy = $derived(p ? isBusy(p.id) : false);
+  // top edge of the page body inside the window (follows the scroll); null without a body (empty state)
+  let homeEl: HTMLDivElement | undefined = $state();
+  let bodyEl: HTMLDivElement | undefined = $state();
+  let paneTop = $state<number | null>(null);
+  // where the page body starts: the engine draws the blurred lower part from there, and the hero's own darkening stops there
+  $effect(() => { bgNow.heroH = paneTop; return () => { bgNow.heroH = null; }; });
+  function measure() {
+    paneTop = homeEl && bodyEl ? Math.max(0, bodyEl.offsetTop - homeEl.scrollTop) : null;
+  }
+  $effect.pre(() => { void bodyEl; void p?.id; measure(); void tick().then(measure); });
+  onMount(() => {
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    if (homeEl) ro.observe(homeEl);
+    return () => ro.disconnect();
+  });
   const running = $derived(p ? isRunning(p.id) : false);
   const launching = $derived(busy && !running);
   const ram = $derived(p ? p.effectiveRamMb : 0);
   const loaderLabel = $derived(p ? (p.loader === 'vanilla' ? t('profile.vanilla') : `${p.loader} ${p.loaderVersion ?? ''}`.trim()) : '');
-  const showConsole = $derived(p ? busy || (consoles[p.id]?.length ?? 0) > 0 : false);
   const others = $derived([...app.profiles].sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)).slice(0, 12));
   const pct = $derived(info ? Math.round(stageProgress(info) * 100) : 0);
   const stageLabel = $derived(info && launching ? t(`launch.${info.state}` as Key) : '');
@@ -60,7 +77,10 @@
   }
 </script>
 
-<div class="home">
+<div class="homewrap">
+<!-- below the hero the window background is drawn blurred and dimmed by the shell's background engine, cut at `paneTop`: it follows the page body
+     while scrolling, runs behind the scrollbar and is there in the first frame -->
+<div class="home" bind:this={homeEl} onscroll={measure}>
   {#if p && info}
     <section class="hero on-stage" aria-labelledby="hero-h" use:contextmenu={() => instanceMenu(p)}>
       <button class="bgbtn btn" type="button" use:tip={{ text: t('bg.change'), side: 'top' }} aria-label={t('bg.change')} onclick={() => openBackgroundPicker(p.id)}><ImageIcon weight="bold" size={16} aria-hidden="true" /></button>
@@ -86,7 +106,7 @@
           {#if launching}<button class="btn text" type="button" onclick={toggle} disabled={isStopping}>{isStopping ? t('home.stopping') : t('home.stop')}</button>{/if}
           {#if !app.accounts.length && !busy}<NoAccountHint />{/if}
           <ProfileMenu currentId={p.id} disabled={busy} />
-          <button class="btn text" type="button" onclick={() => openProfile(p.id)}><SlidersIcon weight="bold" size={16} aria-hidden="true" />{t('home.openProfile')}</button>
+          <button class="btn text" type="button" onclick={() => openProfile(p.id, 'settings')}><SlidersIcon weight="bold" size={16} aria-hidden="true" />{t('home.openProfile')}</button>
         </div>
         {#if launching}<LaunchProgress profileId={p.id} />{/if}
       </div>
@@ -96,9 +116,7 @@
       </div>
     </section>
 
-    {#if showConsole}<div class="pad"><Console profileId={p.id} /></div>{/if}
-
-    <div class="body">
+    <div class="body" bind:this={bodyEl}>
       <section aria-labelledby="jb-h">
         <header>
           <h2 id="jb-h">{t('home.jumpBack')}</h2>
@@ -152,10 +170,15 @@
     </div>
   {/if}
 </div>
+</div>
 
 <style>
-  /* transparent: the shell's background engine shows through the hero; the page below the hero is opaque */
-  .home { height: 100%; overflow: auto; display: flex; flex-direction: column; }
+  /* transparent: the shell's background engine shows through the hero; the page below the hero is a blurred pane over it */
+  /* below the hero: the same blur and dim as every other view's window background (lib/bgMode.ts) */
+  .homewrap { position: relative; height: 100%; }
+  .home::-webkit-scrollbar-track { background: transparent; }
+  .home::-webkit-scrollbar-thumb { border-color: transparent; background-clip: padding-box; }
+  .home { position: relative; height: 100%; overflow: auto; display: flex; flex-direction: column; }
   /* hero: full bleed to the content edge, ~46% of the viewport */
   .hero { position: relative; flex: none; min-height: 46vh; display: flex; align-items: flex-end; }
   .content { position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; padding: 40px 40px 44px 44px; width: 100%; }
@@ -174,9 +197,9 @@
   .actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 6px; }
   .total { position: absolute; right: 40px; bottom: 44px; display: grid; justify-items: end; gap: 4px; }
   .total .n { font-size: var(--fs-2xl); color: var(--paper); letter-spacing: -0.02em; font-feature-settings: 'tnum'; }
-  .pad { padding: var(--s-4) 32px 0; }
 
-  .body { flex: 1; background: var(--ink-0); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding: var(--s-5) 32px 32px 44px; }
+  /* below the hero the same background runs on, blurred and dimmed, so the page does not end in a flat slab */
+  .body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding: var(--s-5) 32px 32px 44px; }
   header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s-3); }
   h2 { font-size: var(--fs-xl); }
   .split:empty { display: none; }

@@ -45,8 +45,10 @@ export function playerParts(slim: boolean): PartDef[] {
   ];
 }
 
+/** Cape hinge depth: its front face (z = CAPE_Z + 0.5) stays behind the jacket layer (body back -2, inflated by 0.3). */
+export const CAPE_Z = -2.9;
 /** Cape: 10x16x1 on the 64x32 cape texture, hanging from the shoulders behind the body (its outer face looks backwards, see render). */
-export const CAPE_PART: PartDef = { name: 'cape', size: [10, 16, 1], uv: [0, 0], pivot: [0, 24, -2.5], inflate: 0, overlay: false, tex: CAPE_TEX };
+export const CAPE_PART: PartDef = { name: 'cape', size: [10, 16, 1], uv: [0, 0], pivot: [0, 24, CAPE_Z], inflate: 0, overlay: false, tex: CAPE_TEX };
 
 export type Face = 'front' | 'back' | 'right' | 'left' | 'top' | 'bottom';
 export const FACES: readonly Face[] = ['front', 'back', 'right', 'left', 'top', 'bottom'];
@@ -62,6 +64,9 @@ export function faceUv(face: Face, w: number, h: number, d: number, u: number, v
     case 'bottom': return [u + d + w, v, w, d];
   }
 }
+
+/** Texels the UV rectangle of a face is pulled in by (see boxGeometry). */
+export const UV_INSET = 0.02;
 
 export interface Geometry { pos: number[]; uvs: number[]; norms: number[]; idx: number[] }
 
@@ -81,7 +86,9 @@ export function boxGeometry(w: number, h: number, d: number, u: number, v: numbe
   for (const f of faces) {
     const [uu, vv, uw, uh] = faceUv(f.f, w, h, d, u, v);
     const px = (n: number) => n / tex[0], py = (n: number) => n / tex[1];
-    const corners = [[px(uu), py(vv + uh)], [px(uu + uw), py(vv + uh)], [px(uu + uw), py(vv)], [px(uu), py(vv)]];
+    // a hair inside the face's texels: nearest sampling exactly on a face border can pick the neighbouring texel (thin wrong-coloured edges)
+    const e = UV_INSET;
+    const corners = [[px(uu + e), py(vv + uh - e)], [px(uu + uw - e), py(vv + uh - e)], [px(uu + uw - e), py(vv + e)], [px(uu + e), py(vv + e)]];
     for (let i = 0; i < 4; i++) { pos.push(...f.c[i]); uvs.push(...corners[i]); norms.push(...f.n); }
     idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     base += 4;
@@ -119,16 +126,84 @@ function rotateX(m: M4, a: number): M4 {
   for (let i = 0; i < 4; i++) { const a1 = m[i + 4], a2 = m[i + 8]; o[i + 4] = a1 * c + a2 * s; o[i + 8] = a2 * c - a1 * s; }
   return o;
 }
-export const m4 = { identity, perspective, translate, rotateX, rotateY };
+function rotateZ(m: M4, a: number): M4 {
+  const c = Math.cos(a), s = Math.sin(a), o = new Float32Array(m);
+  for (let i = 0; i < 4; i++) { const a0 = m[i], a1 = m[i + 4]; o[i] = a0 * c + a1 * s; o[i + 4] = a1 * c - a0 * s; }
+  return o;
+}
+function scale(m: M4, x: number, y = x, z = x): M4 {
+  const o = new Float32Array(m);
+  for (let i = 0; i < 4; i++) { o[i] *= x; o[i + 4] *= y; o[i + 8] *= z; }
+  return o;
+}
+export const m4 = { identity, perspective, translate, rotateX, rotateY, rotateZ, scale };
+
+/* ---- MangoConfig cosmetics: wings and hats (mod/.../CosmeticModels.java) ----
+   The mod works in Minecraft model space (y down, -z = the face). Here y is up and +z the face, so a point (x, y, z) there is (x, -y, -z) here,
+   a turn about x keeps its angle and turns about y and z flip their sign. */
+
+/** Mirrors the U coordinate of every face of a cuboid (the vanilla "mirrored" flag: the right wing is the left one mirrored). */
+export function mirrorU(g: Geometry): Geometry {
+  const uvs = [...g.uvs];
+  for (let f = 0; f < uvs.length / 8; f++) {
+    const us = [0, 1, 2, 3].map((k) => uvs[f * 8 + k * 2]);
+    const lo = Math.min(...us), hi = Math.max(...us);
+    for (let k = 0; k < 4; k++) uvs[f * 8 + k * 2] = lo + hi - us[k];
+  }
+  return { ...g, uvs };
+}
+/** Wings texture: 64x32, inner panel at uv (0,0), outer at (16,0), each an 8x16 plane. */
+export const WINGS_TEX = [64, 32] as const;
+/** Model matrices of the four wing panels (right inner / outer, left inner / outer), with the beat of the mod's standing / walking pose. */
+export function wingMatrices(root: M4, time: number, walking: boolean, flap: boolean): { right: boolean; inner: M4; outer: M4 }[] {
+  const speed = walking ? 3.0 : 2.0;
+  const amp = flap ? (walking ? 0.18 : 0.12) : 0;
+  const beat = Math.sin(time * speed), lag = Math.sin(time * speed - 1.1);
+  const sweep = 0.32 + amp * 0.35 * beat, raise = -0.38 + amp * beat, fold = 0.22 + amp * 0.8 * (1 + lag);
+  const out: { right: boolean; inner: M4; outer: M4 }[] = [];
+  for (const side of [-1, 1]) {
+    // the body's top (the neck) is at y 24; the wings sit 2.4 behind it, a little apart and below
+    let m = translate(root, 0, bobOffset(time, walking) + 24, 0);
+    m = translate(m, side * 1.5, -1.5, -2.4);
+    m = rotateY(m, side * sweep);
+    m = rotateZ(m, -side * raise);
+    m = scale(m, 1.65);
+    const centre = side < 0 ? -4 : 4; // the panel spans x 0..8 (left) or -8..0 (right), y -2..14 in the mod's space
+    const inner = translate(m, centre, -6, 0);
+    let j = translate(m, side * 8, 0, 0);
+    j = rotateY(j, side * fold);
+    out.push({ right: side < 0, inner, outer: translate(j, centre, -6, 0) });
+  }
+  return out;
+}
+
+/** A hat as the mod describes it (assets/mangoconfig/cosmetics/hats/<id>.json): boxes in head space with box-UV corners. */
+export interface HatModel {
+  textureSize: [number, number];
+  glow?: boolean;
+  bob?: boolean;
+  parts: { uv: [number, number]; from: [number, number, number]; size: [number, number, number]; pivot?: [number, number, number]; rotation?: [number, number, number]; inflate?: number; mirror?: boolean }[];
+}
+/** Model matrix of one hat box: on the head (which turns), at its pivot, turned (roll, yaw, pitch like the game), centred on the box. */
+export function hatPartMatrix(head: M4, part: HatModel['parts'][number], time: number, bob: boolean): M4 {
+  // head matrix = the head's centre (y 28); the mod's head space starts at the neck, 4 lower
+  let m = translate(head, 0, -4 + (bob ? Math.sin(time * 1.8) * 0.4 : 0), 0);
+  const p = part.pivot ?? [0, 0, 0], r = (part.rotation ?? [0, 0, 0]).map((d) => (d * Math.PI) / 180);
+  m = translate(m, p[0], -p[1], -p[2]);
+  m = rotateZ(m, -r[2]); m = rotateY(m, -r[1]); m = rotateX(m, r[0]);
+  const f = part.from, s = part.size;
+  m = translate(m, f[0] + s[0] / 2, -(f[1] + s[1] / 2), -(f[2] + s[2] / 2));
+  return part.mirror ? scale(m, -1, 1, 1) : m;
+}
 
 const VERT = `
 attribute vec3 aPos; attribute vec2 aUV; attribute vec3 aNormal;
-uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel;
+uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel; uniform float uBright;
 varying vec2 vUV; varying float vLight;
 void main() {
   vec3 n = normalize(mat3(uModel) * aNormal);
   float diff = max(dot(n, normalize(vec3(-0.45, 0.75, 0.9))), 0.0);
-  vLight = 0.62 + 0.38 * diff;
+  vLight = mix(0.62 + 0.38 * diff, 1.0, uBright);
   vUV = aUV;
   gl_Position = uProj * uView * uModel * vec4(aPos, 1.0);
 }`;
@@ -139,9 +214,12 @@ precision highp float;
 varying vec2 vUV; varying float vLight; uniform sampler2D uTex; uniform float uOpaque;
 void main() {
   vec4 c = texture2D(uTex, vUV);
+  // base layer: opaque. Overlay layer and cape: cut out like the game (a texel is either there or not), so a half-transparent texel can never
+  // hide what lies behind it (that was the "see-through" effect: blended texels wrote depth before what was behind them was drawn)
   if (uOpaque > 0.5) c.a = 1.0;
-  else if (c.a < 0.02) discard;
-  gl_FragColor = vec4(c.rgb * vLight * c.a, c.a);
+  else if (c.a < 0.5) discard;
+  else c.a = 1.0;
+  gl_FragColor = vec4(c.rgb * vLight, 1.0);
 }`;
 
 export type Pose = 'idle' | 'walking';
@@ -202,20 +280,30 @@ export function partMatrix(name: PartName, pivot: Vec3, root: M4, time: number, 
 export function capeMatrix(root: M4, time: number, walking: boolean, animated: boolean): M4 {
   const lean = !animated ? (walking ? 0.3 : 0.09) : walking ? 0.28 + Math.abs(Math.sin(time * 6)) * 0.22 : 0.09 + Math.sin(time * 1.2) * 0.03;
   let m = translate(root, 0, bobOffset(time, walking), 0);
-  m = translate(m, 0, 24, -2.5);
+  m = translate(m, 0, 24, CAPE_Z);
   m = rotateX(m, lean);
   m = translate(m, 0, -8, 0);
   return rotateY(m, Math.PI);
 }
 
 export const IDLE_ROTATION = 0.5;
+/** A little from above, so the model reads as 3D and not as a flat front view. */
+export const IDLE_PITCH = 0.16;
+export const DEFAULT_DISTANCE = 76;
+export const WINGS_DISTANCE = 128;
+/** Height of the model's centre (feet 0, top of the head 32). */
+export const MODEL_CENTER = 16;
 export const MAX_PITCH = 0.5;
 
 export class SkinRenderer {
   readonly gl: WebGLRenderingContext;
   slim: boolean;
   rotation = IDLE_ROTATION;
-  pitch = 0;
+  pitch = IDLE_PITCH;
+  /** The figure's pixel rectangle in the last snapshot (see projectedBounds). */
+  lastBounds: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  /** Camera distance from the model's centre (further out while wings are on: they are wider than the player). */
+  distance = DEFAULT_DISTANCE;
   autoRotate = true;
   pose: Pose = 'idle';
   /** Cape sway on (default); off = the cape hangs still. */
@@ -228,12 +316,21 @@ export class SkinRenderer {
   onLost: (() => void) | null = null;
 
   #prog: WebGLProgram;
-  #loc: { aPos: number; aUV: number; aNormal: number; uProj: WebGLUniformLocation | null; uView: WebGLUniformLocation | null; uModel: WebGLUniformLocation | null; uTex: WebGLUniformLocation | null; uOpaque: WebGLUniformLocation | null };
+  #loc: { aPos: number; aUV: number; aNormal: number; uProj: WebGLUniformLocation | null; uView: WebGLUniformLocation | null; uModel: WebGLUniformLocation | null; uTex: WebGLUniformLocation | null; uOpaque: WebGLUniformLocation | null; uBright: WebGLUniformLocation | null };
   #skinTex: WebGLTexture | null;
   #capeTex: WebGLTexture | null = null;
   #hasCape = false;
   #parts: GlPart[] = [];
   #cape: GlPart | null = null;
+  // cosmetics
+  #wingsTex: WebGLTexture | null = null;
+  #wings: { right: [GlPart, GlPart]; left: [GlPart, GlPart] } | null = null;
+  #wingsOn = false;
+  #wingsGlow = false;
+  /** Wings beat (the mod's "Animate Wings"). */
+  flap = true;
+  #hatTex: WebGLTexture | null = null;
+  #hat: { model: HatModel; parts: GlPart[] } | null = null;
   #frame = 0;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #last = 0;
@@ -255,7 +352,7 @@ export class SkinRenderer {
     this.#prog = prog;
     this.#loc = {
       aPos: gl.getAttribLocation(prog, 'aPos'), aUV: gl.getAttribLocation(prog, 'aUV'), aNormal: gl.getAttribLocation(prog, 'aNormal'),
-      uProj: gl.getUniformLocation(prog, 'uProj'), uView: gl.getUniformLocation(prog, 'uView'), uModel: gl.getUniformLocation(prog, 'uModel'), uTex: gl.getUniformLocation(prog, 'uTex'), uOpaque: gl.getUniformLocation(prog, 'uOpaque'),
+      uProj: gl.getUniformLocation(prog, 'uProj'), uView: gl.getUniformLocation(prog, 'uView'), uModel: gl.getUniformLocation(prog, 'uModel'), uTex: gl.getUniformLocation(prog, 'uTex'), uOpaque: gl.getUniformLocation(prog, 'uOpaque'), uBright: gl.getUniformLocation(prog, 'uBright'),
     };
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -265,9 +362,9 @@ export class SkinRenderer {
     this.#queue();
   }
 
-  #makePart(def: PartDef): GlPart {
+  #makePart(def: PartDef, geo?: Geometry): GlPart {
     const gl = this.gl;
-    const g = partGeometry(def);
+    const g = geo ?? partGeometry(def);
     const mk = (target: number, data: ArrayBufferView): WebGLBuffer => {
       const b = gl.createBuffer();
       if (!b) throw new Error('WebGL: no buffer');
@@ -326,7 +423,37 @@ export class SkinRenderer {
   }
   get hasCape(): boolean { return this.#hasCape; }
 
-  resetView(): void { this.rotation = IDLE_ROTATION; this.pitch = 0; this.autoRotate = true; }
+  /** MangoConfig wings: their texture (null = none); `glow` = drawn at full brightness (phoenix, crystal). */
+  setWings(src: TextureSource | null, glow = false): void {
+    if (!src) { this.#wingsOn = false; this.distance = DEFAULT_DISTANCE; return; }
+    if (!this.#wings) {
+      const def = (u: number): PartDef => ({ name: 'cape', size: [8, 16, 0], uv: [u, 0], pivot: [0, 0, 0], inflate: 0, overlay: true, tex: WINGS_TEX });
+      const geo = (u: number, right: boolean) => { const g = boxGeometry(8, 16, 0, u, 0, 0, WINGS_TEX); return right ? mirrorU(g) : g; };
+      this.#wings = {
+        right: [this.#makePart(def(0), geo(0, true)), this.#makePart(def(16), geo(16, true))],
+        left: [this.#makePart(def(0), geo(0, false)), this.#makePart(def(16), geo(16, false))],
+      };
+    }
+    if (!this.#wingsTex) this.#wingsTex = this.gl.createTexture();
+    this.#upload(this.#wingsTex, src);
+    this.#wingsOn = true; this.#wingsGlow = glow;
+    this.distance = WINGS_DISTANCE;
+  }
+  /** A MangoConfig hat: its model and texture (null = none). */
+  setHat(model: HatModel | null, src: TextureSource | null): void {
+    if (this.#hat) { for (const p of this.#hat.parts) this.#freePart(p); this.#hat = null; }
+    if (!model || !src) return;
+    const tex = model.textureSize;
+    const parts = model.parts.map((q) => {
+      const g = boxGeometry(q.size[0], q.size[1], q.size[2], q.uv[0], q.uv[1], q.inflate ?? 0, tex);
+      return this.#makePart({ name: 'hat', size: q.size, uv: q.uv, pivot: [0, 0, 0], inflate: q.inflate ?? 0, overlay: true, tex }, q.mirror ? mirrorU(g) : g);
+    });
+    if (!this.#hatTex) this.#hatTex = this.gl.createTexture();
+    this.#upload(this.#hatTex, src);
+    this.#hat = { model, parts };
+  }
+
+  resetView(): void { this.rotation = IDLE_ROTATION; this.pitch = IDLE_PITCH; this.autoRotate = true; }
 
   #bindInput(): void {
     const c = this.canvas;
@@ -390,12 +517,13 @@ export class SkinRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(L.uProj, false, perspective(Math.PI / 5, this.canvas.width / this.canvas.height, 0.1, 200));
-    gl.uniformMatrix4fv(L.uView, false, translate(identity(), 0, -17.5, -70));
+    gl.uniformMatrix4fv(L.uView, false, translate(identity(), 0, 0, -this.distance));
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(L.uTex, 0);
 
     const walking = this.pose === 'walking';
-    const root = rotateX(rotateY(identity(), this.rotation), this.pitch);
+    // turn and tilt around the model's centre, so it stays in the middle of the view from every angle
+    const root = translate(rotateY(rotateX(identity(), this.pitch), this.rotation), 0, -MODEL_CENTER, 0);
     const place = (name: PartName, pivot: Vec3): M4 => partMatrix(name, pivot, root, this.time, walking);
     const draw = (p: GlPart, model: M4) => {
       gl.uniformMatrix4fv(L.uModel, false, model);
@@ -416,6 +544,60 @@ export class SkinRenderer {
       gl.bindTexture(gl.TEXTURE_2D, this.#skinTex);
     }
     for (const p of this.#parts) if (p.def.overlay) draw(p, place(p.def.name, p.def.pivot));
+
+    // cosmetics: thin panels and hat boxes are seen from both sides
+    gl.disable(gl.CULL_FACE);
+    if (this.#wingsOn && this.#wings && this.#wingsTex) {
+      gl.bindTexture(gl.TEXTURE_2D, this.#wingsTex);
+      gl.uniform1f(L.uBright, this.#wingsGlow ? 1 : 0);
+      for (const w of wingMatrices(root, this.time, walking, this.flap)) {
+        const [inner, outer] = w.right ? this.#wings.right : this.#wings.left;
+        draw(inner, w.inner); draw(outer, w.outer);
+      }
+    }
+    if (this.#hat && this.#hatTex) {
+      gl.bindTexture(gl.TEXTURE_2D, this.#hatTex);
+      gl.uniform1f(L.uBright, this.#hat.model.glow ? 1 : 0);
+      const head = place('head', this.#parts.find((p) => p.def.name === 'head')?.def.pivot ?? [0, 28, 0]);
+      this.#hat.model.parts.forEach((q, i) => draw(this.#hat!.parts[i], hatPartMatrix(head, q, this.time, !!this.#hat!.model.bob)));
+    }
+    gl.uniform1f(L.uBright, 0);
+    gl.enable(gl.CULL_FACE);
+  }
+
+  /** Pixel rectangle the figure covers in the current frame, from the geometry itself (every corner of every body part through the same
+   *  matrices the frame was drawn with): exact, and independent of reading pixels back, which some engines do not do reliably. */
+  projectedBounds(): { x0: number; y0: number; x1: number; y1: number } {
+    const w = this.canvas.width, h = this.canvas.height;
+    const proj = perspective(Math.PI / 5, w / h, 0.1, 200);
+    const view = translate(identity(), 0, 0, -this.distance);
+    const root = translate(rotateY(rotateX(identity(), this.pitch), this.rotation), 0, -MODEL_CENTER, 0);
+    const mul = (m: M4, v: number[]) => [0, 1, 2, 3].map((r) => m[r] * v[0] + m[r + 4] * v[1] + m[r + 8] * v[2] + m[r + 12] * v[3]);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of this.#parts) {
+      const model = partMatrix(p.def.name, p.def.pivot, root, this.time, this.pose === 'walking');
+      const [sx, sy, sz] = p.def.size.map((n) => n / 2 + p.def.inflate);
+      for (const cx of [-sx, sx]) for (const cy of [-sy, sy]) for (const cz of [-sz, sz]) {
+        const c = mul(proj, mul(view, mul(model, [cx, cy, cz, 1])));
+        const px = ((c[0] / c[3]) * 0.5 + 0.5) * w, py = (1 - ((c[1] / c[3]) * 0.5 + 0.5)) * h;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      }
+    }
+    return { x0: Math.max(0, Math.floor(x0)), y0: Math.max(0, Math.floor(y0)), x1: Math.min(w, Math.ceil(x1)), y1: Math.min(h, Math.ceil(y1)) };
+  }
+
+  /** One still frame at a fixed angle as a PNG data URL (library thumbnails); the renderer must not be running (setActive(false)). */
+  snapshot(w: number, h: number, rotation = 0.6): string {
+    const gl = this.gl, keep = { r: this.rotation, p: this.pitch, a: this.autoRotate, t: this.time, pose: this.pose, d: this.distance };
+    this.canvas.width = w; this.canvas.height = h;
+    gl.viewport(0, 0, w, h);
+    // close enough that the figure fills the picture (the card scales the image down)
+    Object.assign(this, { rotation, pitch: IDLE_PITCH, autoRotate: false, time: 0, pose: 'idle' as Pose, distance: 56 });
+    this.render(0);
+    this.lastBounds = this.projectedBounds();
+    const url = this.canvas.toDataURL('image/png');
+    Object.assign(this, { rotation: keep.r, pitch: keep.p, autoRotate: keep.a, time: keep.t, pose: keep.pose, distance: keep.d });
+    return url;
   }
 
   setActive(on: boolean): void {
@@ -434,6 +616,10 @@ export class SkinRenderer {
     const gl = this.gl;
     if (this.#skinTex) gl.deleteTexture(this.#skinTex);
     if (this.#capeTex) gl.deleteTexture(this.#capeTex);
+    if (this.#wingsTex) gl.deleteTexture(this.#wingsTex);
+    if (this.#hatTex) gl.deleteTexture(this.#hatTex);
+    if (this.#wings) for (const p of [...this.#wings.left, ...this.#wings.right]) this.#freePart(p);
+    if (this.#hat) for (const p of this.#hat.parts) this.#freePart(p);
     gl.deleteProgram(this.#prog);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }

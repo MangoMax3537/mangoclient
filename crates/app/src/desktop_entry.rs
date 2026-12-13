@@ -78,7 +78,7 @@ impl DesktopIntegration {
     pub(crate) fn render(&self) -> String {
         let path = self.appimage.to_string_lossy();
         format!(
-            "[Desktop Entry]\nType=Application\nName=Mango Client\nGenericName=Minecraft Launcher\n\
+            "[Desktop Entry]\nType=Application\nName=MangoClient\nGenericName=Minecraft Launcher\n\
              Comment=Minecraft launcher with profiles, Modrinth and Microsoft accounts\n\
              Exec={} %U\nTryExec={}\nIcon={APP_ID}\nTerminal=false\nCategories=Game;\n\
              Keywords=minecraft;launcher;mango;\nStartupWMClass={APP_ID}\n{MARKER}\n",

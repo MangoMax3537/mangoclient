@@ -46,14 +46,12 @@ describe('normalization', () => {
 });
 
 describe('alias hits', () => {
-  it('darkmode, dark mode, dunkel, appearance and farbschema all lead to the theme setting', () => {
-    for (const q of ['darkmode', 'dark mode', 'dunkel', 'Appearance', 'farbschema', 'DARKMODE', 'Darstellung', 'light', 'hell']) expect(ids(q)[0], q).toBe('theme');
+  it('wallpaper, hintergrund and slideshow all lead to the background setting', () => {
+    for (const q of ['wallpaper', 'hintergrund', 'slideshow', 'WALLPAPER']) expect(ids(q)[0], q).toBe('cycleBg');
   });
   it('reports which alias matched', () => {
-    const hit = searchSettings(app, 'darkmode', resolver('en'))[0];
-    expect(hit).toMatchObject({ via: 'alias', alias: 'darkmode' });
-    const label = searchSettings(app, 'theme', resolver('en'))[0];
-    expect(label.entry.id).toBe('theme');
+    const hit = searchSettings(app, 'wallpaper', resolver('en'))[0];
+    expect(hit).toMatchObject({ via: 'alias', alias: 'wallpaper' });
   });
   it('the documented synonyms resolve to the documented settings', () => {
     const expected: Record<string, string> = {
@@ -96,9 +94,8 @@ describe('ranking', () => {
     expect(desc?.via).toBe('desc');
     expect(desc!.score).toBeLessThan(searchSettings(app, 'telemetry', resolver('en'))[0].score);
   });
-  it('every token must match: "dark ram" finds nothing, "dark mode" finds the theme', () => {
-    expect(ids('dark ram')).toEqual([]);
-    expect(ids('dark mode')).toEqual(['theme']);
+  it('every token must match: "wallpaper ram" finds nothing', () => {
+    expect(ids('wallpaper ram')).toEqual([]);
   });
   it('an empty or whitespace query finds nothing', () => {
     expect(ids('')).toEqual([]);
@@ -108,7 +105,7 @@ describe('ranking', () => {
 
 describe('typo tolerance', () => {
   it('one typo in a word of 5+ letters still finds it', () => {
-    expect(ids('darkmoed')[0]).toBe('theme');
+    expect(ids('wallpapr')[0]).toBe('cycleBg');
     expect(ids('arbeitsspeicer', 'de')[0]).toBe('ram');
     expect(ids('sprahce', 'de')[0]).toBe('language');
     expect(ids('telemtry')[0]).toBe('telemetry');

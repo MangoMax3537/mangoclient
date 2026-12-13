@@ -137,8 +137,9 @@
 {/if}
 
 <style>
-  .lg { height: 100%; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; min-height: 0; }
-  .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; overflow: auto; }
+  /* fills the tab panel: the file list and the log each scroll on their own, the header with the buttons never moves */
+  .lg { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 14px; }
+  .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; overflow: auto; min-height: 0; }
   .files button { width: 100%; text-align: left; display: grid; gap: 3px; padding: 8px 10px; border: 1px solid transparent; }
   .files button:hover { background: var(--ink-2); }
   .files button.on { background: var(--ink-3); border-color: var(--line); }
@@ -147,7 +148,7 @@
   .k { padding: 0 6px; background: var(--ink-4); color: var(--paper-dim); }
   .k.crash { background: rgba(237, 102, 92, 0.2); color: var(--tomato); }
   .view { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 8px; }
-  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  header { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .acts { display: flex; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
   .res { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(134, 184, 107, 0.1); border: 1px solid rgba(134, 184, 107, 0.4); }
   .res .field { flex: 1; height: 32px; }

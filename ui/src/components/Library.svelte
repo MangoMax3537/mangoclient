@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoaderIcon from './LoaderIcon.svelte';
+  import { loaderTitle } from '../lib/loaderLogo';
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
   import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
   import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
@@ -25,6 +27,11 @@
   import { cm, contextmenu, openMenuFor } from '../lib/contextMenu.svelte';
   import { actions, app, lang, openProfile, nav, selectedProfile, t, tp } from '../lib/stores.svelte';
   import type { ProfileView } from '../lib/types';
+  import MenuSelect from './MenuSelect.svelte';
+  import StackIcon from 'phosphor-svelte/lib/StackIcon';
+  import ClockIcon from 'phosphor-svelte/lib/ClockIcon';
+  import SortAscendingIcon from 'phosphor-svelte/lib/SortAscendingIcon';
+  import TimerIcon from 'phosphor-svelte/lib/TimerIcon';
 
   let query = $state('');
   let sort = $state<'recent' | 'name' | 'playtime'>('recent');
@@ -83,22 +90,11 @@
       <input class="field" type="search" data-search placeholder={t('library.searchAll')} bind:value={query} />
     </label>
     {#if tagList.length}
-      <label class="sort">
-        <span class="hint">{t('library.tag')}</span>
-        <select class="field" value={tag ?? ''} onchange={(e) => (tag = e.currentTarget.value || null)}>
-          <option value="">{t('library.allTags')}</option>
-          {#each tagList as k (k.tag)}<option value={k.tag}>{k.tag} ({k.count})</option>{/each}
-        </select>
-      </label>
+      <MenuSelect value={tag ?? ''} label={t('library.tag')} onchange={(v) => (tag = v || null)}
+        options={[{ value: '', label: t('library.allTags'), icon: StackIcon }, ...tagList.map((k) => ({ value: k.tag, label: `${k.tag} (${k.count})`, icon: TagIcon }))]} />
     {/if}
-    <label class="sort">
-      <span class="hint">{t('library.sort')}</span>
-      <select class="field" bind:value={sort}>
-        <option value="recent">{t('library.sort.recent')}</option>
-        <option value="name">{t('library.sort.name')}</option>
-        <option value="playtime">{t('library.sort.playtime')}</option>
-      </select>
-    </label>
+    <MenuSelect value={sort} label={t('library.sort')} onchange={(v) => (sort = v)}
+      options={[{ value: 'recent', label: t('library.sort.recent'), icon: ClockIcon }, { value: 'name', label: t('library.sort.name'), icon: SortAscendingIcon }, { value: 'playtime', label: t('library.sort.playtime'), icon: TimerIcon }]} />
     <div class="seg" role="group">
       <button type="button" class:on={mode === 'grid'} aria-pressed={mode === 'grid'} aria-label={t('library.grid')} use:tip={{ text: t('library.grid'), side: 'top' }} onclick={() => (mode = 'grid')}><SquaresFourIcon weight="bold" size={18} aria-hidden="true" /></button>
       <button type="button" class:on={mode === 'list'} aria-pressed={mode === 'list'} aria-label={t('library.list')} use:tip={{ text: t('library.list'), side: 'top' }} onclick={() => (mode = 'list')}><ListBulletsIcon weight="bold" size={18} aria-hidden="true" /></button>
@@ -174,7 +170,7 @@
       <InstanceIcon profile={p} size={36} notch={6} />
       <span class="nmc"><b class="nm">{p.name}</b>{@render tagChips(p, 4)}</span>
       <span class="mono">{p.mcVersion}</span>
-      <span>{p.loader === 'vanilla' ? t('profile.vanilla') : p.loader}</span>
+      <span class="ldr"><LoaderIcon loader={p.loader} size={16} />{loaderTitle(p.loader, t('profile.vanilla'))}</span>
       <span class="mono r dim">{p.lastPlayed ? fmtShortDate(p.lastPlayed, lang()) : t('home.never')}</span>
       <span class="mono r">{fmtDuration(p.playTimeMs)}</span>
     </button>
@@ -232,4 +228,5 @@
   .row.head { padding-inline: 8px; border-top: 1px solid var(--line); padding-block: 8px; font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--paper-mute); font-weight: 600; border-bottom: 1px solid var(--line); }
   .nm { font: 600 var(--fs-lg) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .r { text-align: right; white-space: nowrap; }
+  .ldr { display: inline-flex; align-items: center; gap: 6px; }
 </style>

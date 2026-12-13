@@ -10,6 +10,8 @@
   import Tile from './Tile.svelte';
   import InstanceIcon from './InstanceIcon.svelte';
   import Accounts from './Accounts.svelte';
+  import InfoLine from './InfoLine.svelte';
+  import { versionLoaderFacts } from '../lib/infoLine';
   import Skeleton from './skeleton/Skeleton.svelte';
   import { BusyGate } from '../lib/loadState.svelte';
   import { tip } from '../lib/tooltip';
@@ -42,8 +44,8 @@
   <ul class="top">
     {#each items as it (it.v)}
       <li class:on={nav.view === it.v}>
-        <button type="button" class="nav" use:tip={withKey(it.label, it.a)} aria-current={nav.view === it.v ? 'page' : undefined} aria-label={it.label} onclick={it.go}>
-          <it.icon weight="bold" size={22} aria-hidden="true" />
+        <button type="button" class="nav" data-tour={it.v} use:tip={withKey(it.label, it.a)} aria-current={nav.view === it.v ? 'page' : undefined} aria-label={it.label} onclick={it.go}>
+          <it.icon weight="bold" size={22} aria-hidden="true" /><span class="lbl" aria-hidden="true">{it.label}</span>
         </button>
       </li>
     {/each}
@@ -59,6 +61,7 @@
       <li class:sel class:on={nav.view === 'profile' && p.id === nav.profileId} use:contextmenu={() => instanceMenu(p)}>
         <button type="button" class="prof" use:tip={p.name} aria-label={p.name} aria-current={sel ? 'true' : undefined} {...railTileHandlers(p.id, ops)}>
           <span class="ring notch" style:--n="9px"><InstanceIcon profile={p} size={40} notch={7} /></span>
+          <span class="lbl two" aria-hidden="true"><b>{p.name}</b><small class="mono"><InfoLine facts={versionLoaderFacts(p, t)} size={12} /></small></span>
         </button>
         {#if isBusy(p.id)}<span class="sq ok pulse" aria-hidden="true"></span><span class="sr-only">{t('home.running')}</span>{/if}
       </li>
@@ -67,19 +70,20 @@
 
   <ul class="bottom">
     <li>
-      <button type="button" class="nav add" use:tip={withKey(t('rail.newInstance'), 'newProfile')} aria-label={t('rail.newInstance')} onclick={() => (nav.newProfile = true)}><PlusIcon weight="bold" size={22} aria-hidden="true" /></button>
+      <button type="button" class="nav add" data-tour="add" use:tip={withKey(t('rail.newInstance'), 'newProfile')} aria-label={t('rail.newInstance')} onclick={() => (nav.newProfile = true)}><PlusIcon weight="bold" size={22} aria-hidden="true" /><span class="lbl" aria-hidden="true">{t('rail.newInstance')}</span></button>
     </li>
     <li class="acc">
-      <button type="button" class="avatar" aria-haspopup="dialog" aria-expanded={nav.accounts} use:tip={`${acc?.name ?? t('nav.noAccount')}${credText ? ` · ${credText}` : ''}`}
+      <button type="button" class="avatar" data-tour="account" aria-haspopup="dialog" aria-expanded={nav.accounts} use:tip={`${acc?.name ?? t('nav.noAccount')}${credText ? ` · ${credText}` : ''}`}
         aria-label="{t('nav.accounts')}: {acc?.name ?? t('nav.noAccount')}{credText ? `. ${credText}` : ''}{keystoreMissing() ? `. ${t('persist.railHint')}` : ''}"
         onclick={(e) => { e.stopPropagation(); nav.accounts = !nav.accounts; }}>
         <span class="ring">{#if app.ready}<Tile kind="account" id={acc?.uuid ?? ''} src={acc?.headUrl} size={40} />{:else if gate.show}<Skeleton variant="box" w={40} h={40} />{:else}<span class="ph"></span>{/if}</span>
+        <span class="lbl two" aria-hidden="true"><b>{acc?.name ?? t('nav.noAccount')}</b><small>{credText || t('nav.accounts')}</small></span>
         {#if cred}<span class="sq cred" class:ok={cred === 'ok'} class:warn={cred === 'warn'} class:bad={cred === 'login'} aria-hidden="true"></span>{/if}
       </button>
       {#if nav.accounts}<Accounts />{/if}
     </li>
     <li class:on={nav.view === 'settings'}>
-      <button type="button" class="nav" use:tip={withKey(t('nav.settings'), 'settings')} aria-current={nav.view === 'settings' ? 'page' : undefined} aria-label={t('nav.settings')} onclick={() => (nav.view = 'settings')}><GearIcon weight="bold" size={22} aria-hidden="true" /></button>
+      <button type="button" class="nav" data-tour="settings" use:tip={withKey(t('nav.settings'), 'settings')} aria-current={nav.view === 'settings' ? 'page' : undefined} aria-label={t('nav.settings')} onclick={() => (nav.view = 'settings')}><GearIcon weight="bold" size={22} aria-hidden="true" /><span class="lbl" aria-hidden="true">{t('nav.settings')}</span></button>
     </li>
   </ul>
 </nav>
@@ -100,10 +104,27 @@
   .ring { display: block; width: 44px; height: 44px; padding: 2px; background: transparent; transition: background var(--dur) var(--ease); }
   li.sel .ring { background: var(--accent-fill); }
   .prof:focus-visible, .avatar:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .recent li .sq { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border: 2px solid var(--ink-1); box-sizing: border-box; }
+  .recent li .sq { position: absolute; left: 37px; bottom: -3px; width: 10px; height: 10px; border: 2px solid var(--ink-1); box-sizing: border-box; }
   .ph { display: block; width: 40px; height: 40px; }
   .pulse { animation: pulse 1.6s ease-in-out infinite; }
-  .cred { position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border: 2px solid var(--ink-1); box-sizing: border-box; }
+  .cred { position: absolute; left: 35px; bottom: -3px; width: 12px; height: 12px; border: 2px solid var(--ink-1); box-sizing: border-box; }
+  /* the labels only exist in the wide rail */
+  .lbl { display: none; }
+  /* wide windows: the rail opens up and names everything next to its icon (views, instances, the account) */
+  @media (min-width: 1440px) {
+    .rail { width: 232px; align-items: stretch; padding: 12px 10px; }
+    ul { justify-items: stretch; }
+    .recent { width: auto; }
+    button { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
+    .nav { padding: 0 11px; }
+    li.on::before { left: -10px; }
+    .lbl { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: var(--fs-md); }
+    .lbl.two { display: grid; gap: 1px; }
+    .lbl.two b { font-weight: 600; color: var(--paper); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lbl.two small { font-size: var(--fs-xs); font-weight: 400; color: var(--paper-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prof:hover, .avatar:hover { background: var(--ink-3); }
+    .ring { flex: none; }
+  }
   @media (max-height: 680px) { .recent li:nth-child(n + 4) { display: none; } }
   @keyframes pulse { 50% { opacity: 0.35; } }
 </style>

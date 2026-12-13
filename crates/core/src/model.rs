@@ -54,8 +54,8 @@ pub struct Config {
     pub selected_account: Option<String>,
     pub first_run_done: bool,
     pub telemetry: bool,
-    /// Take an automatic snapshot before content is updated or removed.
-    #[serde(default = "default_true")]
+    /// Take an automatic snapshot before content is updated or removed. Off unless the user turns it on.
+    #[serde(default)]
     pub auto_snapshot: bool,
     /// Automatic backups kept per instance (1..=50); manual ones never expire.
     #[serde(default = "default_backup_keep")]
@@ -100,7 +100,7 @@ impl Config {
             selected_account: None,
             first_run_done: false,
             telemetry: true,
-            auto_snapshot: true,
+            auto_snapshot: false,
             backup_keep: default_backup_keep(),
             performance_mods_reset: true,
             desktop_integration: true,

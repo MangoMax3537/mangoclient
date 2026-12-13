@@ -97,7 +97,7 @@ export interface SkinsMockCtx {
   noCapes?: boolean;
 }
 
-export type SkinsApi = Pick<Api, 'skinGet' | 'skinPreview' | 'skinUpload' | 'skinUseUsername' | 'skinSetCape' | 'skinLibraryList' | 'skinLibraryAdd' | 'skinLibrarySaveCurrent' | 'skinLibraryRemove' | 'skinLibraryRename' | 'skinLibraryApply'>;
+export type SkinsApi = Pick<Api, 'skinGet' | 'skinPreview' | 'skinUpload' | 'skinSetVariant' | 'cosmeticsGet' | 'cosmeticsSet' | 'skinUseUsername' | 'skinSetCape' | 'skinLibraryList' | 'skinLibraryAdd' | 'skinLibrarySaveCurrent' | 'skinLibraryRemove' | 'skinLibraryRename' | 'skinLibraryApply'>;
 
 const NAME = /^[A-Za-z0-9_]{3,16}$/;
 const CAPE_NAMES = ['Migrator', 'Vanilla', 'Mojang Office', 'Cherry Blossom'];
@@ -154,12 +154,28 @@ export function createSkinsMock(ctx: SkinsMockCtx): { api: SkinsApi; init: () =>
     if (!/^(blob:|data:image\/png)/.test(p) && !/\.png$/i.test(p)) throw fail('skin.invalid_png', 'not a PNG');
   };
 
+  let cosmetics = { cape: '', wings: '', hat: '' };
+  const COSMETIC_IDS = ['cape:mango', 'cape:sunset', 'cape:midnight', 'cape:aurora', 'cape:ocean', 'cape:sakura', 'cape:ember', 'cape:forest', 'cape:plus', 'cape:staff',
+    'wings:angel', 'wings:demon', 'wings:butterfly', 'wings:phoenix', 'wings:crystal', 'hat:crown', 'hat:tophat', 'hat:halo', 'hat:horns', 'hat:mango'];
   const api: SkinsApi = {
     async skinGet({ uuid }) { await delay(); return info(account(uuid)); },
     async skinPreview({ filePath }) { await delay(); pathOk(filePath); return filePath; },
     async skinUpload({ uuid, filePath, variant }) {
       const a = editable(uuid); await delay(); pathOk(filePath);
       Object.assign(state(a), { skinUrl: filePath, slim: variant === 'slim' });
+      return changed(a);
+    },
+    // cosmetics: no rank in the mock, so the exclusive items (Mango+ / staff capes) are not available
+    async cosmeticsGet() { await delay(); return { loadout: { ...cosmetics }, rank: null, available: COSMETIC_IDS.filter((x) => !/^cape:(plus|staff)$/.test(x)) }; },
+    async cosmeticsSet({ slot, id }) {
+      await delay();
+      if (/^(plus|staff)$/.test(id)) throw fail('cosmetics.locked');
+      cosmetics = { ...cosmetics, [slot]: id };
+      return { loadout: { ...cosmetics }, rank: null, available: COSMETIC_IDS.filter((x) => !/^cape:(plus|staff)$/.test(x)) };
+    },
+    async skinSetVariant({ uuid, variant }) {
+      const a = editable(uuid); await delay();
+      state(a).slim = variant === 'slim';
       return changed(a);
     },
     async skinUseUsername({ uuid, name, variant }) {

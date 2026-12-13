@@ -11,14 +11,15 @@ describe('content list can never collapse to nothing', () => {
     expect(css).not.toMatch(/contain:\s*strict/);
     expect(css).toMatch(/flex:\s*1 1 0/);
   });
-  it('ContentTab has a floor height, a list as tall as its rows, and does not depend on height: 100%', () => {
+  it('ContentTab has a floor height, a list as tall as its rows that shrinks to the window, and does not depend on height: 100%', () => {
     const css = src('profile/ContentTab.svelte');
     expect(css).toMatch(/\.ct \{[^}]*min-height: 320px/);
     expect(css).not.toMatch(/\.ct \{[^}]*height: 100%/);
-    // the list box has an explicit pixel height from its rows (never 100% of a flexed parent), long lists capped with a floor
-    expect(css).toMatch(/\.list\[style\*='--rows'\] \{[^}]*height: calc\(var\(--rows\) \* 62px \+ 2px\)/);
-    expect(css).toMatch(/\.list\[style\*='--rows'\] \{[^}]*max-height: max\(320px/);
-    expect(src('profile/ContentTab.svelte')).toContain('<div class="list" style:--rows={shown.length}>');
+    // the list box has an explicit pixel height from its rows (never 100% of a flexed parent) and may shrink when the window is short; the page around it does not scroll
+    expect(css).toMatch(/\.list\[style\*='--rows'\] \{[^}]*height: calc\(var\(--rows\) \* 62px \+ 38px\)/);
+    expect(css).toMatch(/\.list \{[^}]*flex: 0 1 auto/);
+    expect(src('ProfilePage.svelte')).toMatch(/\.panel\.fill \.tabbody \{[^}]*flex: 1 1 0/);
+    expect(src('profile/ContentTab.svelte')).toContain('<div class="list" style:--rows={shown.length} class:has-env={showEnv} bind:this={listEl}>');
   });
   it('the Overview mods tile takes the same count as the tab', () => {
     expect(src('ProfilePage.svelte')).toContain('modCount={items ? counts.mod : p.modCount}');

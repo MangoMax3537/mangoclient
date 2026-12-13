@@ -10,7 +10,7 @@
   import BgLayer from './BgLayer.svelte';
   import { FULL_BLUR, FULL_DIM } from '../lib/bgMode';
   import type { Key } from '../lib/i18n';
-  import { actions, app, errorText, nav, t } from '../lib/stores.svelte';
+  import { actions, app, errorText, t, ui } from '../lib/stores.svelte';
 
   const STEPS = ['welcome', 'language', 'account', 'done'] as const;
   let step = $state(0);
@@ -34,8 +34,8 @@
   let integrate = $state(true);
   async function finish() {
     await actions.setConfig({ firstRunDone: true, ...(app.desktopIntegrationAvailable ? { desktopIntegration: integrate } : {}) });
-    // no default instance exists: the next thing to do is creating one (the dialog focuses its name field)
-    if (app.profiles.length === 0) nav.newProfile = true;
+    // instead of creating an instance here, a short tour points at where everything is (the "+" for the first instance comes first)
+    ui.tour = true;
   }
   function next() { step = Math.min(STEPS.length - 1, step + 1); }
 </script>
@@ -109,7 +109,8 @@
 </div>
 
 <style>
-  .ob { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; overflow: auto; }
+  /* below the title bar: the window can still be dragged, minimized and closed during the setup */
+  .ob { position: absolute; inset: 36px 0 0; z-index: 60; display: grid; place-items: center; overflow: auto; }
   .bg { position: absolute; inset: 0; }
   .card { position: relative; width: min(540px, calc(100% - 48px)); display: grid; gap: 14px; padding: 29px 33px; margin: 24px; justify-self: start; margin-left: clamp(24px, 12vw, 160px); }
   h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.03em; line-height: 0.98; }

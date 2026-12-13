@@ -4,7 +4,6 @@
   // Everything refreshes on `skin:updated` (skinRev), which also gives every head in the app a new `?v=` (stores refreshAccounts).
   import { untrack } from 'svelte';
   import CloudArrowUpIcon from 'phosphor-svelte/lib/CloudArrowUpIcon';
-  import UserPlusIcon from 'phosphor-svelte/lib/UserPlusIcon';
   import BookmarkSimpleIcon from 'phosphor-svelte/lib/BookmarkSimpleIcon';
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
   import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
@@ -20,7 +19,11 @@
   import SkinViewer from './SkinViewer.svelte';
   import SkinFlat from './SkinFlat.svelte';
   import SkinUploadDialog from './SkinUploadDialog.svelte';
-  import SkinUsernameDialog from './SkinUsernameDialog.svelte';
+  import Seg from './Seg.svelte';
+  import SkinThumb from './SkinThumb.svelte';
+  import { COSMETICS, GLOWING_WINGS, hatModel, previewUrl, textureUrl, type CosmeticSlot } from '../lib/cosmetics';
+  import { capeError } from '../lib/capeFlow';
+  import { pickImage, type PickedImage } from '../lib/pickImage';
   import SkinSaveDialog from './SkinSaveDialog.svelte';
   import SkinRenameDialog from './SkinRenameDialog.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -41,7 +44,7 @@
   import type { TexPath } from '../lib/skinTexture';
   import { tip } from '../lib/tooltip';
   import { accountNeedsLogin, app, auth, errorText, getApi, nav, selectedAccount, skinRev, t, toast } from '../lib/stores.svelte';
-  import type { LibrarySkin, SkinInfo } from '../lib/types';
+  import type { CosmeticsState, LibrarySkin, SkinInfo, SkinVariantName } from '../lib/types';
 
   let uuid = $state(untrack(() => selectedAccount()?.uuid ?? app.accounts[0]?.uuid ?? ''));
   const acc = $derived(app.accounts.find((a) => a.uuid === uuid) ?? null);
@@ -73,6 +76,37 @@
 
   const data = $derived(info.data?.uuid === uuid ? info.data.info : null);
   const editable = $derived(canEditSkin(data));
+
+  // ---- MangoConfig cosmetics (capes, wings, hats): shown on the model, written into every MangoConfig instance ----
+  let cos = $state<CosmeticsState | null>(null);
+  let cosBusy = $state(false);
+  $effect(() => {
+    const u = uuid;
+    let dead = false;
+    getApi().cosmeticsGet({ uuid: u || null }).then((c) => { if (!dead) cos = c; }, () => {});
+    return () => { dead = true; };
+  });
+  /** Exclusive items are not shown at all unless this account may wear them. */
+  const cosItems = (slot: CosmeticSlot) => COSMETICS.filter((i) => i.slot === slot && cos?.available.includes(`${slot}:${i.id}`));
+  const worn = (slot: CosmeticSlot) => (cos ? cos.loadout[slot] : '');
+  async function wear(slot: CosmeticSlot, id: string) {
+    if (!cos || cosBusy) return;
+    const next = worn(slot) === id ? '' : id;
+    const before = cos;
+    cos = { ...cos, loadout: { ...cos.loadout, [slot]: next } }; // on the model at once
+    cosBusy = true;
+    try { cos = await getApi().cosmeticsSet({ uuid: uuid || null, slot, id: next }); }
+    catch (e) { cos = before; actionError = errorText(e); }
+    cosBusy = false;
+  }
+  const mangoCape = $derived(worn('cape') ? textureUrl('cape', worn('cape')) : null);
+  const wingsTex = $derived(worn('wings') ? textureUrl('wings', worn('wings')) : null);
+  const hatView = $derived.by(() => {
+    const id = worn('hat');
+    if (!id) return null;
+    const model = hatModel(id), url = textureUrl('hat', id);
+    return model && url ? { model, url } : null;
+  });
   const cape = $derived(activeCape(data));
   const library = $derived(sortLibrary(lib.data ?? []));
   let pose = $state<Pose>('idle');
@@ -107,7 +141,6 @@
   let renaming = $state<LibrarySkin | null>(null);
   let busy = $state<string | null>(null);
   let actionError = $state('');
-  const model = $derived(data ? (data.slim ? t('skins.slim') : t('skins.classic')) : '');
 
   /** The one place edit errors go: a dead session opens the relogin dialog and retries, anything else shows inline. */
   function onrelogin(retry: () => void) {
@@ -116,8 +149,46 @@
   }
   function fail(e: unknown, retry?: () => void) {
     if (toAppError(e).needsRelogin) { onrelogin(retry ?? (() => {})); return; }
+    // Mojang's rate limit names the wait: show the seconds instead of "{s}"
+    if (toAppError(e).code === 'skin.rate_limited') { const c = capeError(e); actionError = t(c.key, c.vars); return; }
     actionError = errorText(e);
   }
+  /** Skin hochladen: the file dialog, then straight up with the model the skin has now (switch it under the model afterwards). */
+  async function uploadDirect() {
+    actionError = '';
+    let p: PickedImage | null = null;
+    try { p = await pickImage(t('skins.pick.title')); } catch (e) { fail(e); return; }
+    if (!p || !data) return;
+    const file = p.path, variant: SkinVariantName = data.slim ? 'slim' : 'classic';
+    const run = async () => {
+      busy = 'upload';
+      try { setInfo(await getApi().skinUpload({ uuid, filePath: file, variant })); } catch (e) { fail(e, () => void run()); }
+      busy = null;
+    };
+    await run();
+  }
+  // Classic / Slim: the model changes on screen at once; the upload waits until the switching stops (Mojang limits skin changes), and only goes
+  // out when the pick really differs from the account's model.
+  let slimPick = $state<boolean | null>(null);
+  let variantTimer: ReturnType<typeof setTimeout> | undefined;
+  const slimNow = $derived(slimPick ?? data?.slim ?? false);
+  function setVariant(v: SkinVariantName) {
+    if (!data || !editable) return;
+    actionError = '';
+    slimPick = v === 'slim';
+    clearTimeout(variantTimer);
+    variantTimer = setTimeout(() => void commitVariant(), 1500);
+  }
+  async function commitVariant() {
+    const want = slimPick;
+    if (want === null || !data) return;
+    if (want === data.slim) { slimPick = null; return; }
+    busy = 'variant';
+    try { setInfo(await getApi().skinSetVariant({ uuid, variant: want ? 'slim' : 'classic' })); slimPick = null; }
+    catch (e) { slimPick = null; fail(e, () => setVariant(want ? 'slim' : 'classic')); }
+    busy = null;
+  }
+  $effect(() => () => clearTimeout(variantTimer));
   function applied(i?: SkinInfo) {
     if (i) setInfo(i);
     dialog = null; actionError = '';
@@ -130,8 +201,8 @@
     catch (e) { fail(e, () => void applyLib(s)); }
     busy = null;
   }
-  async function removeLib() {
-    const s = removing;
+  /** Removes at once (no confirmation; a skin is quickly added back from its file). */
+  async function removeLib(s: LibrarySkin | null = removing) {
     if (!s) return;
     busy = `rm:${s.id}`;
     try { lib.set(await getApi().skinLibraryRemove({ id: s.id })); toast(t('skins.removed', { name: s.name }), 'info'); }
@@ -168,7 +239,7 @@
 
 <div class="skins">
   <header>
-    <div class="ttl"><h1 class="display">{t('nav.skins')}</h1><div class="hint">{t('skins.hint')}</div></div>
+    <div class="ttl"><h1 class="display">{t('nav.skins')}</h1><div class="hint">{t('skins.sub')}</div></div>
     {#if app.accounts.length > 1}
       <div class="who" role="radiogroup" aria-label={t('skins.account')}>
         {#each app.accounts as a (a.uuid)}
@@ -194,7 +265,7 @@
             <div class="serr"><LoadError compact error={info.error} onretry={() => info.retry()} /></div>
           {:else if data}
             {#key uuid}
-              <SkinViewer bind:this={viewer} skinUrl={data.skinUrl} capeUrl={data.capeUrl} slim={data.slim} {pose} {capeAnim} label={t('skins.viewer.label', { name: acc?.name ?? '' })} bind:mode={viewMode} bind:path={texPath} />
+              <SkinViewer bind:this={viewer} skinUrl={data.skinUrl} capeUrl={mangoCape ?? data.capeUrl} slim={slimNow} wingsUrl={wingsTex} wingsGlow={GLOWING_WINGS.has(worn('wings'))} hat={hatView} {pose} {capeAnim} label={t('skins.viewer.label', { name: acc?.name ?? '' })} bind:mode={viewMode} bind:path={texPath} />
             {/key}
           {:else if info.showSkeleton}
             <span class="skel sbox" aria-hidden="true"></span>
@@ -205,8 +276,9 @@
             <p class="hint flatnote"><InfoIcon weight="bold" size={14} aria-hidden="true" />{t('skins.flat')}</p>
           {:else}
             <div class="tools" role="toolbar" aria-label={t('skins.toolbar')}>
-              <span class="tag mono">{model}</span>
-              {#if cape}<span class="tag">{cape.alias}</span>{/if}
+              <!-- the model of the current skin: switching uploads the same skin again with the other model -->
+              <Seg label={t('skins.model')} value={slimNow ? 'slim' : 'classic'} idPrefix="skmodel"
+                options={[{ value: 'classic', label: t('skins.classic') }, { value: 'slim', label: t('skins.slim') }]} onchange={(v) => void setVariant(v as SkinVariantName)} />
               <span class="grow"></span>
               <div class="grp" role="group" aria-label={t('skins.pose.label')}>
                 <button type="button" class="ib" aria-pressed={pose === 'idle'} aria-label={t('skins.pose.idle')} use:tip={{ text: t('skins.pose.idle'), side: 'top' }} onclick={() => (pose = 'idle')}><PersonSimpleIcon weight="bold" size={18} aria-hidden="true" /></button>
@@ -216,9 +288,7 @@
                 onclick={() => { if (cape) capeAnim = !capeAnim; }}><FlagIcon weight="bold" size={18} aria-hidden="true" /></button>
               <button type="button" class="ib solo" aria-label={t('skins.resetView')} use:tip={{ text: t('skins.resetView'), side: 'top' }} onclick={() => viewer?.resetView()}><ArrowCounterClockwiseIcon weight="bold" size={18} aria-hidden="true" /></button>
             </div>
-            {#if viewMode === 'gl'}<span class="hint drag">{t('skins.drag')}</span>{/if}
           {/if}
-          {#if stale}<p class="hint stale" role="status">{t('skins.skinCached')}</p>{/if}
         {/if}
       </div>
 
@@ -236,17 +306,17 @@
             <p class="offline"><InfoIcon weight="bold" size={16} aria-hidden="true" />{t('skins.offlineNote')}</p>
           {:else}
             <div class="acts">
-              <button class="btn accent" type="button" onclick={() => { actionError = ''; dialog = 'upload'; }}><CloudArrowUpIcon weight="bold" size={16} aria-hidden="true" />{t('skins.upload')}</button>
-              <button class="btn" type="button" onclick={() => { actionError = ''; dialog = 'user'; }}><UserPlusIcon weight="bold" size={16} aria-hidden="true" />{t('skins.user')}</button>
+              <button class="btn accent" type="button" disabled={busy === 'upload'} onclick={() => void uploadDirect()}><CloudArrowUpIcon weight="bold" size={16} aria-hidden="true" />{t('skins.upload')}</button>
               <button class="btn" type="button" onclick={() => { actionError = ''; dialog = 'save'; }}><BookmarkSimpleIcon weight="bold" size={16} aria-hidden="true" />{t('skins.save')}</button>
             </div>
             {#if actionError}<div class="err" role="alert">{actionError}</div>{/if}
             {#if acc && accountNeedsLogin(acc)}<p class="hint warn">{t('skins.needsLogin')}</p>{/if}
 
+            <!-- only this part scrolls: the header, the model on the left and the buttons above stay where they are -->
+            <div class="sidescroll">
             <section aria-labelledby="sk-lib-h">
               <div class="sh">
-                <h2 id="sk-lib-h">{t('skins.library')}{#if lib.data}<span class="cnt mono">{lib.data.length}</span>{/if}</h2>
-                <button class="btn text" type="button" onclick={() => (dialog = 'addLib')}><PlusIcon weight="bold" size={14} aria-hidden="true" />{t('skins.addLib')}</button>
+                <h2 id="sk-lib-h">{t('skins.library')}{lib.data ? ` (${lib.data.length})` : ''}</h2>
               </div>
               {#if lib.phase === 'error'}
                 <LoadError compact error={lib.error} onretry={() => lib.retry()} />
@@ -261,13 +331,13 @@
               {:else}
                 <ul class="grid">
                   {#each library as s (s.id)}
-                    <li class="card nb" style:--n="8px" use:contextmenu={() => librarySkinMenu(s, { apply: (x) => void applyLib(x), rename: (x) => { actionError = ''; renaming = x; }, remove: (x) => (removing = x), busy: busy !== null })}>
-                      <div class="thumb"><SkinFlat url={s.url} slim={s.variant === 'slim'} scale={4} label={s.name} /></div>
+                    <li class="card nb" style:--n="8px" use:contextmenu={() => librarySkinMenu(s, { apply: (x) => void applyLib(x), rename: (x) => { actionError = ''; renaming = x; }, remove: (x) => void removeLib(x), busy: busy !== null })}>
+                      <div class="thumb"><SkinThumb url={s.url} slim={s.variant === 'slim'} label={s.name} /></div>
                       <div class="meta"><b class="n" title={s.name}>{s.name}</b><span class="v mono">{s.variant === 'slim' ? t('skins.slim') : t('skins.classic')}</span></div>
                       <div class="cacts">
                         <button class="btn small" type="button" disabled={busy !== null} aria-label={t('skins.apply', { name: s.name })} onclick={() => applyLib(s)}>{busy === `lib:${s.id}` ? t('skins.applying') : t('skins.applyShort')}</button>
                         <button class="btn small ghost ic" type="button" disabled={busy !== null} use:tip={{ text: t('menu.rename'), side: 'top' }} aria-label={t('skins.renameNamed', { name: s.name })} onclick={() => { actionError = ''; renaming = s; }}><PencilSimpleIcon weight="bold" size={14} aria-hidden="true" /></button>
-                        <button class="btn small ghost ic" type="button" disabled={busy !== null} use:tip={{ text: t('skins.remove'), side: 'top' }} aria-label={t('skins.removeNamed', { name: s.name })} onclick={() => (removing = s)}><TrashIcon weight="bold" size={14} aria-hidden="true" /></button>
+                        <button class="btn small ghost ic" type="button" disabled={busy !== null} use:tip={{ text: t('skins.remove'), side: 'top' }} aria-label={t('skins.removeNamed', { name: s.name })} onclick={() => void removeLib(s)}><TrashIcon weight="bold" size={14} aria-hidden="true" /></button>
                       </div>
                     </li>
                   {/each}
@@ -275,6 +345,32 @@
               {/if}
             </section>
 
+            {#if cos}
+              {#each [['cape', 'cos.capes'], ['wings', 'cos.wings'], ['hat', 'cos.hats']] as const as [slot, key] (slot)}
+                {@const list = cosItems(slot)}
+                {#if list.length}
+                  <section aria-labelledby="sk-cos-{slot}">
+                    <div class="sh"><h2 id="sk-cos-{slot}">{t(key)}</h2></div>
+                    <ul class="capes" role="radiogroup" aria-label={t(key)}>
+                      <li>
+                        <button class="cape none" type="button" role="radio" aria-checked={!worn(slot)} onclick={() => void wear(slot, '')}>
+                          <span class="cimg cos"><ProhibitIcon weight="bold" size={26} aria-hidden="true" /></span>
+                          <span class="cn">{t('cos.none')}</span>
+                        </button>
+                      </li>
+                      {#each list as it (it.id)}
+                        <li>
+                          <button class="cape" type="button" role="radio" aria-checked={worn(slot) === it.id} onclick={() => void wear(slot, it.id)}>
+                            <span class="cimg cos">{#if previewUrl(slot, it.id)}<img src={previewUrl(slot, it.id)} alt="" draggable="false" />{/if}</span>
+                            <span class="cn">{it.name}</span>
+                          </button>
+                        </li>
+                      {/each}
+                    </ul>
+                  </section>
+                {/if}
+              {/each}
+            {/if}
             <section aria-labelledby="sk-cape-h">
               <div class="sh"><h2 id="sk-cape-h">{t('skins.capes')}</h2></div>
               {#if data.capes.length === 0}
@@ -286,7 +382,7 @@
                       <span class="cimg"><ProhibitIcon weight="bold" size={26} aria-hidden="true" /></span>
                       <span class="cn">{t('skins.noCape')}</span>
                       {#if savingCape === null}<span class="mark saving" role="status"><CircleNotchIcon class="spin" weight="bold" size={12} aria-hidden="true" />{t('skins.saving')}</span>
-                      {:else if !cape}<span class="mark"><CheckIcon weight="bold" size={12} aria-hidden="true" />{t('skins.active')}</span>{/if}
+                      {/if}
                     </button>
                   </li>
                   {#each data.capes as c (c.id)}
@@ -295,13 +391,14 @@
                         <span class="cimg"><CapeThumb url={c.url} start={thumbsOn} /></span>
                         <span class="cn">{c.alias}</span>
                         {#if savingCape === c.id}<span class="mark saving" role="status"><CircleNotchIcon class="spin" weight="bold" size={12} aria-hidden="true" />{t('skins.saving')}</span>
-                        {:else if c.active}<span class="mark"><CheckIcon weight="bold" size={12} aria-hidden="true" />{t('skins.active')}</span>{/if}
+                        {/if}
                       </button>
                     </li>
                   {/each}
                 </ul>
               {/if}
             </section>
+            </div>
           {/if}
         {/if}
       </div>
@@ -309,17 +406,12 @@
   {/if}
 </div>
 
-{#if dialog === 'upload'}<SkinUploadDialog mode="upload" {uuid} onclose={() => (dialog = null)} ondone={applied} {onrelogin} />{/if}
 {#if dialog === 'addLib'}<SkinUploadDialog mode="library" {uuid} onclose={() => (dialog = null)} ondone={() => { dialog = null; lib.retry(); toast(t('skins.addedLib'), 'ok'); }} {onrelogin} />{/if}
-{#if dialog === 'user'}<SkinUsernameDialog {uuid} current={data} accountName={acc?.name ?? ''} onclose={() => { dialog = null; lib.retry(); }} ondone={setInfo} {onrelogin} />{/if}
 {#if dialog === 'save'}<SkinSaveDialog {uuid} defaultName={acc?.name ?? 'Skin'} onclose={() => (dialog = null)} ondone={() => { dialog = null; lib.retry(); toast(t('skins.savedLib'), 'ok'); }} />{/if}
 {#if renaming}<SkinRenameDialog skin={renaming} onclose={() => (renaming = null)} ondone={(e) => { renaming = null; lib.retry(); toast(t('skins.renamed', { name: e.name }), 'ok'); }} />{/if}
-{#if removing}
-  <ConfirmDialog danger title={t('skins.removeTitle', { name: removing.name })} body={t('skins.removeBody')} confirmLabel={t('skins.remove')} busy={busy !== null} onconfirm={removeLib} oncancel={() => (removing = null)} />
-{/if}
 
 <style>
-  .skins { height: 100%; overflow: auto; padding: var(--s-5) 32px 32px; display: flex; flex-direction: column; gap: var(--s-4); }
+  .skins { height: 100%; overflow: hidden; padding: var(--s-5) 32px 0; display: flex; flex-direction: column; gap: var(--s-4); }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
   h1 { font-size: var(--fs-3xl); }
   .who { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -328,7 +420,7 @@
   .acc.on { border-color: var(--accent-fill); color: var(--paper); background: var(--ink-3); }
   .nm { font-weight: 600; }
   .kind { font-size: var(--fs-xs); color: var(--paper-mute); }
-  .layout { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+  .layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--s-5); align-items: stretch; }
   .stagecol { position: sticky; top: 0; display: grid; gap: 10px; min-width: 0; align-content: start; }
   /* no panel, border or fill: the model stands free on the page background, centred in its column */
   .stage { position: relative; height: min(560px, calc(100vh - 250px)); min-height: 340px; }
@@ -337,7 +429,6 @@
   .serr { position: relative; z-index: 1; padding: 20px; }
   .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .grow { flex: 1; }
-  .tag { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 1px solid var(--line); background: var(--ink-2); font-size: var(--fs-sm); color: var(--paper-dim); }
   .grp { display: inline-flex; border: 1px solid var(--line); background: var(--ink-1); }
   .ib { width: 34px; height: 32px; display: grid; place-items: center; color: var(--paper-dim); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
   .ib.solo { border: 1px solid var(--line); background: var(--ink-1); }
@@ -345,9 +436,9 @@
   .ib[aria-pressed='true'] { background: var(--ink-4); color: var(--mango); box-shadow: inset 0 -2px 0 var(--accent-fill); }
   .ib[aria-disabled='true'] { opacity: 0.45; }
   .ib:focus-visible { outline-offset: -3px; }
-  .drag, .stale { font-size: var(--fs-xs); margin: 0; }
   .flatnote { margin: 0; display: flex; gap: 6px; align-items: center; font-size: var(--fs-xs); }
-  .side { display: grid; gap: var(--s-4); min-width: 0; align-content: start; }
+  .side { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; min-height: 0; }
+  .sidescroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; gap: var(--s-4); align-content: start; padding: 0 6px 24px 0; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .offline { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid var(--line); background: var(--ink-2); color: var(--paper-dim); max-width: 60ch; }
   .offline :global(svg) { flex: none; margin-top: 2px; color: var(--paper-mute); }
@@ -355,10 +446,11 @@
   section { display: grid; gap: var(--s-3); }
   .sh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   h2 { font-size: var(--fs-xl); display: flex; align-items: baseline; gap: 8px; }
-  .cnt { font-size: var(--fs-sm); color: var(--paper-mute); font-weight: 400; }
   .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
-  .card { display: grid; gap: 8px; padding: 11px; }
-  .thumb { height: 128px; display: flex; justify-content: center; background: var(--ink-3); padding: 6px 0; }
+  /* one column exactly as wide as the card: the picture inside can never push the box out to the right */
+  .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 11px; }
+  .thumb { height: 128px; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--ink-3); padding: 8px; overflow: hidden; }
+  .thumb :global(.t3) { max-width: 100%; max-height: 100%; width: auto; height: auto; }
   .meta { display: grid; gap: 1px; min-width: 0; }
   .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .v { font-size: var(--fs-xs); color: var(--paper-mute); }
@@ -380,4 +472,7 @@
   .skgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
   :global(.sk) { display: grid; gap: var(--s-4); }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); } }
+  .thumb :global(.t3) { margin: 0 auto; }
+  .cimg.cos { width: 84px; height: 84px; }
+  .cimg.cos img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 </style>

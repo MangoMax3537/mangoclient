@@ -65,7 +65,10 @@ describe('stores', () => {
     expect(nav).toMatchObject({ view: 'profile', profileId: 'abc', profileTab: 'mods' });
     openDiscover('abc', 'shader');
     expect(nav).toMatchObject({ view: 'discover', discoverProfile: 'abc', discoverType: 'shader' });
+    // info / success messages are never shown; errors are
     toast('hi', 'ok', 1000);
+    expect(toasts).toHaveLength(0);
+    toast('broken', 'error', 1000);
     expect(toasts).toHaveLength(1);
     vi.advanceTimersByTime(1100);
     expect(toasts).toHaveLength(0);

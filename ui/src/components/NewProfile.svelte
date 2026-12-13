@@ -2,44 +2,45 @@
   import { onMount } from 'svelte';
   import LoadError from './LoadError.svelte';
   import Skeleton from './skeleton/Skeleton.svelte';
-  import ListRowSkeleton from './skeleton/ListRowSkeleton.svelte';
   import { BusyGate, createLoadState } from '../lib/loadState.svelte';
-  import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
   import XIcon from 'phosphor-svelte/lib/XIcon';
-  import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
-  import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
+  import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+  import ShuffleIcon from 'phosphor-svelte/lib/ShuffleIcon';
+  import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+  import Check from './Check.svelte';
+  import LoaderIcon from './LoaderIcon.svelte';
+  import { pickImage } from '../lib/pickImage';
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
   import PaletteIcon from 'phosphor-svelte/lib/PaletteIcon';
   import BlockIcon from './BlockIcon.svelte';
   import Tile from './Tile.svelte';
   import IconPicker from './IconPicker.svelte';
-  import { BRAND_ICON_ID, blockForSeed, choiceFromIcon, findBlock, iconTint, type IconChoice } from '../lib/instanceIcon';
-  import { fmtRam } from '../lib/format';
-  import type { Key } from '../lib/i18n';
+  import { BRAND_ICON_ID, ICON_COLORS, blockForSeed, choiceFromIcon, findBlock, iconTint, type IconChoice } from '../lib/instanceIcon';
   import { actions, app, blocks, errorText, getApi, nav, startInstall, t } from '../lib/stores.svelte';
   import type { Loader, LoaderVersion, VersionManifest } from '../lib/types';
+  import MenuSelect from './MenuSelect.svelte';
+  import TagIcon from 'phosphor-svelte/lib/TagIcon';
 
-  const LOADERS: Loader[] = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge'];
-  const COLORS = ['#ffad32', '#86b86b', '#ed665c', '#6fa8d6', '#d6c27a', '#e6a3b8'];
-  const PAGE = 40;
+  const LOADERS: Loader[] = ['vanilla', 'fabric', 'neoforge', 'forge', 'quilt'];
 
   let dlg: HTMLDialogElement | undefined = $state();
-  let step = $state(0);
   const prefill = nav.newProfilePrefill;
   let name = $state(prefill?.name ?? '');
-  let color = $state(COLORS[0]);
-  let touched = $state(false);
+  // an accent colour of its own for every new instance (changeable on its page)
+  let color = $state<string>(ICON_COLORS[Math.floor(Math.random() * ICON_COLORS.length)]);
   let manifest = $state<VersionManifest | null>(null);
   const manifestLoad = createLoadState<VersionManifest>({ isEmpty: () => false });
   const lvGate = new BusyGate();
   $effect(() => { lvGate.update(loaderLoading); return () => lvGate.destroy(); });
-  let filter = $state<'release' | 'snapshot' | 'all'>('release');
-  let q = $state('');
-  let limit = $state(PAGE);
+  let snapshots = $state(false);
   let mcVersion = $state('');
   let loader = $state<Loader>(prefill?.loader ?? 'vanilla');
   let loaderVersions = $state<LoaderVersion[]>([]);
-  let loaderVersion = $state('');
+  /** Loader version: the recommended (stable) build, the newest one, or one picked from the list. */
+  let lvMode = $state<'stable' | 'latest' | 'other'>('stable');
+  let otherVersion = $state('');
+  const loaderVersion = $derived(lvMode === 'stable' ? ((loaderVersions.find((x) => x.stable) ?? loaderVersions[0])?.version ?? '')
+    : lvMode === 'latest' ? (loaderVersions[0]?.version ?? '') : (otherVersion || ((loaderVersions.find((x) => x.stable) ?? loaderVersions[0])?.version ?? '')));
   let loaderLoading = $state(false);
   let creating = $state(false);
   // icon: auto previews a block from a per-dialog seed; on create it is saved as that explicit block so what you saw is what you get
@@ -53,13 +54,29 @@
   });
   let error = $state('');
 
-  const steps = ['new.step.name', 'new.step.version', 'new.step.resources'] as const;
-  const filtered = $derived.by(() => {
-    const s = q.trim().toLowerCase();
-    return (manifest?.versions ?? []).filter((v) =>
-      (filter === 'all' || (filter === 'release' ? v.type === 'release' : v.type === 'snapshot')) && (!s || v.id.toLowerCase().includes(s)));
+  const versionOptions = $derived((manifest?.versions ?? []).filter((v) => snapshots || v.type === 'release' || v.id === mcVersion));
+  const loaderName = (l: Loader) => (l === 'vanilla' ? t('profile.vanilla') : l === 'neoforge' ? 'NeoForge' : l[0].toUpperCase() + l.slice(1));
+  /** Without a name of its own the instance is called after loader and version, numbered when that name exists: "Fabric 26.4 (1)". */
+  const autoName = $derived.by(() => {
+    const base = `${loaderName(loader)} ${mcVersion}`.trim();
+    const taken = new Set(app.profiles.map((p) => p.name));
+    if (!taken.has(base)) return base;
+    let n = 1;
+    while (taken.has(`${base} (${n})`)) n++;
+    return `${base} (${n})`;
   });
-  const nameOk = $derived(name.trim().length > 0);
+  const canCreate = $derived(!creating && !!mcVersion && (loader === 'vanilla' || (!loaderLoading && !!loaderVersion)));
+  async function uploadIcon() {
+    const p = await pickImage(t('icons.tab.upload')).catch(() => null);
+    if (p) iconChoice = { kind: 'image', path: p.path, name: p.name, preview: p.preview };
+  }
+  function randomIcon() {
+    const list = blocks.status?.state === 'ready' ? blocks.status.blocks : [];
+    if (list.length) iconChoice = { kind: 'block', block: list[Math.floor(Math.random() * list.length)].id };
+    // a new colour too, never the same one twice in a row
+    const others = ICON_COLORS.filter((c) => c !== color);
+    color = others[Math.floor(Math.random() * others.length)];
+  }
 
   onMount(() => {
     dlg?.showModal();
@@ -80,30 +97,23 @@
   let loadSeq = 0;
   async function loadLoader() {
     const seq = ++loadSeq;
-    loaderVersions = []; loaderVersion = '';
+    loaderVersions = []; otherVersion = '';
     if (loader === 'vanilla' || !mcVersion) return;
     loaderLoading = true;
     try {
       const l = await getApi().loaderVersions({ loader, mcVersion });
       if (seq !== loadSeq) return;
       loaderVersions = l;
-      loaderVersion = (l.find((x) => x.stable) ?? l[0])?.version ?? '';
     } catch (e) { if (seq === loadSeq) error = errorText(e); }
     if (seq === loadSeq) loaderLoading = false;
   }
   $effect(() => { void loader; void mcVersion; loadLoader(); });
-  $effect(() => { void q; void filter; limit = PAGE; });
-
-  function next() {
-    if (step === 0) { touched = true; if (!nameOk) return; }
-    if (step === 1 && (!mcVersion || (loader !== 'vanilla' && !loaderLoading && !loaderVersion))) return;
-    step = Math.min(2, step + 1);
-  }
   async function create() {
+    if (!canCreate) return;
     creating = true; error = '';
     try {
       const p = await actions.createProfile(
-        { name: name.trim(), mcVersion, loader, loaderVersion: loader === 'vanilla' ? null : loaderVersion },
+        { name: name.trim() || autoName, mcVersion, loader, loaderVersion: loader === 'vanilla' ? null : loaderVersion },
         { color },
       );
       try {
@@ -124,103 +134,68 @@
     <button class="btn ghost" type="button" aria-label={t('common.close')} onclick={close}><XIcon weight="bold" size={16} aria-hidden="true" /></button>
   </header>
 
-  <ol class="steps" aria-label={t('new.title')}>
-    {#each steps as s, i (s)}
-      <li class:cur={i === step} class:done={i < step} aria-current={i === step ? 'step' : undefined}><span class="n mono">{i + 1}</span>{t(s as Key)}</li>
-    {/each}
-  </ol>
-
   <div class="body">
-    {#if step === 0}
-      <label class="lbl" for="np-name">{t('new.name')}</label>
-      <!-- svelte-ignore a11y_autofocus -->
-      <input id="np-name" class="field" bind:value={name} placeholder={t('new.namePlaceholder')} maxlength="48" autofocus autocomplete="off"
-        aria-invalid={touched && !nameOk} aria-describedby={touched && !nameOk ? 'np-name-err' : undefined}
-        onkeydown={(e) => e.key === 'Enter' && next()} />
-      {#if touched && !nameOk}<div id="np-name-err" class="err" role="alert">{t('new.nameRequired')}</div>{/if}
-      <div class="lbl">{t('new.icon')}</div>
-      <div class="irow">
-        <span class="ibox">
-          {#if iconBlock}<BlockIcon faces={iconBlock.faces} size={64} notch={11} tint={iconTone} />
-          {:else if iconChoice.kind === 'image' && iconChoice.preview}<Tile kind="profile" id={seed} src={iconChoice.preview} size={64} notch={11} />
-          {:else}<Tile kind="profile" id={seed} src={null} tint={iconTone} size={64} notch={11} />{/if}
-        </span>
-        <div class="itxt"><b>{iconChoice.kind === 'auto' ? t('icons.auto') + (iconBlock ? `: ${iconBlock.label}` : '') : iconChoice.kind === 'block' ? (iconChoice.block === BRAND_ICON_ID ? t('icons.brand') : (iconBlock?.label ?? '')) : iconChoice.kind === 'image' ? iconChoice.name : ''}</b>
-          <span class="hint">{t('new.iconHint')}</span></div>
-        <button class="btn" type="button" onclick={() => (pickIcon = true)}><PaletteIcon weight="bold" size={16} aria-hidden="true" />{t('icons.changeShort')}</button>
+    <!-- icon: the picture, and three ways to change it -->
+    <div class="irow">
+      <span class="ibox">
+        {#if iconBlock}<BlockIcon faces={iconBlock.faces} size={96} notch={14} tint={iconTone} />
+        {:else if iconChoice.kind === 'image' && iconChoice.preview}<Tile kind="profile" id={seed} src={iconChoice.preview} size={96} notch={14} />
+        {:else}<Tile kind="profile" id={seed} src={null} tint={iconTone} size={96} notch={14} />{/if}
+      </span>
+      <div class="ibtns">
+        <button class="btn" type="button" onclick={uploadIcon}><UploadSimpleIcon weight="bold" size={16} aria-hidden="true" />{t('new.upload')}</button>
+        <button class="btn" type="button" disabled={blocks.status?.state !== 'ready'} onclick={randomIcon}><ShuffleIcon weight="bold" size={16} aria-hidden="true" />{t('new.randomize')}</button>
+        <button class="btn" type="button" onclick={() => (pickIcon = true)}><PaletteIcon weight="bold" size={16} aria-hidden="true" />{t('new.customize')}</button>
       </div>
-      <div class="lbl">{t('new.color')}</div>
-      <div class="swatches" role="radiogroup" aria-label={t('new.color')}>
-        {#each COLORS as c (c)}
-          <button type="button" role="radio" aria-checked={color === c} aria-label={c} class="sw" class:on={color === c} style:background={c} onclick={() => (color = c)}>
-            {#if color === c}<CheckIcon weight="bold" size={14} color="#1a1100" aria-hidden="true" />{/if}
-          </button>
-        {/each}
-      </div>
-    {:else if step === 1}
-      <div class="lbl">{t('new.loader')}</div>
-      <div class="loaders" role="radiogroup" aria-label={t('new.loader')}>
-        {#each LOADERS as l (l)}
-          <button type="button" role="radio" aria-checked={loader === l} class="lo" class:on={loader === l} onclick={() => (loader = l)}>{l === 'vanilla' ? t('profile.vanilla') : l}</button>
-        {/each}
-      </div>
+    </div>
+
+    <label class="lbl" for="np-name">{t('new.name')}</label>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input id="np-name" class="field" bind:value={name} placeholder={autoName} maxlength="48" autofocus autocomplete="off" onkeydown={(e) => e.key === 'Enter' && canCreate && create()} />
+
+    <div class="lbl">{t('new.loader')}</div>
+    <div class="chips" role="radiogroup" aria-label={t('new.loader')}>
+      {#each LOADERS as l (l)}
+        <button type="button" role="radio" aria-checked={loader === l} class="chip" class:on={loader === l} onclick={() => (loader = l)}>
+          <LoaderIcon loader={l} size={16} />{loaderName(l)}
+        </button>
+      {/each}
+    </div>
+
+    <div class="lbl">{t('new.gameVersion')}</div>
+    {#if manifestLoad.phase === 'error' && !manifest}
+      <LoadError compact error={manifestLoad.error} onretry={() => manifestLoad.retry()} />
+    {:else if !manifest}
+      {#if manifestLoad.showSkeleton}<Skeleton variant="box" w="100%" h={36} radius={0} />{/if}
+    {:else}
       <div class="vrow">
-        <label class="search">
-          <MagnifyingGlassIcon weight="bold" size={16} aria-hidden="true" />
-          <span class="sr-only">{t('new.search')}</span>
-          <input class="field" type="search" bind:value={q} placeholder={t('new.search')} />
-        </label>
-        <div class="loaders" role="radiogroup" aria-label={t('new.releases')}>
-          {#each [['release', 'new.releases'], ['snapshot', 'new.snapshots'], ['all', 'new.all']] as [f, k] (f)}
-            <button type="button" role="radio" aria-checked={filter === f} class="lo" class:on={filter === f} onclick={() => (filter = f as typeof filter)}>{t(k as Key)}</button>
+        <MenuSelect id="np-mc" block mono value={mcVersion} label={t('new.gameVersion')} onchange={(v) => (mcVersion = v)}
+          options={versionOptions.map((v) => ({ value: v.id, label: v.id === manifest?.latest.release ? `${v.id} (${t('new.latest')})` : v.id, icon: TagIcon }))} />
+        <label class="snap"><Check checked={snapshots} label={t('new.snapshots')} onchange={(on) => (snapshots = on)} /><span>{t('new.snapshots')}</span></label>
+      </div>
+    {/if}
+
+    {#if loader !== 'vanilla'}
+      <div class="lbl">{t('new.loaderVersion')}</div>
+      {#if loaderLoading}
+        {#if lvGate.show}<Skeleton variant="box" w="100%" h={36} radius={0} />{/if}
+      {:else if !loaderVersions.length}
+        <p class="err">{t('new.noLoaderVersion')}</p>
+      {:else}
+        <div class="chips" role="radiogroup" aria-label={t('new.loaderVersion')}>
+          {#each [['stable', 'new.lv.stable'], ['latest', 'new.lv.latest'], ['other', 'new.lv.other']] as const as [k, key] (k)}
+            <button type="button" role="radio" aria-checked={lvMode === k} class="chip" class:on={lvMode === k} onclick={() => (lvMode = k)}>
+              {#if lvMode === k}<CheckIcon weight="bold" size={14} aria-hidden="true" />{/if}{t(key)}
+            </button>
           {/each}
         </div>
-      </div>
-      {#if manifestLoad.phase === 'error' && !manifest}
-        <LoadError compact error={manifestLoad.error} onretry={() => manifestLoad.retry()} />
-      {:else if !manifest}
-        {#if manifestLoad.showSkeleton}<div class="vlist"><ListRowSkeleton count={6} img={0} rowHeight={35} padding="0 12px" gap={0} bars={[{ w: '22%', h: 13 }]} /></div>{/if}
-      {:else if filtered.length === 0}
-        <p class="hint">{t('new.noVersions')}</p>
-      {:else}
-        <ul class="vlist" role="listbox" aria-label={t('new.step.version')}>
-          {#each filtered.slice(0, limit) as v (v.id)}
-            <li role="option" aria-selected={v.id === mcVersion}>
-              <button type="button" class:on={v.id === mcVersion} onclick={() => (mcVersion = v.id)}>
-                <span class="mono">{v.id}</span>
-                <span class="tags">
-                  {#if v.id === manifest.latest.release}<em>{t('new.latest')}</em>{/if}
-                  {#if manifest.installed.includes(v.id)}<em class="inst">{t('new.installed')}</em>{/if}
-                </span>
-              </button>
-            </li>
-          {/each}
-          {#if filtered.length > limit}
-            <li><button type="button" class="more" onclick={() => (limit += PAGE)}>{t('new.showMore')}</button></li>
-          {/if}
-        </ul>
-      {/if}
-      {#if loader !== 'vanilla'}
-        <label class="lbl" for="np-lv">{t('new.loaderVersion')}</label>
-        {#if loaderLoading}
-          {#if lvGate.show}<Skeleton variant="box" w="100%" h={36} radius={8} />{/if}
-        {:else if !loaderVersions.length}
-          <p class="err">{t('new.noLoaderVersion')}</p>
+        {#if lvMode === 'other'}
+          <MenuSelect id="np-lv" block mono value={loaderVersion} label={t('new.loaderVersion')} onchange={(v) => (otherVersion = v)}
+            options={loaderVersions.map((lv) => ({ value: lv.version, label: `${lv.version}${lv.stable ? ` (${t('new.recommended')})` : ''}`, icon: TagIcon }))} />
         {:else}
-          <select id="np-lv" class="field" bind:value={loaderVersion}>
-            {#each loaderVersions as lv (lv.version)}<option value={lv.version}>{lv.version}{lv.stable ? ` (${t('new.recommended')})` : ''}</option>{/each}
-          </select>
+          <p class="hint mono">{loaderVersion}</p>
         {/if}
       {/if}
-    {:else}
-      <p class="hint">{t('new.ramDefault', { ram: fmtRam(app.config?.ram ?? app.defaultRamMb) })}</p>
-      <div class="lbl">{t('new.summary')}</div>
-      <dl class="sum">
-        <dt>{t('new.name')}</dt><dd>{name.trim()}</dd>
-        <dt>{t('col.version')}</dt><dd class="mono">{mcVersion}</dd>
-        <dt>{t('col.loader')}</dt><dd>{loader === 'vanilla' ? t('profile.vanilla') : `${loader} ${loaderVersion}`}</dd>
-        <dt>{t('new.ram')}</dt><dd class="mono">{fmtRam(app.config?.ram ?? app.defaultRamMb)}</dd>
-      </dl>
     {/if}
     {#if error}<div class="err" role="alert">{error}</div>{/if}
   </div>
@@ -228,57 +203,33 @@
   <footer>
     <button class="btn ghost" type="button" onclick={close}>{t('new.cancel')}</button>
     <span class="sp"></span>
-    {#if step > 0}<button class="btn" type="button" onclick={() => (step -= 1)}><ArrowLeftIcon weight="bold" size={14} aria-hidden="true" />{t('new.back')}</button>{/if}
-    {#if step < 2}
-      <button class="btn accent" type="button" onclick={next}>{t('new.next')}<ArrowRightIcon weight="bold" size={14} aria-hidden="true" /></button>
-    {:else}
-      <button class="btn accent" type="button" disabled={creating} onclick={create}>{creating ? t('new.creating') : t('new.create')}</button>
-    {/if}
+    <button class="btn accent" type="button" disabled={!canCreate} onclick={create}><PlusIcon weight="bold" size={16} aria-hidden="true" />{creating ? t('new.creating') : t('new.createInstance')}</button>
   </footer>
 </dialog>
 
 {#if pickIcon}
-  <IconPicker profileId={null} {seed} tint={iconTone} initial={iconChoice} onchoose={(c) => (iconChoice = c)} onclose={() => (pickIcon = false)} />
+  <IconPicker profileId={null} {seed} tint={iconTone} initial={iconChoice} onchoose={(c, col) => { iconChoice = c; if (col) color = col; }} onclose={() => (pickIcon = false)} />
 {/if}
 
 <style>
-  .dlg { width: min(640px, calc(100vw - 32px)); height: min(640px, calc(100vh - 48px)); position: fixed; --n: 16px; padding: 1px; color: var(--paper); overflow: hidden; }
+  .dlg { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); position: fixed; --n: 16px; padding: 1px; color: var(--paper); overflow: hidden; }
   .dlg[open] { display: flex; flex-direction: column; }
   .dlg::backdrop { background: rgba(5, 6, 7, 0.7); }
-  header, .steps, footer { flex: none; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 0; }
+  header, footer { flex: none; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 14px; border-bottom: 1px solid var(--line); }
   h2 { font-size: 22px; }
-  .steps { display: flex; gap: 20px; list-style: none; margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--line); color: var(--paper-mute); font-size: 13px; }
-  .steps li { display: flex; align-items: center; gap: 8px; }
-  .n { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--line); font-size: 12px; }
-  .cur { color: var(--paper); font-weight: 600; }
-  .cur .n { background: var(--mango); border-color: var(--mango); color: var(--mango-ink); }
-  .done .n { border-color: var(--leaf); color: var(--leaf); }
-  .body { display: grid; gap: 10px; padding: 18px 20px; overflow: auto; align-content: start; flex: 1 1 auto; min-height: 0; }
-  .irow { display: flex; align-items: center; gap: 14px; }
+  .body { display: grid; gap: 8px; padding: 18px 20px; overflow: auto; align-content: start; flex: 1 1 auto; min-height: 0; }
+  .irow { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
   .ibox { flex: none; display: block; }
-  .itxt { flex: 1; display: grid; gap: 2px; min-width: 0; }
-  .lbl { font-size: 13px; font-weight: 600; color: var(--paper-dim); margin-top: 4px; }
-  .swatches, .loaders { display: flex; gap: 6px; flex-wrap: wrap; }
-  .sw { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid transparent; }
-  .sw.on { border-color: var(--paper); }
-  .lo { height: 30px; padding: 0 12px; border: 1px solid var(--line); color: var(--paper-dim); font-size: 13px; text-transform: capitalize; }
-  .lo.on { background: var(--paper); color: var(--ink-0); border-color: var(--paper); font-weight: 600; }
-  .vrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .search { position: relative; flex: 1; min-width: 180px; }
-  .search :global(svg) { position: absolute; left: 12px; top: 10px; color: var(--paper-mute); pointer-events: none; }
-  .search .field { width: 100%; padding-left: 36px; }
-  .vlist { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow: auto; border: 1px solid var(--line); }
-  .vlist button { display: flex; justify-content: space-between; width: 100%; padding: 7px 12px; text-align: left; }
-  .vlist li + li button { border-top: 1px solid var(--line-soft); }
-  .vlist button:hover { background: var(--ink-3); }
-  .vlist button.on { background: rgba(255, 173, 50, 0.14); }
-  .more { color: var(--mango); justify-content: center !important; }
-  .tags { display: flex; gap: 6px; }
-  em { font-style: normal; font-size: 12px; padding: 0 6px; background: var(--ink-4); color: var(--paper-dim); }
-  em.inst { color: var(--leaf); }
-  .sum { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; padding: 12px 14px; background: var(--ink-1); border: 1px solid var(--line); }
-  .sum dt { color: var(--paper-mute); } .sum dd { margin: 0; }
+  .ibtns { display: grid; gap: 6px; justify-items: start; }
+  .lbl { font-size: 13px; font-weight: 600; color: var(--paper-dim); margin-top: 8px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--line); background: var(--ink-3); color: var(--paper-dim); font-weight: 600; }
+  .chip:hover { color: var(--paper); }
+  .chip.on { border-color: var(--accent-fill); color: var(--mango); background: color-mix(in srgb, var(--accent-fill) 12%, transparent); }
+  .vrow { display: flex; gap: 12px; align-items: center; }
+  .vrow :global(.ms) { flex: 1; }
+  .snap { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--paper-dim); white-space: nowrap; }
   footer { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
   .sp { flex: 1; }
 </style>

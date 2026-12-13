@@ -16,7 +16,7 @@ import { de16, en16 } from './i18n16';
 export type Lang = 'de' | 'en';
 
 const en = {
-  'app.name': 'Mango Client',
+  'app.name': 'MangoClient',
   'nav.home': 'Home', 'nav.library': 'Library', 'nav.discover': 'Discover', 'nav.servers': 'Servers',
   'nav.settings': 'Settings', 'nav.soon': 'Coming soon', 'nav.recent': 'Recent profiles', 'nav.main': 'Main navigation',
   'nav.accounts': 'Accounts', 'nav.noAccount': 'No account',
@@ -84,7 +84,7 @@ type PluralBase<K> = K extends `${infer B}.other` ? B : never;
 export type PluralKey = PluralBase<Key>;
 
 const de: Record<Key, string> = {
-  'app.name': 'Mango Client',
+  'app.name': 'MangoClient',
   'nav.home': 'Start', 'nav.library': 'Bibliothek', 'nav.discover': 'Entdecken', 'nav.servers': 'Server',
   'nav.settings': 'Einstellungen', 'nav.soon': 'Bald verfügbar', 'nav.recent': 'Zuletzt gespielt', 'nav.main': 'Hauptnavigation',
   'nav.accounts': 'Konten', 'nav.noAccount': 'Kein Konto',

@@ -17,7 +17,7 @@ describe('info facts', () => {
   it('the hero line is three facts (version, loader, last played), no separators, no Java or RAM', () => {
     const p = { mcVersion: '1.21.11', loader: 'fabric', lastPlayed: played };
     expect(heroFacts(p, 'de', tde, now)).toEqual([
-      { kind: 'version', text: '1.21.11' }, { kind: 'loader', text: 'fabric' }, { kind: 'played', text: 'Zuletzt gespielt: 16.11', dim: false },
+      { kind: 'version', text: '1.21.11' }, { kind: 'loader', text: 'fabric', loader: 'fabric' }, { kind: 'played', text: 'Zuletzt gespielt: 16.11', dim: false },
     ]);
     expect(heroFacts({ ...p, lastPlayed: null }, 'de', tde, now)[2].text).toBe('Noch nie gespielt');
     expect(heroFacts(p, 'en', ten, now)[2].text).toBe('Last played: Nov 16');
