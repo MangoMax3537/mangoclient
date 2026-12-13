@@ -1,3 +1,17 @@
+### MangoClient 2.3.0
+
+- **Mods as a table.** Project, version, client/server side and actions in aligned columns. Select several at once to update, enable, disable or delete them together. "Reload" picks up jars you added yourself, and the list sorts by name or date.
+- **Fast updates.** All mod updates download at the same time, the version shows a percentage while it updates, and the launcher checks for mod updates quietly on every start.
+- **Discover.** Every result shows whether it is needed on the client, the server or both. A click on a result opens it, with a Description tab (full Markdown) and a Versions tab. Installing asks only when required dependencies are missing.
+- **Cosmetics.** The Skins tab is now Cosmetics: pick your MangoConfig cape, wings and hat with a live 3D preview, switch between Classic and Slim right under your skin, and see your saved skins in 3D. Exclusive capes only show when you own them.
+- **New instance in one step.** Icon (upload, randomize or customize, with colour), name, loader with its real logo, game version and loader version on one page. New Fabric instances come with Fabric API.
+- **First start.** A short tour points at everything in the side bar instead of creating an instance during setup, and a loading screen shows while the launcher starts.
+- **Console in its own window**, opened from the running game in the activity list.
+- **Servers** lists the servers from all your instances.
+- **What's new.** Click the version number in the title bar to read these notes.
+- Wide windows show labels, instance names and your account in the side bar.
+- Sharper block icons, a better skin renderer, cleaner dropdowns, no more pop-up notifications (errors still show), and automatic snapshots are off by default.
+
 ### MangoClient 2.2.1
 
 - **Fixed: the server list of a new instance failing to load** ("Couldn't load server list", "Invalid tag id: 31"), so the partner servers never showed up. The launcher wrote servers.dat gzip-compressed; Minecraft reads it uncompressed. It now writes it the way the game does and repairs lists written by earlier versions, keeping every server in them.
