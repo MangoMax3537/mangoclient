@@ -1,0 +1,43 @@
+{
+	"schemaVersion": 1,
+	"id": "mangoconfig",
+	"version": "${version}",
+	"name": "MangoConfig",
+	"description": "MangoClient's in-game HUD and settings layer: armour, coordinates, keystrokes and more, all customisable.",
+	"authors": [
+		"mangomax"
+	],
+	"contact": {
+		"homepage": "https://github.com/MangoMax3537/mangoclient",
+		"sources": "https://github.com/MangoMax3537/mangoclient"
+	},
+	"license": "MIT",
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.discord": "https://discord.gg/XWNvJTZEWB"
+			}
+		}
+	},
+	"icon": "assets/mangoconfig/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"gg.mangoclient.mangoconfig.MangoConfig"
+		],
+		"modmenu": [
+			"gg.mangoclient.mangoconfig.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "${minecraft}",
+		"java": ">=25"
+	},
+	"mixins": [
+		{
+			"config": "mangoconfig.client.mixins.json",
+			"environment": "client"
+		}
+	]
+}

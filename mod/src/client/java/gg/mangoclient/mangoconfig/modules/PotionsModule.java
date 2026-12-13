@@ -29,7 +29,7 @@ public class PotionsModule extends HudModule {
 	}
 
 	private String label(StatusEffectInstance effect) {
-		String name = effect.getEffectType().value().getName().getString();
+		String name = gg.mangoclient.mangoconfig.compat.Bridge.effectName(effect).getString();
 		int amp = Math.max(0, Math.min(ROMAN.length - 1, effect.getAmplifier()));
 		String text = name + ROMAN[amp];
 		if (!showDuration.value) return text;

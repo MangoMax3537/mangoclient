@@ -39,6 +39,7 @@ public final class LyricFonts {
 
 	static {
 		FONTS.add(new Font("Minecraft", null));
+		FONTS.add(new Font("Poppins", Identifier.of("mangoconfig", "ui_semibold")));
 		FONTS.add(new Font("Inter", Identifier.of("mangoconfig", "client")));
 		FONTS.add(new Font("Bricolage", Identifier.of("mangoconfig", "client_display")));
 		FONTS.add(new Font("Uniform", Identifier.of("minecraft", "uniform")));

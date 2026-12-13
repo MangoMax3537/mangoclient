@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="256" viewBox="0 0 160 256" data-inner="#7C2D12">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="0.5" stop-color="#F97316"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+<radialGradient id="glow" cx="80" cy="128" r="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFBEB" stop-opacity="0.7"/><stop offset="0.55" stop-color="#FEF3C7" stop-opacity="0.25"/><stop offset="1" stop-color="#FEF3C7" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset="0.5" stop-color="#FCD34D"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+<filter id="lsh" x="-30%" y="-30%" width="160%" height="160%">
+ <feDropShadow dx="0" dy="0" stdDeviation="1.6" flood-color="#431407" flood-opacity="0.55" result="a"/>
+ <feDropShadow in="a" dx="0" dy="5" stdDeviation="5" flood-color="#431407" flood-opacity="0.4"/>
+</filter>
+<radialGradient id="cream" cx="68" cy="124" r="84" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFBEB"/><stop offset="1" stop-color="#FDE68A"/></radialGradient><filter id="dsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#7C2D12" flood-opacity="0.5"/></filter></defs>
+<rect width="160" height="256" fill="#9A3412"/>
+<rect x="6" y="6" width="148" height="244" fill="url(#bg)"/>
+<rect x="6" y="6" width="148" height="244" fill="url(#glow)"/>
+<rect x="12" y="12" width="136" height="232" rx="3" fill="none" stroke="#FCD34D" stroke-opacity="0.7" stroke-width="4"/>
+<circle cx="80" cy="144" r="60" fill="url(#cream)" filter="url(#dsh)"/><circle cx="80" cy="144" r="58" fill="none" stroke="#9A3412" stroke-width="5"/>
+<image href="{{MANGO_LOGO}}" x="10" y="56" width="140" height="140" filter="url(#lsh)"/>
+<path d="M80 220 L87 227 L80 234 L73 227Z" fill="url(#gold)" opacity="0.9"/>
+</svg>

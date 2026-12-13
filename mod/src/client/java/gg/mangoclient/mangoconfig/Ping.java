@@ -2,7 +2,6 @@ package gg.mangoclient.mangoconfig;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.c2s.query.QueryPingC2SPacket;
 import net.minecraft.util.Util;
 
 /**
@@ -70,7 +69,10 @@ public final class Ping {
 		lastSent = now;
 		outstanding = now;
 		try {
-			handler.sendPacket(new QueryPingC2SPacket(now));
+			if (!gg.mangoclient.mangoconfig.compat.Bridge.sendPing(handler, now)) {
+				supported = false;
+				outstanding = -1;
+			}
 		} catch (Throwable ignored) {
 			// A connection that died mid-tick is not this module's problem.
 			outstanding = -1;

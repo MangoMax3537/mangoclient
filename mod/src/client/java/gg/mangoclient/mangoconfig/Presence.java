@@ -113,6 +113,16 @@ public final class Presence {
 		return Mods.mangoBadge.value;
 	}
 
+	/** Whether anything needs to know who around us is on MangoClient. */
+	private static boolean wanted() {
+		return badgeEnabled() || (Cosmetics.enabled.value && Cosmetics.showOthers.value);
+	}
+
+	/** Our own rank: "", "mangoplus", "owner" or "support". */
+	public static String selfRank() {
+		return selfRank;
+	}
+
 	/** Yourself always counts: your own badge must not depend on the network. */
 	public static boolean isMango(UUID uuid) {
 		if (uuid == null) return false;
@@ -185,7 +195,7 @@ public final class Presence {
 					beat(http, mc.player.getUuid(), mc.getSession().getUsername(), where);
 				}
 
-				if (!badgeEnabled()) {
+				if (!wanted()) {
 					forget();
 					asked = Set.of();
 					continue;
@@ -218,6 +228,7 @@ public final class Presence {
 	private static void forget() {
 		online = Set.of();
 		ranks = Map.of();
+		Cosmetics.setOthers(Map.of());
 	}
 
 	/** The tab list belongs to the client thread; copy it there, use it here. */
@@ -258,8 +269,11 @@ public final class Presence {
 		json.addProperty("mod", MOD_VERSION);
 		json.addProperty("server", where);
 		String response = post(http, "/v1/heartbeat", json.toString());
-		JsonElement rank = JsonParser.parseString(response).getAsJsonObject().get("rank");
+		JsonObject answer = JsonParser.parseString(response).getAsJsonObject();
+		JsonElement rank = answer.get("rank");
 		selfRank = rank == null || rank.isJsonNull() ? "" : rank.getAsString();
+		// What the server has us wearing; absent means nothing.
+		Cosmetics.heard(Cosmetics.Loadout.parse(answer.get("cosmetics")));
 	}
 
 	private static void query(HttpClient http, Set<UUID> uuids) throws Exception {
@@ -292,8 +306,20 @@ public final class Presence {
 			}
 		}
 
+		// Loadouts arrived with the 2.2 server, for MangoClient players only.
+		Map<UUID, Cosmetics.Loadout> freshLooks = new HashMap<>();
+		JsonElement looks = answer.get("cosmetics");
+		if (looks != null && looks.isJsonObject()) {
+			for (Map.Entry<String, JsonElement> entry : looks.getAsJsonObject().entrySet()) {
+				UUID uuid = parse(entry.getKey());
+				Cosmetics.Loadout loadout = Cosmetics.Loadout.parse(entry.getValue());
+				if (uuid != null && fresh.contains(uuid) && !loadout.empty()) freshLooks.put(uuid, loadout);
+			}
+		}
+
 		online = Set.copyOf(fresh);
 		ranks = Map.copyOf(freshRanks);
+		Cosmetics.setOthers(freshLooks);
 	}
 
 	private static UUID parse(String raw) {
@@ -305,13 +331,24 @@ public final class Presence {
 	}
 
 	private static String post(HttpClient http, String path, String body) throws Exception {
+		HttpResponse<String> response = send(http, path, body);
+		if (response.statusCode() / 100 != 2) throw new IllegalStateException("HTTP " + response.statusCode());
+		return response.body();
+	}
+
+	private static final HttpClient SHARED = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+
+	/** A POST to the presence server, whatever it answers. */
+	static HttpResponse<String> request(String path, String body) throws Exception {
+		return send(SHARED, path, body);
+	}
+
+	private static HttpResponse<String> send(HttpClient http, String path, String body) throws Exception {
 		HttpRequest request = HttpRequest.newBuilder(URI.create(BASE + path))
 			.timeout(TIMEOUT)
 			.header("Content-Type", "application/json")
 			.POST(HttpRequest.BodyPublishers.ofString(body))
 			.build();
-		HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-		if (response.statusCode() / 100 != 2) throw new IllegalStateException("HTTP " + response.statusCode());
-		return response.body();
+		return http.send(request, HttpResponse.BodyHandlers.ofString());
 	}
 }

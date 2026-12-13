@@ -56,6 +56,13 @@ public final class Compat {
 	public static SimpleOption<Boolean> vignette(GameOptions options) {
 		return options.getVignette();
 	}
+	/** Menu blur on a 0-10 scale. */
+	public static int menuBlur(GameOptions options) {
+		return options.getMenuBackgroundBlurriness().getValue();
+	}
+	public static void setMenuBlur(GameOptions options, int v) {
+		options.getMenuBackgroundBlurriness().setValue(v);
+	}
 	public static boolean isKeyPressed(Window window, int key) {
 		return InputUtil.isKeyPressed(window, key);
 	}
@@ -64,6 +71,10 @@ public final class Compat {
 	}
 	public static void drawTexture(DrawContext ctx, Identifier texture, int x, int y, int w, int h) {
 		ctx.drawTexture(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w, h);
+	}
+	/** A whole texture multiplied by {@code argb}: the client UI's white glyphs in any colour. */
+	public static void drawTextureTinted(DrawContext ctx, Identifier texture, int x, int y, int w, int h, int argb) {
+		ctx.drawTexture(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w, h, argb);
 	}
 	/** A GUI sprite from the atlas (widget/button ...), nine-sliced as its metadata says. */
 	public static void drawSprite(DrawContext ctx, Identifier sprite, int x, int y, int w, int h) {
@@ -139,5 +150,132 @@ public final class Compat {
 	public static void clickSound(MinecraftClient client) {
 		client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
 			net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+	}
+
+	// --- cosmetics ----------------------------------------------------------
+
+	/** Moves the stack onto a model part: its pivot and its rotation. */
+	public static void transform(net.minecraft.client.model.ModelPart part, net.minecraft.client.util.math.MatrixStack matrices) {
+		part.applyTransform(matrices);
+	}
+
+	/** Opaque entity texture, back faces culled. */
+	public static net.minecraft.client.render.RenderLayer cutout(Identifier texture) {
+		return net.minecraft.client.render.RenderLayers.entityCutout(texture);
+	}
+
+	/** What a server asks Mojang about when it checks who joined. */
+	public static com.mojang.authlib.minecraft.MinecraftSessionService sessionService(net.minecraft.client.MinecraftClient client) {
+		return client.getApiServices().sessionService();
+	}
+
+	/** How far an entity moved sideways since the last tick, squared. */
+	public static double movedSq(net.minecraft.entity.Entity entity) {
+		double dx = entity.getX() - entity.lastX;
+		double dz = entity.getZ() - entity.lastZ;
+		return dx * dx + dz * dz;
+	}
+
+	/**
+	 * The first-person item draw, with its full descriptor: renderItem is
+	 * overloaded, and a mixin target without one is left unmapped in the jar
+	 * (it would only ever match in the development environment).
+	 */
+	public static final String HELD_RENDER_ITEM = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemDisplayContext;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;I)V";
+
+	/**
+	 * A batch of plain quads (x0, y0, x1, y1, top colour, bottom colour per
+	 * quad) as ONE GUI element. Since 1.21.6 every fill is an element the GUI
+	 * state sorts against the others, so a rounded box drawn as hundreds of
+	 * anti-aliased pixel fills made menus crawl; as one element it costs what
+	 * a single fill does.
+	 */
+	public static void quads(DrawContext ctx, int[] d, int n) {
+		if (n <= 0) return;
+		org.joml.Matrix3x2fc pose = new org.joml.Matrix3x2f(ctx.getMatrices());
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+		for (int i = 0; i < n; i++) {
+			int o = i * 6;
+			minX = Math.min(minX, d[o]);
+			minY = Math.min(minY, d[o + 1]);
+			maxX = Math.max(maxX, d[o + 2]);
+			maxY = Math.max(maxY, d[o + 3]);
+		}
+		if (maxX <= minX || maxY <= minY) return;
+		net.minecraft.client.gui.ScreenRect scissor = GuiAccess.scissor(ctx);
+		net.minecraft.client.gui.ScreenRect bounds = new net.minecraft.client.gui.ScreenRect(minX, minY, maxX - minX, maxY - minY).transformEachVertex(pose);
+		if (scissor != null) bounds = scissor.intersection(bounds);
+		if (bounds == null) return;
+		GuiAccess.state(ctx).addSimpleElement(new QuadBatch(pose, java.util.Arrays.copyOf(d, n * 6), n, scissor, bounds));
+	}
+
+	private record QuadBatch(org.joml.Matrix3x2fc pose, int[] d, int n, net.minecraft.client.gui.ScreenRect scissorArea,
+			net.minecraft.client.gui.ScreenRect bounds) implements net.minecraft.client.gui.render.state.SimpleGuiElementRenderState {
+		@Override
+		public void setupVertices(net.minecraft.client.render.VertexConsumer vc) {
+			for (int i = 0; i < n; i++) {
+				int o = i * 6;
+				float x0 = d[o], y0 = d[o + 1], x1 = d[o + 2], y1 = d[o + 3];
+				int top = d[o + 4], bottom = d[o + 5];
+				vc.vertex(pose, x0, y0).color(top);
+				vc.vertex(pose, x0, y1).color(bottom);
+				vc.vertex(pose, x1, y1).color(bottom);
+				vc.vertex(pose, x1, y0).color(top);
+			}
+		}
+
+		@Override
+		public com.mojang.blaze3d.pipeline.RenderPipeline pipeline() {
+			return RenderPipelines.GUI;
+		}
+
+		@Override
+		public net.minecraft.client.texture.TextureSetup textureSetup() {
+			return net.minecraft.client.texture.TextureSetup.empty();
+		}
+	}
+
+	/** DrawContext keeps its render state and scissor stack to itself; found once by type. */
+	private static final class GuiAccess {
+		private static java.lang.reflect.Field stateField;
+		private static java.lang.reflect.Field scissorField;
+		private static java.lang.reflect.Method peekLast;
+
+		static {
+			try {
+				for (java.lang.reflect.Field f : DrawContext.class.getDeclaredFields()) {
+					if (f.getType() == net.minecraft.client.gui.render.state.GuiRenderState.class) stateField = f;
+					else if (f.getType().getEnclosingClass() == DrawContext.class) {
+						for (java.lang.reflect.Method m : f.getType().getDeclaredMethods()) {
+							if (m.getParameterCount() == 0 && m.getReturnType() == net.minecraft.client.gui.ScreenRect.class) {
+								scissorField = f;
+								peekLast = m;
+							}
+						}
+					}
+				}
+				stateField.setAccessible(true);
+				scissorField.setAccessible(true);
+				peekLast.setAccessible(true);
+			} catch (RuntimeException e) {
+				throw new IllegalStateException("MangoConfig: DrawContext internals not found", e);
+			}
+		}
+
+		static net.minecraft.client.gui.render.state.GuiRenderState state(DrawContext ctx) {
+			try {
+				return (net.minecraft.client.gui.render.state.GuiRenderState) stateField.get(ctx);
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+
+		static net.minecraft.client.gui.ScreenRect scissor(DrawContext ctx) {
+			try {
+				return (net.minecraft.client.gui.ScreenRect) peekLast.invoke(scissorField.get(ctx));
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
 	}
 }

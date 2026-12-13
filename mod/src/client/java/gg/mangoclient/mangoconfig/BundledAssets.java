@@ -27,7 +27,7 @@ public final class BundledAssets {
 	private static final String[] LISTED = {"post_effect", "shaders/post", "font"};
 
 	/** The font definitions in the jar; fonts are found by listing assets/<ns>/font. */
-	private static final String[] FONTS = {"mango", "client", "client_display"};
+	private static final String[] FONTS = {"mango", "client", "client_display", "ui", "ui_semibold", "ui_bold"};
 
 	private static Map<String, Map<Identifier, Resource>> listed;
 
@@ -41,7 +41,7 @@ public final class BundledAssets {
 
 	private static Resource resource(Identifier id) {
 		String path = file(id);
-		return new Resource(MinecraftClient.getInstance().getDefaultResourcePack(), () -> {
+		return gg.mangoclient.mangoconfig.compat.Bridge.resource(() -> {
 			InputStream in = BundledAssets.class.getResourceAsStream(path);
 			if (in == null) throw new java.io.FileNotFoundException(path);
 			return in;
@@ -54,8 +54,7 @@ public final class BundledAssets {
 		java.nio.file.Path found = gg.mangoclient.mangoconfig.lyrics.LyricFonts.file(id.getPath());
 		final java.nio.file.Path user = found != null ? found : gg.mangoclient.mangoconfig.lyrics.SkyBox.file(id.getPath());
 		if (user != null) {
-			return Optional.of(new Resource(MinecraftClient.getInstance().getDefaultResourcePack(),
-				() -> java.nio.file.Files.newInputStream(user)));
+			return Optional.of(gg.mangoclient.mangoconfig.compat.Bridge.resource(() -> java.nio.file.Files.newInputStream(user)));
 		}
 		if (!exists(file(id))) return Optional.empty();
 		return Optional.of(resource(id));
@@ -63,8 +62,7 @@ public final class BundledAssets {
 
 	/** A font definition made up at run time rather than read from the jar. */
 	private static Resource generated(byte[] bytes) {
-		return new Resource(MinecraftClient.getInstance().getDefaultResourcePack(),
-			() -> new java.io.ByteArrayInputStream(bytes));
+		return gg.mangoclient.mangoconfig.compat.Bridge.resource(() -> new java.io.ByteArrayInputStream(bytes));
 	}
 
 	/**

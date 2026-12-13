@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="256" viewBox="0 0 160 256" data-inner="#12100D">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#211D18"/><stop offset="1" stop-color="#0D0C0A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78" cy="106" r="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF9F1C" stop-opacity="0.26"/><stop offset="0.6" stop-color="#E8701A" stop-opacity="0.08"/><stop offset="1" stop-color="#E8701A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fade" cx="80" cy="112" r="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0.25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </radialGradient>
+    <mask id="edgeFade"><rect width="160" height="256" fill="url(#fade)"/></mask>
+    <pattern id="lattice" width="32" height="32" patternUnits="userSpaceOnUse" x="16" y="0">
+      <path d="M16 0L32 16L16 32L0 16Z" fill="none" stroke="#F2C35A" stroke-width="4" stroke-opacity="0.05"/>
+    </pattern>
+    <linearGradient id="trim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE9A8"/><stop offset="0.3" stop-color="#E6AE45"/>
+      <stop offset="0.55" stop-color="#B8761F"/><stop offset="0.8" stop-color="#EDC160"/><stop offset="1" stop-color="#C88A2C"/>
+    </linearGradient>
+    <linearGradient id="plusMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFEDB2"/><stop offset="0.45" stop-color="#EFB548"/>
+      <stop offset="0.75" stop-color="#B06C17"/><stop offset="1" stop-color="#E9B656"/>
+    </linearGradient>
+    <linearGradient id="ruleL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6AE45" stop-opacity="0"/><stop offset="1" stop-color="#F3C661"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF6D8"/><stop offset="0.5" stop-color="#C98A2B"/><stop offset="1" stop-color="#5C380B"/>
+    </linearGradient>
+    <linearGradient id="ruleR" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#E6AE45" stop-opacity="0"/><stop offset="1" stop-color="#F3C661"/>
+    </linearGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000" flood-opacity="0.75"/>
+    </filter>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD877" stop-opacity="0.5"/><stop offset="0.55" stop-color="#F2B847" stop-opacity="0.18"/><stop offset="1" stop-color="#E8A33A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- field -->
+  <rect width="160" height="256" fill="url(#bg)"/>
+  <rect width="160" height="256" fill="url(#lattice)" mask="url(#edgeFade)"/>
+  <rect width="160" height="256" fill="url(#glow)"/>
+
+  <!-- gold trim: outer band with inner shadow, chamfered inner line -->
+  <path d="M0 0H160V256H0Z M8 8V248H152V8Z" fill="url(#trim)" fill-rule="evenodd"/>
+  <rect x="9" y="9" width="142" height="238" fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M28 18H132L142 28V228L132 238H28L18 228V28Z" fill="none" stroke="url(#trim)" stroke-width="4"/>
+
+  <!-- emblem: the MangoClient logo on a soft gold halo -->
+  <circle cx="80" cy="120" r="62" fill="url(#halo)"/>
+  <image href="{{MANGO_LOGO}}" x="8" y="38" width="144" height="144" filter="url(#lift)"/>
+
+  <!-- plus mark -->
+  <rect x="26" y="200" width="34" height="4" fill="url(#ruleL)"/>
+  <rect x="100" y="200" width="34" height="4" fill="url(#ruleR)"/>
+  <g filter="url(#lift)" transform="translate(0 2)">
+    <path d="M76.5 184H83.5Q86 184 86 186.5V194H93.5Q96 194 96 196.5V203.5Q96 206 93.5 206H86V213.5Q86 216 83.5 216H76.5Q74 216 74 213.5V206H66.5Q64 206 64 203.5V196.5Q64 194 66.5 194H74V186.5Q74 184 76.5 184Z" fill="url(#plusMetal)" stroke="url(#bevel)" stroke-width="2"/>
+  </g>
+</svg>

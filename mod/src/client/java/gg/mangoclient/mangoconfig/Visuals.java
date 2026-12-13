@@ -25,6 +25,88 @@ public final class Visuals {
 	private Visuals() {
 	}
 
+	// --- item view -----------------------------------------------------------
+
+	public static final Option.Bool itemView = new Option.Bool("itemView", "Item view", false);
+	public static final Option.Range itemScale = new Option.Range("itemScale", "Item size", 100, 40, 150, "%").step(5);
+	public static final Option.Range itemX = new Option.Range("itemX", "Sideways", 0, -50, 50, "");
+	public static final Option.Range itemY = new Option.Range("itemY", "Up and down", 0, -50, 50, "");
+	public static final Option.Range itemZ = new Option.Range("itemZ", "Nearer or further", 0, -50, 50, "");
+	public static final Option.Bool noSwitchAnimation =
+		new Option.Bool("noSwitchAnimation", "No switch animation", false);
+
+	/** Size of the first-person item, 1 when the mod is off. */
+	public static float itemScale() {
+		return itemView.value ? itemScale.get() / 100f : 1f;
+	}
+
+	// --- weather & time ------------------------------------------------------
+
+	public static final Option.Bool weatherTime = new Option.Bool("weatherTime", "Weather & time", false);
+	public static final Option.Choice weather =
+		new Option.Choice("weather", "Weather", 1, "Server", "Clear", "Rain", "Thunder");
+	public static final Option.Bool fixedTime = new Option.Bool("fixedTime", "Fixed time of day", false);
+	public static final Option.Range timeHour = new Option.Range("timeHour", "Time of day", 12, 0, 23, ":00");
+
+	/** How hard it rains on this screen, or null for the server's weather. */
+	public static Float rainOverride() {
+		if (!weatherTime.value || weather.get() == 0) return null;
+		return weather.get() == 1 ? 0f : 1f;
+	}
+
+	/** How hard it thunders on this screen, or null for the server's weather. */
+	public static Float thunderOverride() {
+		if (!weatherTime.value || weather.get() == 0) return null;
+		return weather.get() == 3 ? 1f : 0f;
+	}
+
+	/**
+	 * The time of day to draw. The day count stays the server's, so the moon
+	 * keeps its phase; only the hour moves. Tick 0 is 6:00 in the morning.
+	 */
+	public static long timeOfDay(long vanilla) {
+		if (!weatherTime.value || !fixedTime.value) return vanilla;
+		long day = vanilla - Math.floorMod(vanilla, 24000L);
+		return day + Math.floorMod((timeHour.get() - 6) * 1000L, 24000L);
+	}
+
+	// --- particles -----------------------------------------------------------
+
+	public static final Option.Bool particles = new Option.Bool("particles", "Particles", false);
+	public static final Option.Range particleAmount =
+		new Option.Range("particleAmount", "Amount", 100, 0, 100, "%").step(5);
+	public static final Option.Range hitParticles = new Option.Range("hitParticles", "Hit particles", 1, 1, 8, "x");
+	public static final Option.Bool hideBlockParticles =
+		new Option.Bool("hideBlockParticles", "Hide block dust", false);
+	public static final Option.Bool hideRainSplashes = new Option.Bool("hideRainSplashes", "Hide rain splashes", false);
+	public static final Option.Bool hidePotionSwirls = new Option.Bool("hidePotionSwirls", "Hide potion swirls", false);
+
+	/** Extra copies of a crit or sharpness burst to spawn, 0 for none. */
+	public static int extraHitBursts(net.minecraft.particle.ParticleEffect effect) {
+		if (!particles.value || hitParticles.get() <= 1) return 0;
+		var type = effect.getType();
+		if (type != net.minecraft.particle.ParticleTypes.CRIT
+			&& type != net.minecraft.particle.ParticleTypes.ENCHANTED_HIT) return 0;
+		return hitParticles.get() - 1;
+	}
+
+	/** Whether a particle effect should never be spawned. */
+	public static boolean dropEffect(net.minecraft.particle.ParticleEffect effect) {
+		if (!particles.value) return false;
+		var type = effect.getType();
+		if (hideRainSplashes.value && type == net.minecraft.particle.ParticleTypes.RAIN) return true;
+		if (hidePotionSwirls.value && type == net.minecraft.particle.ParticleTypes.ENTITY_EFFECT) return true;
+		return false;
+	}
+
+	/** Whether a particle about to join the world is thinned out or hidden. */
+	public static boolean dropParticle(net.minecraft.client.particle.Particle particle) {
+		if (!particles.value) return false;
+		if (hideBlockParticles.value && particle instanceof net.minecraft.client.particle.BlockDustParticle) return true;
+		int amount = particleAmount.get();
+		return amount < 100 && java.util.concurrent.ThreadLocalRandom.current().nextInt(100) >= amount;
+	}
+
 	// --- block overlay -------------------------------------------------------
 
 	public static final Option.Bool blockOverlay = new Option.Bool("blockOverlay", "Block overlay", false);
@@ -308,11 +390,35 @@ public final class Visuals {
 		scoreboardShadow.hint = "Vanilla draws the sidebar without one; On adds it.";
 		uiScale.hint = "Inventories and containers get their own GUI scale.";
 		inventoryScale.hint = "0 means automatic; capped to what fits the window.";
+		itemX.hint = "Positive moves it outwards, away from the middle.";
+		itemZ.hint = "Positive pushes it further away.";
+		noSwitchAnimation.hint = "Items appear at once instead of rising into view.";
+		fixedTime.hint = "Only what you see; the server's day goes on.";
+		weather.hint = "Clear also stops the sound of rain.";
+		particleAmount.hint = "Less is faster in big fights and farms.";
+		hitParticles.hint = "Crit and sharpness bursts, multiplied.";
+		hideBlockParticles.hint = "Breaking, sprinting and landing dust.";
 	}
 
 	/** Everything that must be written to the config file. */
 	public static List<Option> all() {
 		List<Option> list = new ArrayList<>();
+		list.add(itemView);
+		list.add(itemScale);
+		list.add(itemX);
+		list.add(itemY);
+		list.add(itemZ);
+		list.add(noSwitchAnimation);
+		list.add(weatherTime);
+		list.add(weather);
+		list.add(fixedTime);
+		list.add(timeHour);
+		list.add(particles);
+		list.add(particleAmount);
+		list.add(hitParticles);
+		list.add(hideBlockParticles);
+		list.add(hideRainSplashes);
+		list.add(hidePotionSwirls);
 		list.add(blockOverlay);
 		list.add(outlineColour);
 		list.add(outlineOpacity);

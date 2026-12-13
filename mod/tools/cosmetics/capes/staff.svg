@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="256" viewBox="0 0 160 256" data-inner="#12151A">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A303A"/><stop offset="1" stop-color="#15181E"/></linearGradient>
+    <radialGradient id="glow" cx="80" cy="124" r="78" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9F1C" stop-opacity="0.2"/><stop offset="1" stop-color="#FF9F1C" stop-opacity="0"/></radialGradient>
+    <linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB443"/><stop offset="1" stop-color="#E8701A"/></linearGradient>
+    <linearGradient id="yoke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA526"/><stop offset="1" stop-color="#EE7D1C"/></linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C333F"/><stop offset="1" stop-color="#171B22"/></linearGradient>
+    <clipPath id="fruitclip"><path d="M0 88.8 H67.9 V83.1 H95.4 V89.7 H160 V256 H0 Z"/></clipPath>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.55"/></filter>
+  </defs>
+  <rect width="160" height="256" fill="url(#bg)"/>
+  <rect width="160" height="256" fill="url(#glow)"/>
+  <!-- shoulder yoke -->
+  <path d="M0 0 H160 V20 L80 42 L0 20 Z" fill="url(#yoke)" filter="url(#sh)"/>
+  <path d="M0 16 L80 38 L160 16 V20 L80 42 L0 20 Z" fill="#B9520F" fill-opacity="0.7"/>
+  <!-- structured frame following the yoke -->
+  <path d="M10 32 L80 52 L150 32 V234 L138 246 H22 L10 234 Z" fill="none" stroke="#E8701A" stroke-opacity="0.8" stroke-width="4" stroke-linejoin="miter"/>
+  <!-- shield -->
+  <g filter="url(#sh)">
+    <path d="M80 64 L128 77 V118 C128 148 108 168 80 182 C52 168 32 148 32 118 V77 Z" fill="url(#field)" stroke="url(#or)" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+  <!-- MangoClient logo mango, cropped below the sparkle rays -->
+  <g clip-path="url(#fruitclip)" filter="url(#sh)">
+    <image href="{{MANGO_LOGO}}" x="23.9" y="53.2" width="112.64" height="112.64"/>
+  </g>
+  <!-- rank chevrons -->
+  <path d="M58 199 L80 211 L102 199" fill="none" stroke="#FFA526" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M58 216 L80 228 L102 216" fill="none" stroke="#E8701A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

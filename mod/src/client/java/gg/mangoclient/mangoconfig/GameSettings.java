@@ -1,5 +1,7 @@
 package gg.mangoclient.mangoconfig;
 
+import gg.mangoclient.mangoconfig.compat.Bridge;
+
 import gg.mangoclient.mangoconfig.compat.Compat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
@@ -32,6 +34,7 @@ public final class GameSettings {
 		GameOptions o = opts();
 		List<Option> rows = new ArrayList<>();
 
+		rows.add(new Option.Section("Display"));
 		rows.add(new Option.Range("fov", "Field of view", 70, 30, 110, "")
 			.bind(() -> o.getFov().getValue(), v -> o.getFov().setValue(v)));
 
@@ -61,6 +64,17 @@ public final class GameSettings {
 		// running before its own config is ready. That crashed a real instance.
 		// Vanilla's video settings still have the toggle; this is not the place.
 
+		rows.add(new Option.Section("World"));
+		rows.add(new Option.Range("entityDistance", "Entity distance", 100, 50, 500, "%").step(25)
+			.bind(() -> percent(o.getEntityDistanceScaling().getValue()),
+				v -> o.getEntityDistanceScaling().setValue(v / 100.0)));
+		rows.add(new Option.Range("biomeBlend", "Biome blend", 2, 0, 7, "")
+			.bind(() -> o.getBiomeBlendRadius().getValue(), v -> o.getBiomeBlendRadius().setValue(v))
+			.hint("Lower is faster; 0 shows hard edges between biomes."));
+		rows.add(new Option.Range("menuBlur", "Menu blur", 5, 0, 10, "")
+			.bind(() -> Compat.menuBlur(o), v -> Compat.setMenuBlur(o, v)));
+
+		rows.add(new Option.Section("Effects"));
 		rows.add(new Option.Bool("bobView", "View bobbing", true)
 			.bind(() -> o.getBobView().getValue(), v -> o.getBobView().setValue(v)));
 
@@ -83,6 +97,22 @@ public final class GameSettings {
 			.bind(() -> percent(o.getFovEffectScale().getValue()),
 				v -> o.getFovEffectScale().setValue(v / 100.0))
 			.hint("0% keeps the view steady while sprinting."));
+
+		// Damage tilt and the glint sliders arrived in 1.19.4.
+		net.minecraft.client.option.SimpleOption<Double> tilt = Bridge.damageTilt(o);
+		if (tilt != null) rows.add(new Option.Range("damageTilt", "Damage tilt", 100, 0, 100, "%")
+			.bind(() -> percent(tilt.getValue()),
+				v -> tilt.setValue(v / 100.0))
+			.hint("How far the camera shakes when you are hit."));
+		rows.add(new Option.Range("darknessPulse", "Darkness pulsing", 100, 0, 100, "%")
+			.bind(() -> percent(o.getDarknessEffectScale().getValue()),
+				v -> o.getDarknessEffectScale().setValue(v / 100.0)));
+		net.minecraft.client.option.SimpleOption<Double> glintSpeed = Bridge.glintSpeed(o);
+		if (glintSpeed != null) rows.add(new Option.Range("glintSpeed", "Enchant glint speed", 50, 0, 100, "%")
+			.bind(() -> percent(glintSpeed.getValue()), v -> glintSpeed.setValue(v / 100.0)));
+		net.minecraft.client.option.SimpleOption<Double> glintStrength = Bridge.glintStrength(o);
+		if (glintStrength != null) rows.add(new Option.Range("glintStrength", "Enchant glint strength", 75, 0, 100, "%")
+			.bind(() -> percent(glintStrength.getValue()), v -> glintStrength.setValue(v / 100.0)));
 
 		return rows;
 	}
@@ -108,7 +138,7 @@ public final class GameSettings {
 			.bind(() -> o.getShowSubtitles().getValue(), v -> o.getShowSubtitles().setValue(v)));
 
 		rows.add(new Option.Range("chatOpacity", "Chat opacity", 100, 0, 100, "%")
-			.bind(() -> percent(o.getChatOpacity().getValue()), v -> o.getChatOpacity().setValue(v / 100.0)));
+			.bind(() -> percent(Bridge.chatOpacity(o).getValue()), v -> Bridge.chatOpacity(o).setValue(v / 100.0)));
 
 		rows.add(new Option.Range("chatScale", "Chat scale", 100, 0, 100, "%")
 			.bind(() -> percent(o.getChatScale().getValue()), v -> o.getChatScale().setValue(v / 100.0)));

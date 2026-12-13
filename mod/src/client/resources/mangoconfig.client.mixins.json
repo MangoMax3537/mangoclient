@@ -2,10 +2,11 @@
 	"required": true,
 	"minVersion": "0.8",
 	"package": "gg.mangoclient.mangoconfig.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_${java}",
 	"client": [
 		"BlockOutlineMixin",
 		"BossBarHudMixin",
+		"CapeMixin",
 		"ChatHudMixin",
 		"ChatSlideMixin",
 		"ClientPlayNetworkHandlerMixin",
@@ -33,7 +34,14 @@
 		"SimpleOptionAccessor",
 		"HologramMixin",
 		"SkyboxMixin",
-		"SkyColourMixin"
+		"SkyColourMixin",
+		"PlayerRendererMixin",
+		"LivingRendererInvoker",
+		"ItemViewMixin",
+		"WeatherMixin",
+		"TimeOfDayMixin",
+		"HudExtrasMixin",
+		"ScreenOverlayMixin"${extraMixins}
 	],
 	"injectors": {
 		"defaultRequire": 1

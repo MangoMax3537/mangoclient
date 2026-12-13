@@ -26,7 +26,7 @@ MangoClient brings Modrinth discovery, separate Minecraft setups, and account sw
 - **Automatic Java setup** — a compatible local Java or the matching Eclipse Temurin runtime, with a per-instance override.
 - **Sensible memory** — 4 GB on 16 GB machines, 5 GB on 32 GB, 6 GB on 64 GB and more, adjustable per instance; packs can recommend their own value.
 - **Performance setup** — off by default; nothing is installed behind your back. Turn it on (`performanceMods`) and the launcher keeps Sodium, Lithium and FerriteCore in compatible Fabric and Quilt instances, respecting your own mods. Anything installed is listed in the instance's mod list and can be removed there.
-- **MangoConfig included** — an optional in-game HUD and settings layer with zoom, ping and armor displays, fullbright, Discord Rich Presence, Spotify sky lyrics and custom skyboxes.
+- **MangoConfig included** — an optional in-game HUD and settings layer with zoom, ping and armor displays, fullbright, Discord Rich Presence, Spotify sky lyrics, custom skyboxes, lots of visual settings and capes, wings and hats that other MangoClient players see.
 - **Looks like a game launcher** — a Minecraft-style angular design, backgrounds per Minecraft version (or your own), instance icons from real blocks read from your own game files, skeleton loading, smooth transitions, keyboard shortcuts (press `?`), a custom title bar and a settings search that understands aliases.
 - **Useful tools** — live server status with icons and quick join, screenshots, launcher/game/crash logs, mclo.gs sharing, storage controls, signed automatic updates.
 - **English and German UI.**
@@ -62,9 +62,9 @@ MangoClient checks GitHub Releases for updates and can install a new version fro
 
 ## MangoConfig compatibility
 
-MangoConfig `1.12.0` is bundled for Fabric and Quilt profiles running these Minecraft versions:
+MangoConfig `1.13.0` is bundled for Fabric and Quilt profiles running these Minecraft versions:
 
-`1.20.5`, `1.20.6`, and every supported release from `1.21` through `1.21.11`.
+every release from `1.19` through `1.21.11` (built from `mod/`, Yarn names) and `26.1` through `26.4` (built from `mod26/`, Mojang's names, since Minecraft 26 ships unobfuscated).
 
 MangoConfig is managed by the launcher and can be disabled globally or per profile. It is kept out of the regular mod list because it ships as part of MangoClient rather than as a separately installed Modrinth project.
 
@@ -82,7 +82,7 @@ Microsoft sign-in tokens are encrypted with a random key that exists only on you
 
 Optional telemetry powers the public install and online counters. When enabled, it sends only a random installation ID, the MangoClient version, and the operating-system platform. It does not send a Minecraft account, player name, or hardware information, and it can be disabled in Settings.
 
-While you are in game, MangoConfig sends a presence heartbeat so other MangoClient players see your mango badge. It contains your Minecraft UUID and name, the Minecraft and MangoConfig versions, and the address of the server you are on (or "singleplayer"). Only the badge and the online count are public; the rest is visible to MangoClient staff only.
+While you are in game, MangoConfig sends a presence heartbeat so other MangoClient players see your mango badge. It contains your Minecraft UUID and name, the Minecraft and MangoConfig versions, and the address of the server you are on (or "singleplayer"). Only the badge and the online count are public; the rest is visible to MangoClient staff only. The cosmetics you pick (cape, wings, hat) are stored on the presence server under your UUID and shown to other MangoClient players near you; to change them, the mod proves the account is yours through Mojang's session server, the same check a Minecraft server does when you join.
 
 ## Development
 

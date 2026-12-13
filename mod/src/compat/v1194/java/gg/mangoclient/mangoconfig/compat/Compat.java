@@ -1,0 +1,199 @@
+package gg.mangoclient.mangoconfig.compat;
+
+import gg.mangoclient.mangoconfig.mixin.GameRendererAccessor;
+import net.minecraft.client.gl.PostEffectProcessor;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.GameRenderer;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.font.TextRenderer;
+import gg.mangoclient.mangoconfig.gui.DrawContext;
+import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.option.SimpleOption;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.util.Window;
+import net.minecraft.text.Style;
+import net.minecraft.util.Identifier;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The 1.19.4 face: as 1.20-1.20.1, but drawing goes through mangoconfig's DrawContext stand-in: fonts go by Identifier, authlib says getId(), and
+ * DrawContext still carries the 3D MatrixStack, so the 2D calls pick up a z.
+ */
+public final class Compat {
+	private Compat() {
+	}
+
+	public static Style withFont(Style style, Identifier font) {
+		return style.withFont(font);
+	}
+
+	public static UUID profileId(GameProfile profile) {
+		return profile.getId();
+	}
+
+	public static void push(DrawContext ctx) {
+		ctx.getMatrices().push();
+	}
+
+	public static void pop(DrawContext ctx) {
+		ctx.getMatrices().pop();
+	}
+
+	public static void translate(DrawContext ctx, float x, float y) {
+		ctx.getMatrices().translate(x, y, 0);
+	}
+
+	public static void scale(DrawContext ctx, float sx, float sy) {
+		ctx.getMatrices().scale(sx, sy, 1);
+	}
+	public static SimpleOption<Boolean> vignette(GameOptions options) {
+		return null;
+	}
+	/** Menu blur on a 0-10 scale; 1.20.5/6 keep it as a 0-1 fraction. */
+	public static int menuBlur(GameOptions options) {
+		return 0; // menu blur arrived in 1.20.5
+	}
+	public static void setMenuBlur(GameOptions options, int v) {
+
+	}
+	public static boolean isKeyPressed(Window window, int key) {
+		return InputUtil.isKeyPressed(window.getHandle(), key);
+	}
+	/** No sprite atlas before 1.20.2: GUI sprites are not drawn. */
+	public static void drawGuiTexture(DrawContext ctx, Identifier sprite, int x, int y, int w, int h) {
+	}
+	public static void drawTexture(DrawContext ctx, Identifier texture, int x, int y, int w, int h) {
+		ctx.drawTexture(texture, x, y, 0f, 0f, w, h, w, h);
+	}
+	/** A whole texture multiplied by {@code argb}: the client UI's white glyphs in any colour. */
+	public static void drawTextureTinted(DrawContext ctx, Identifier texture, int x, int y, int w, int h, int argb) {
+		com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f, (argb & 0xFF) / 255f, ((argb >>> 24) & 0xFF) / 255f);
+		com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+		ctx.drawTexture(texture, x, y, 0f, 0f, w, h, w, h);
+		com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+	}
+	/** A GUI sprite from the atlas (widget/button ...), nine-sliced as its metadata says. */
+	public static void drawSprite(DrawContext ctx, Identifier sprite, int x, int y, int w, int h) {
+	}
+
+	/** A square texture repeated over the rectangle, starting at (u, v) - menu backgrounds and separators. */
+	public static void drawTiled(DrawContext ctx, Identifier texture, int x, int y, int w, int h, int u, int v, int size) {
+		ctx.drawTexture(texture, x, y, (float) u, (float) v, w, h, size, size);
+	}
+
+	/** Builds a screen without showing it, running every mod's hooks on it (see MangoTitleScreen). */
+	public static void initScreen(Screen screen, MinecraftClient client, int width, int height) {
+		screen.init(client, width, height);
+	}
+
+	/** Presses a button as a click on it would. */
+	public static void press(net.minecraft.client.gui.widget.ClickableWidget widget) {
+		if (widget instanceof net.minecraft.client.gui.widget.PressableWidget p) {
+			p.onPress();
+		}
+	}
+
+	public static List<ItemStack> mainStacks(PlayerInventory inventory) {
+		return inventory.main;
+	}
+	public static void drawStackOverlay(DrawContext ctx, TextRenderer font, ItemStack stack, int x, int y) {
+		ctx.drawItemInSlot(font, stack, x, y);
+	}
+	public static Identifier vanillaId(String path) {
+		return Identifier.of("minecraft", path);
+	}
+
+	public static int scaleFactor(Window window) {
+		return (int) window.getScaleFactor();
+	}
+
+	public static void setScaleFactor(Window window, int scale) {
+		window.setScaleFactor(scale);
+	}
+
+	public static void resize(Screen screen, MinecraftClient client, int width, int height) {
+		screen.resize(client, width, height);
+	}
+
+	/** The post chain for a saturation step; loadPostProcessor wants its full path. */
+	public static Identifier saturationEffect(int percent) {
+		return Identifier.of("mangoconfig", "shaders/post/saturation_" + pad(percent) + ".json");
+	}
+
+	public static Identifier postEffect(GameRenderer renderer) {
+		PostEffectProcessor processor = renderer.getPostProcessor();
+		return processor == null ? null : Identifier.tryParse(processor.getName());
+	}
+
+	public static void setPostEffect(GameRenderer renderer, Identifier id) {
+		((GameRendererAccessor) renderer).mangoconfig$loadPostProcessor(id);
+	}
+
+	public static void clearPostEffect(GameRenderer renderer) {
+		renderer.disablePostProcessor();
+	}
+
+	private static String pad(int percent) {
+		return String.format(java.util.Locale.ROOT, "%03d", percent);
+	}
+
+	/** The signed-in player's face, hat layer included, for the home screen. */
+	public static void drawFace(DrawContext ctx, MinecraftClient client, int x, int y, int size) {
+		com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, client.getSkinProvider().loadSkin(client.getSession().getProfile()));
+		net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx.getMatrices(), x, y, size);
+	}
+
+	/** The vanilla button click, for screens that draw their own buttons. */
+	public static void clickSound(MinecraftClient client) {
+		client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(
+			net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+	}
+
+	// --- cosmetics ----------------------------------------------------------
+
+	/** Moves the stack onto a model part: its pivot and its rotation. */
+	public static void transform(net.minecraft.client.model.ModelPart part, net.minecraft.client.util.math.MatrixStack matrices) {
+		part.rotate(matrices);
+	}
+
+	/** Opaque entity texture, back faces culled. */
+	public static net.minecraft.client.render.RenderLayer cutout(Identifier texture) {
+		return net.minecraft.client.render.RenderLayer.getEntityCutout(texture);
+	}
+
+	/** What a server asks Mojang about when it checks who joined. */
+	public static com.mojang.authlib.minecraft.MinecraftSessionService sessionService(net.minecraft.client.MinecraftClient client) {
+		return client.getSessionService();
+	}
+
+	/** How far an entity moved sideways since the last tick, squared. */
+	public static double movedSq(net.minecraft.entity.Entity entity) {
+		double dx = entity.getX() - entity.prevX;
+		double dz = entity.getZ() - entity.prevZ;
+		return dx * dx + dz * dz;
+	}
+
+	/**
+	 * The first-person item draw, with its full descriptor: renderItem is
+	 * overloaded, and a mixin target without one is left unmapped in the jar
+	 * (it would only ever match in the development environment).
+	 */
+	public static final String HELD_RENDER_ITEM = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V";
+
+	/**
+	 * A batch of plain quads (x0, y0, x1, y1, top colour, bottom colour per
+	 * quad). Nothing here charges per element, so they are simply drawn.
+	 */
+	public static void quads(DrawContext ctx, int[] d, int n) {
+		for (int i = 0; i < n; i++) {
+			int o = i * 6;
+			if (d[o + 4] == d[o + 5]) ctx.fill(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4]);
+			else ctx.fillGradient(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5]);
+		}
+	}
+}

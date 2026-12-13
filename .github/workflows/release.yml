@@ -57,6 +57,8 @@ jobs:
           echo "version=${conf}" >> "$GITHUB_OUTPUT"
       - name: MangoConfig jars match mod_version
         run: node scripts/check-jars.mjs
+      - name: Check MangoConfig mixin targets are remapped
+        run: python3 scripts/check-mixin-targets.py bundle/mangoconfig/*.jar
 
   ui:
     name: Build UI once

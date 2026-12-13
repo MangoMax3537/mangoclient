@@ -1,0 +1,31 @@
+package gg.mangoclient.mangoconfig.mixin;
+
+import gg.mangoclient.mangoconfig.MangoTitleScreen;
+import gg.mangoclient.mangoconfig.Visuals;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** 26.1: the client itself opens screens. */
+@Mixin(Minecraft.class)
+public class ScreenHookMixin {
+	// MangoClient's own home screen, every time vanilla would show its title
+	// screen - including a null screen outside a world, which vanilla turns into
+	// a title screen further down this same method.
+	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
+	private Screen mangoconfig$homeScreen(Screen screen) {
+		if (!gg.mangoclient.mangoconfig.ClientTheme.titleScreen.get()) return screen;
+		if (screen instanceof TitleScreen || (screen == null && Minecraft.getInstance().level == null)) return new MangoTitleScreen();
+		return screen;
+	}
+
+	@Inject(method = "setScreen", at = @At("RETURN"))
+	private void mangoconfig$screenScale(Screen screen, CallbackInfo ci) {
+		Visuals.applyGuiScale(Minecraft.getInstance());
+	}
+}

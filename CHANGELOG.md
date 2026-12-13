@@ -1,3 +1,19 @@
+### MangoClient 2.2.0
+
+- Ships MangoConfig 1.13.0 (below): a new menu, cosmetics synced between players, and support for every Minecraft version from 1.19 to 26.4.
+- **Fixed: Minecraft crashing on Apple Silicon Macs with "Failed to locate library: liblwjgl.dylib".** The launcher reused an Intel (x86_64) Java left over from an older version; it now skips a managed Java built for another processor and downloads the right one.
+
+### MangoConfig 1.13.0
+
+- **Every version from 1.19 to 26.4.** MangoConfig now ships for 30 Minecraft versions: 1.19 to 1.19.4, 1.20 to 1.20.4 and 26.1 to 26.4 are new, next to 1.20.5 to 1.21.11. A few features need newer versions: lyrics holograms and Custom Sky work on 1.21.11 and 26.1.x (elsewhere the lyrics stay on screen), the menu blur slider needs 1.20.5, the Ping module needs 1.20.2, and keybinds saved before 26.3 are moved to the new key codes automatically.
+- **A new menu.** MangoConfig is rebuilt from the ground up: a window with the pages down a side bar, mods as cards with an Enabled/Disabled pill and a gear into their settings, search across every page, All/Enabled/Disabled filters, smooth animations and the Poppins typeface. The vanilla-styled "Minecraft" look is gone. Theme options (accent colour, card size, descriptions, animation speed, menu blur) are on the Settings page.
+- **Cosmetics.** Capes (Mango, Sunset, Midnight, Aurora, Ocean, Sakura, Ember, Forest, plus Mango+ and Staff capes), wings (Angel, Demon, Butterfly, Phoenix, Crystal) and hats (Crown, Top Hat, Halo, Horns, Mango) on the new Cosmetics page. Everyone on MangoClient sees what you wear: your pick is synced through the presence server after Mojang confirms the account is yours, the same check a server does at login. Offline accounts can still wear them, but only they see them. Picked capes also show on an elytra; wings hide while one is worn. All of it is hand-made HD art: capes at 16x the vanilla resolution (the Mango, Mango+ and Staff capes carry the MangoClient logo), wings with a hinged outer section that beats in a wave, hard in the air, quicker when sprinting and tucked in when sneaking (Phoenix and Crystal glow in the dark), and sculpted 3D hats built from many shaped pieces.
+- **Mod Menu.** MangoConfig shows up in Mod Menu's list with its own config screen.
+- **Flashback and other mods' buttons** on the home screen are easier to find.
+- **New visual settings.** Item View (hand position and scale, no switch animation), Particles (amount, extra hit particles, hide block breaking, rain splashes and potion swirls), Weather & Time (client-side clear, rain or thunder, and a fixed time of day).
+- **Overlays.** Low Fire (with a height slider), Hide Pumpkin, Hide Frost, Hide Vignette and Hide Underwater.
+- **A fast menu on 1.21.6 and newer.** The menu's rounded, anti-aliased shapes are now handed to the game as one batch each, not as hundreds of single-pixel fills, which the GUI renderer since 1.21.6 sorts one by one. The Cosmetics page went from about 1 FPS to over 100 FPS.
+
 ### MangoClient 2.1.1
 
 - Ships MangoConfig 1.12.0 (below): Sky Lyrics, Custom Sky skyboxes and the Now Playing module.

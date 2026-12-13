@@ -27,8 +27,6 @@ public class ConfigFile {
 
 	public boolean hudEnabled = true;
 	public boolean fullbright = false;
-	/** Which look the screens wear: "client" or "minecraft" (see Ui.Look). */
-	public String look = "client";
 
 	private final Path file;
 
@@ -58,7 +56,6 @@ public class ConfigFile {
 
 		if (root.has("hudEnabled")) hudEnabled = root.get("hudEnabled").getAsBoolean();
 		if (root.has("fullbright")) fullbright = root.get("fullbright").getAsBoolean();
-		if (root.has("look")) look = root.get("look").getAsString();
 		// Older files kept the open key at the top level.
 		if (root.has("openKey")) Mods.openKey.value = root.get("openKey").getAsInt();
 
@@ -68,6 +65,8 @@ public class ConfigFile {
 			for (Option option : Pvp.all()) option.load(settings);
 			for (Option option : Visuals.all()) option.load(settings);
 			for (Option option : gg.mangoclient.mangoconfig.lyrics.Lyrics.all()) option.load(settings);
+			for (Option option : ClientTheme.all()) option.load(settings);
+			for (Option option : Cosmetics.all()) option.load(settings);
 			// Older files sized both crosshair axes with one slider.
 			if (settings.has("crosshairSize") && !settings.has("crosshairWidth")) {
 				Mods.crosshairWidth.set(settings.get("crosshairSize").getAsInt());
@@ -87,13 +86,14 @@ public class ConfigFile {
 		JsonObject root = new JsonObject();
 		root.addProperty("hudEnabled", hudEnabled);
 		root.addProperty("fullbright", fullbright);
-		root.addProperty("look", look);
 
 		JsonObject settings = new JsonObject();
 		for (Option option : Mods.all()) option.save(settings);
 		for (Option option : Pvp.all()) option.save(settings);
 		for (Option option : Visuals.all()) option.save(settings);
 		for (Option option : gg.mangoclient.mangoconfig.lyrics.Lyrics.all()) option.save(settings);
+		for (Option option : ClientTheme.all()) option.save(settings);
+		for (Option option : Cosmetics.all()) option.save(settings);
 		root.add("mods", settings);
 
 		JsonObject mods = new JsonObject();

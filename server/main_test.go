@@ -15,6 +15,7 @@ func setupHandlers(t *testing.T, password string) (http.Handler, http.Handler) {
 	dir := t.TempDir()
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
+	cosmetics = NewCosmetics(dir)
 	admin = NewAdmin(password)
 	return newLegacyMux(), newWebMux()
 }

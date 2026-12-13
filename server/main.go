@@ -58,6 +58,7 @@ func main() {
 
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
+	cosmetics = NewCosmetics(dir)
 	admin = NewAdmin(os.Getenv("MANGO_ADMIN_PASSWORD"))
 
 	go store.Maintain()
@@ -100,6 +101,11 @@ func newLegacyMux() http.Handler {
 	mux.Handle("/v1/heartbeat", public.wrap(method(http.MethodPost, http.HandlerFunc(handleHeartbeat))))
 	mux.Handle("/v1/query", public.wrap(method(http.MethodPost, http.HandlerFunc(handleQuery))))
 	mux.Handle("/v1/launcher", telemetry.wrap(method(http.MethodPost, http.HandlerFunc(handleLauncher))))
+	// Each change of loadout costs a round trip to Mojang, so it gets a
+	// tighter budget than the presence calls a mod makes every few seconds.
+	wardrobe := newIPLimiter(30, 10, 100_000)
+	mux.Handle("/v1/cosmetics/challenge", wardrobe.wrap(method(http.MethodPost, http.HandlerFunc(handleCosmeticsChallenge))))
+	mux.Handle("/v1/cosmetics/set", wardrobe.wrap(method(http.MethodPost, http.HandlerFunc(handleCosmeticsSet))))
 	return securityHeaders(publicCORS(mux))
 }
 
@@ -185,7 +191,12 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	store.Beat(body.UUID, BeatInfo{Name: body.Name, MC: body.MC, Mod: body.Mod, Server: body.Server})
-	writeJSON(w, map[string]any{"ok": true, "rank": ranks.Of(body.UUID)})
+	answer := map[string]any{"ok": true, "rank": ranks.Of(body.UUID)}
+	// Your own loadout, so a fresh install picks up what you wore before.
+	if loadout, ok := cosmetics.Of(body.UUID); ok {
+		answer["cosmetics"] = loadout
+	}
+	writeJSON(w, answer)
 }
 
 func handleQuery(w http.ResponseWriter, r *http.Request) {
@@ -199,9 +210,11 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 		body.UUIDs = body.UUIDs[:512]
 	}
 	online := store.Online(body.UUIDs)
-	// "online" is what mods before 1.8.0 read; "ranks" is additive, so an old
-	// mod keeps working and a new one gets the colours.
-	writeJSON(w, map[string]any{"online": online, "ranks": ranks.Lookup(body.UUIDs)})
+	// "online" is what mods before 1.8.0 read; "ranks" and "cosmetics" are
+	// additive, so an old mod keeps working and a new one gets the extras.
+	// Cosmetics only for those on MangoClient right now: someone who left it
+	// is not wearing them any more.
+	writeJSON(w, map[string]any{"online": online, "ranks": ranks.Lookup(body.UUIDs), "cosmetics": cosmetics.Lookup(online)})
 }
 
 // --- the launcher -----------------------------------------------------------

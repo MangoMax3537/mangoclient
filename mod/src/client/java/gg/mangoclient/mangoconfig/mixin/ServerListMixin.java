@@ -47,7 +47,7 @@ public abstract class ServerListMixin {
 		}
 		servers.removeIf(ServerListMixin::mangoconfig$isPartner);
 		if (partner == null) {
-			partner = new ServerInfo(MANGO_PARTNER_NAME, MANGO_PARTNER_ADDRESS, ServerInfo.ServerType.OTHER);
+			partner = gg.mangoclient.mangoconfig.compat.Bridge.serverInfo(MANGO_PARTNER_NAME, MANGO_PARTNER_ADDRESS);
 		}
 		changed |= matches != 1
 			|| !MANGO_PARTNER_NAME.equals(partner.name)

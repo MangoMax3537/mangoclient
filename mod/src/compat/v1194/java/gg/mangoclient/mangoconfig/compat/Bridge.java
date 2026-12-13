@@ -1,0 +1,127 @@
+package gg.mangoclient.mangoconfig.compat;
+
+import com.mojang.authlib.GameProfile;
+import gg.mangoclient.mangoconfig.gui.DrawContext;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.network.ServerInfo;
+import java.util.UUID;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.text.Text;
+
+/** The 1.19.4 side of Bridge: as 1.20-1.20.1, and items draw through ItemRenderer on a MatrixStack. */
+public final class Bridge {
+	private Bridge() {
+	}
+
+	/** A new chat line: the private addMessage every public one ends in. */
+	/** The chat's draw call inside InGameHud.render (pre-1.20 builds' ChatSlideMixin). */
+	public static final String CHAT_RENDER = "Lnet/minecraft/client/gui/hud/ChatHud;render(Lnet/minecraft/client/util/math/MatrixStack;III)V";
+
+	public static final String CHAT_LINE = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;ILnet/minecraft/client/gui/hud/MessageIndicator;Z)V";
+
+	public static Text effectName(StatusEffectInstance effect) {
+		return effect.getEffectType().getName();
+	}
+
+	public static void joinServer(MinecraftClient mc, UUID uuid, String token, String serverId) throws Exception {
+		Compat.sessionService(mc).joinServer(new GameProfile(uuid, mc.getSession().getUsername()), token, serverId);
+	}
+
+	public static ServerInfo serverInfo(String name, String address) {
+		return new ServerInfo(name, address, false);
+	}
+
+	/** Play has no ping packet before 1.20.2: the ping module stays empty. */
+	public static boolean sendPing(ClientPlayNetworkHandler handler, long now) {
+		return false;
+	}
+
+	/** No height setter yet; mod icon buttons are square already. */
+	public static void setSize(ClickableWidget widget, int w, int h) {
+		widget.setWidth(w);
+	}
+
+	/** Draws another mod's widget where the title screen put it. */
+	public static void renderWidget(ClickableWidget widget, DrawContext ctx, int mouseX, int mouseY) {
+		widget.render(ctx.getMatrices(), mouseX, mouseY, 0f);
+	}
+
+	public static void drawItem(DrawContext ctx, ItemStack stack, int x, int y) {
+		MinecraftClient.getInstance().getItemRenderer().renderInGuiWithOverrides(ctx.getMatrices(), stack, x, y);
+	}
+
+	public static void drawItemOverlay(DrawContext ctx, TextRenderer font, ItemStack stack, int x, int y) {
+		MinecraftClient.getInstance().getItemRenderer().renderGuiItemOverlay(ctx.getMatrices(), font, stack, x, y);
+	}
+
+	public static net.minecraft.client.option.SimpleOption<Double> damageTilt(net.minecraft.client.option.GameOptions o) {
+		return o.getDamageTiltStrength();
+	}
+
+	public static net.minecraft.client.option.SimpleOption<Double> glintSpeed(net.minecraft.client.option.GameOptions o) {
+		return o.getGlintSpeed();
+	}
+
+	public static net.minecraft.client.option.SimpleOption<Double> glintStrength(net.minecraft.client.option.GameOptions o) {
+		return o.getGlintStrength();
+	}
+
+	/** A resource served from the mod's own jar (or a player's file), as if the vanilla pack held it. */
+	public static net.minecraft.resource.Resource resource(java.util.concurrent.Callable<java.io.InputStream> opener) {
+		return new net.minecraft.resource.Resource(MinecraftClient.getInstance().getDefaultResourcePack(), () -> open(opener));
+	}
+
+	private static java.io.InputStream open(java.util.concurrent.Callable<java.io.InputStream> opener) throws java.io.IOException {
+		try {
+			return opener.call();
+		} catch (java.io.IOException | RuntimeException e) {
+			throw e;
+		} catch (Exception e) {
+			throw new java.io.IOException(e);
+		}
+	}
+
+	public static void rotateY(net.minecraft.client.util.math.MatrixStack matrices, float radians) {
+		matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation(radians));
+	}
+
+	public static void rotateZ(net.minecraft.client.util.math.MatrixStack matrices, float radians) {
+		matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotation(radians));
+	}
+
+	public static void setPos(ClickableWidget widget, int x, int y) {
+		widget.setX(x);
+		widget.setY(y);
+	}
+
+	public static net.minecraft.util.Identifier particleId(net.minecraft.particle.ParticleType<?> type) {
+		return net.minecraft.registry.Registries.PARTICLE_TYPE.getId(type);
+	}
+
+	public static int fps(MinecraftClient mc) {
+		return mc.getCurrentFps();
+	}
+
+	public static UUID sessionUuid(MinecraftClient mc) {
+		return mc.getSession().getUuidOrNull();
+	}
+
+	public static net.minecraft.client.option.SimpleOption<Double> chatOpacity(net.minecraft.client.option.GameOptions o) {
+		return o.getChatOpacity();
+	}
+
+	public static void enableScissor(int x1, int y1, int x2, int y2) {
+		net.minecraft.client.gui.DrawableHelper.enableScissor(x1, y1, x2, y2);
+	}
+
+	public static void disableScissor() {
+		net.minecraft.client.gui.DrawableHelper.disableScissor();
+	}
+
+	/** GameRenderer's hurt tilt; Yarn renamed it in 1.19.4. */
+	public static final String HURT_TILT = "tiltViewWhenHurt";
+}

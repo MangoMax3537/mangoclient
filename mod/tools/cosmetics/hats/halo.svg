@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">
+  <!-- Halo: warm white-gold (amber-50..amber-600); inner walls and crest burn brightest. -->
+  <defs>
+    <linearGradient id="topA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset="0.45" stop-color="#FEF3C7"/><stop offset="0.6" stop-color="#FDE68A"/><stop offset="0.88" stop-color="#FBBF24"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+    <linearGradient id="botA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D97706"/><stop offset="0.5" stop-color="#F59E0B"/><stop offset="1" stop-color="#FBBF24"/></linearGradient>
+    <linearGradient id="outA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCD34D"/><stop offset="0.4" stop-color="#FBBF24"/><stop offset="1" stop-color="#D97706"/></linearGradient>
+    <linearGradient id="inA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset="1" stop-color="#FDE68A"/></linearGradient>
+    <linearGradient id="topB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.4" stop-color="#FFFBEB"/><stop offset="0.8" stop-color="#FEF3C7"/><stop offset="1" stop-color="#FDE68A"/></linearGradient>
+    <linearGradient id="botB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="0.5" stop-color="#FCD34D"/><stop offset="1" stop-color="#FEF3C7"/></linearGradient>
+    <linearGradient id="outB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset="0.25" stop-color="#FDE68A"/><stop offset="0.75" stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/></linearGradient>
+    <linearGradient id="inB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4CC"/><stop offset="0.5" stop-color="#FEE9A0"/><stop offset="1" stop-color="#FCD34D"/></linearGradient>
+  </defs>
+  <!-- band A: uv (0,0), size 2.214 x 0.6 x 1.45 -->
+  <rect x="1.45" y="0" width="2.214" height="1.45" fill="url(#topA)"/>
+  <rect x="3.664" y="0" width="2.214" height="1.45" fill="url(#botA)"/>
+  <rect x="0" y="1.45" width="1.45" height="0.66" fill="url(#outA)"/>
+  <rect x="1.45" y="1.45" width="2.214" height="0.66" fill="url(#outA)"/>
+  <rect x="3.664" y="1.45" width="1.45" height="0.66" fill="url(#outA)"/>
+  <rect x="5.114" y="1.45" width="2.214" height="0.66" fill="url(#inA)"/>
+  <!-- band B: uv (0,3), size 1.967 x 1.1 x 0.8 -->
+  <rect x="0.8" y="3" width="1.967" height="0.8" fill="url(#topB)"/>
+  <rect x="2.767" y="3" width="1.967" height="0.8" fill="url(#botB)"/>
+  <rect x="0" y="3.8" width="0.8" height="1.16" fill="url(#outB)"/>
+  <rect x="0.8" y="3.8" width="1.967" height="1.16" fill="url(#outB)"/>
+  <rect x="2.767" y="3.8" width="0.8" height="1.16" fill="url(#outB)"/>
+  <rect x="3.567" y="3.8" width="1.967" height="1.16" fill="url(#inB)"/>
+</svg>

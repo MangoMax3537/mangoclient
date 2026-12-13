@@ -1,0 +1,134 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+// Minecraft 26.x ships unobfuscated: no Yarn, no remapping, Mojang's own
+// names throughout. `-PmcVer=26.2` picks the Minecraft version; per-version
+// API deltas live in src/v/<delta>/java (see `delta` below).
+def mcVer = project.hasProperty('mcVer') ? project.mcVer : project.minecraft_version
+
+// Only what differs between 26.x releases lives outside src/client, one
+// directory per axis, picked by the Minecraft version:
+//   gui   g1 - 26.1.x : Minecraft holds the screen, Gui is the HUD
+//         g2 - 26.2+  : Gui holds the screen, the HUD is Hud
+//   world w1 - 26.1.x : holograms and skybox via immediate buffer sources
+//         w0 - 26.2+  : stubs (no immediate buffers any more)
+def (maj, min) = (mcVer.split('\\.') + ['0']).take(2).collect { it as int }
+def at = { int m -> maj > 26 || (maj == 26 && min >= m) }
+def gui = at(2) ? 'g2' : 'g1'
+def world = at(2) ? 'w0' : 'w1'
+//   compat c1 - 26.1-26.2 : Compat/CompatScreen for GLFW input and the old screen render signature
+//          c2 - 26.3      : SDL input (scancodes), Blaze3D.openUri, Selector-based resource listing
+//          c3 - 26.4+     : like c2, plus screens/widgets render without mouse args, GuiPipeline
+def compat = at(4) ? 'c3' : (at(3) ? 'c2' : 'c1')
+//   hooks  k1 - 26.1-26.2 : GameRenderer post effect slot, ItemInHandRenderer, clock manager, totem in GameRenderer
+//          k2 - 26.3+     : requested post effect list, FirstPersonHandsAndItemsRenderer, clock instances, totem in LocalPlayer
+def hooks = at(3) ? 'k2' : 'k1'
+//   compat/keys glfw - up to 26.2 : key options hold GLFW codes (config marker "glfw")
+//               sdl  - 26.3+      : SDL scancodes (marker "sdl"); unmarked configs are migrated
+def keys = at(3) ? 'sdl' : 'glfw'
+//   fx     e - up to 26.3 : saturation post chains on core/screenquad
+//          f - 26.4+      : the same chains on core/screentriangle
+def fx = at(4) ? 'f' : 'e'
+
+version = "${project.mod_version}+mc${mcVer}"
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"mangoconfig" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+sourceSets {
+	client {
+		java {
+			srcDir "src/gui/${gui}/java"
+			srcDir "src/world/${world}/java"
+			srcDir "src/compat/${compat}/java"
+			srcDir "src/hooks/${hooks}/java"
+			srcDir "src/compat/keys/${keys}/java"
+		}
+		resources {
+			srcDir "src/fx/${fx}/resources"
+		}
+	}
+}
+
+repositories {
+	// Mod Menu, compiled against for its config-screen hook only (never shipped).
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/releases/'
+	}
+	// The only home DiscordIPC has; see the dependency below.
+	maven {
+		name = 'JitPack'
+		url = 'https://jitpack.io'
+	}
+}
+
+// Discord Rich Presence. jagrosh never cut a tag or a release, so there is no
+// `v0.4` to depend on and nothing on Maven Central either - JitPack can only
+// build a commit, and this is master's head, pinned so the build stays the
+// same tomorrow.
+def discordIpc = 'com.github.jagrosh:DiscordIPC:a8d6631cc90b25f1ede2178b99ad19d016f002a0'
+def junixsocket = '2.6.2'
+
+dependencies {
+	minecraft "com.mojang:minecraft:${mcVer}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	// Only ModMenuApi and ConfigScreenFactory are used, and those two have not
+	// changed shape since Mod Menu 2, so one version compiles for every
+	// Minecraft here. The entrypoint is only loaded when Mod Menu is present.
+	compileOnly('com.terraformersmc:modmenu:18.0.2') { transitive = false }
+	// No Fabric API on purpose: the launcher drops this jar into every instance
+	// it starts, so the one thing it must not do is fail to load because a
+	// profile happens not to carry the API. One mixin covers what it needs.
+
+	// slf4j is excluded on purpose: Minecraft already carries it, and a second
+	// copy on the classpath is how a logging framework stops logging.
+	implementation(discordIpc) {
+		exclude group: 'org.slf4j'
+	}
+
+	// Nested into the jar, because that jar is dropped into instances we do not
+	// control: whatever DiscordIPC needs has to travel with it, or the first
+	// thing the player sees is a NoClassDefFoundError. Each one is listed by
+	// hand - `include` does not follow transitives - and non-transitively, so
+	// slf4j cannot come back in through junixsocket.
+	include(discordIpc) { transitive = false }
+	include('org.json:json:20251224') { transitive = false }
+	include("com.kohlschutter.junixsocket:junixsocket-common:${junixsocket}") { transitive = false }
+	include("com.kohlschutter.junixsocket:junixsocket-native-common:${junixsocket}") { transitive = false }
+}
+
+
+processResources {
+	inputs.property 'version', project.mod_version
+	inputs.property 'minecraft', mcVer
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': project.mod_version, 'minecraft': mcVer
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xmaxerrs', '5000']
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

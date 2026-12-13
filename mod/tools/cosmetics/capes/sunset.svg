@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="256" viewBox="0 0 160 256" data-inner="#24103F">
+  <!-- Synthwave sunset. Palette: violet #2E1065, magenta #C026D3, rose #F0367A, amber #FCD34D, ink #160A2B -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1C0A42"/>
+      <stop offset="0.28" stop-color="#3F1A8A"/>
+      <stop offset="0.52" stop-color="#8A1FA6"/>
+      <stop offset="0.68" stop-color="#D2347E"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF4C2"/>
+      <stop offset="0.28" stop-color="#FDD247"/>
+      <stop offset="0.6" stop-color="#FF8A3D"/>
+      <stop offset="0.9" stop-color="#FF3F7C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFB347" stop-opacity="0.8"/>
+      <stop offset="0.5" stop-color="#F43F5E" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#C026D3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2C0F55"/>
+      <stop offset="1" stop-color="#110526"/>
+    </linearGradient>
+    <linearGradient id="mtnBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6D2A9A"/>
+      <stop offset="1" stop-color="#3A1468"/>
+    </linearGradient>
+    <linearGradient id="mtnFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A0F52"/>
+      <stop offset="1" stop-color="#18082F"/>
+    </linearGradient>
+    <linearGradient id="gridFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.25"/>
+      <stop offset="0.4" stop-color="#fff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="trim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C084FC"/>
+      <stop offset="0.6" stop-color="#F472B6"/>
+      <stop offset="1" stop-color="#FDBA74"/>
+    </linearGradient>
+    <!-- cut-out bands across the lower half of the sun, widening toward the horizon -->
+    <mask id="sunBands">
+      <rect width="160" height="256" fill="#fff"/>
+      <rect x="0" y="133" width="160" height="4" fill="#000"/>
+      <rect x="0" y="144" width="160" height="5" fill="#000"/>
+      <rect x="0" y="155" width="160" height="6" fill="#000"/>
+      <rect x="0" y="165" width="160" height="7" fill="#000"/>
+    </mask>
+    <mask id="gridMask">
+      <rect x="0" y="172" width="160" height="84" fill="url(#gridFade)"/>
+    </mask>
+    <filter id="blur3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.62" stop-color="#0B0418" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0B0418" stop-opacity="0.5"/>
+    </radialGradient>
+  </defs>
+
+  <!-- sky -->
+  <rect width="160" height="256" fill="url(#sky)"/>
+
+  <!-- a few stars, all at least 4px -->
+  <g fill="#F5D0FE">
+    <circle cx="30" cy="36" r="2.4" opacity="0.8"/>
+    <circle cx="124" cy="28" r="2.8" opacity="0.9"/>
+    <circle cx="112" cy="64" r="2" opacity="0.6"/>
+    <circle cx="44" cy="72" r="2" opacity="0.55"/>
+  </g>
+
+  <!-- sun glow -->
+  <circle cx="80" cy="134" r="78" fill="url(#glow)"/>
+
+  <!-- banded sun, horizon cuts its base -->
+  <circle cx="80" cy="134" r="50" fill="url(#sun)" mask="url(#sunBands)"/>
+
+  <!-- back ridge: low, asymmetric, only grazing the sun's flanks -->
+  <path d="M0 172 L0 132 L10 126 L22 116 L32 128 L40 124 L52 142 L60 152 L70 166 L80 172 Z" fill="url(#mtnBack)"/>
+  <path d="M160 172 L160 138 L150 128 L138 120 L128 134 L118 138 L108 154 L98 166 L90 172 Z" fill="url(#mtnBack)"/>
+  <!-- sun-facing facets catch a little warm light -->
+  <g fill="#E879F9" opacity="0.22">
+    <path d="M22 116 L32 128 L40 124 L52 142 L60 152 L70 166 L80 172 L44 172 L30 140 Z"/>
+    <path d="M138 120 L128 134 L118 138 L108 154 L98 166 L90 172 L120 172 L132 142 Z"/>
+  </g>
+  <!-- front ridge -->
+  <path d="M0 172 L0 150 L14 140 L28 156 L38 162 L48 172 Z" fill="url(#mtnFront)"/>
+  <path d="M160 172 L160 154 L146 146 L132 160 L120 172 Z" fill="url(#mtnFront)"/>
+
+  <!-- ground -->
+  <rect x="0" y="172" width="160" height="84" fill="url(#ground)"/>
+
+  <!-- perspective grid, vanishing at the sun's centre line -->
+  <g mask="url(#gridMask)" fill="none">
+    <g stroke="#EC4899" stroke-width="5" opacity="0.6" filter="url(#blur3)">
+      <path d="M0 181 H160 M0 194 H160 M0 213 H160 M0 240 H160"/>
+      <path d="M80 172 V256 M80 172 L28 256 M80 172 L-24 256 M80 172 L-76 256 M80 172 L132 256 M80 172 L184 256 M80 172 L236 256"/>
+    </g>
+    <g stroke="#FF8AC8" stroke-width="3">
+      <path d="M0 181 H160 M0 194 H160 M0 213 H160 M0 240 H160"/>
+      <path d="M80 172 V256 M80 172 L28 256 M80 172 L-24 256 M80 172 L-76 256 M80 172 L132 256 M80 172 L184 256 M80 172 L236 256"/>
+    </g>
+  </g>
+
+  <!-- warm bloom where the sun meets the horizon -->
+  <ellipse cx="80" cy="173" rx="60" ry="8" fill="#FF8A5B" opacity="0.5" filter="url(#blur3)"/>
+  <rect x="0" y="170" width="160" height="4" fill="#FFC2D9"/>
+
+  <!-- vignette -->
+  <rect width="160" height="256" fill="url(#vignette)"/>
+
+  <!-- trim: dark rim plus a gradient inner line -->
+  <rect x="2" y="2" width="156" height="252" fill="none" stroke="#170830" stroke-width="4"/>
+  <rect x="5.5" y="5.5" width="149" height="245" fill="none" stroke="url(#trim)" stroke-opacity="0.7" stroke-width="3"/>
+</svg>

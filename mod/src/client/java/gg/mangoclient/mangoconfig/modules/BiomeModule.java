@@ -3,8 +3,6 @@ package gg.mangoclient.mangoconfig.modules;
 import gg.mangoclient.mangoconfig.Option;
 import gg.mangoclient.mangoconfig.TextModule;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.world.biome.Biome;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +30,7 @@ public class BiomeModule extends TextModule {
 
 	private String biome(MinecraftClient mc) {
 		if (mc.world == null || mc.player == null) return "";
-		RegistryEntry<Biome> entry = mc.world.getBiome(mc.player.getBlockPos());
+		var entry = mc.world.getBiome(mc.player.getBlockPos()); // RegistryEntry moved package in 1.19.3
 		return entry.getKey().map(key -> pretty(key.getValue().getPath())).orElse("Unknown");
 	}
 
