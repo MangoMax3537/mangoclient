@@ -1,4 +1,4 @@
-use crate::platform::{Os, Platform};
+use crate::platform::{Arch, Os, Platform};
 use crate::probe::{probe, JavaInfo};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -183,6 +183,13 @@ pub async fn list_managed_runtimes(
             .ok()
             .flatten();
         let Some(exe) = exe else { continue };
+        if !runtime_arch_matches(&exe, platform).await {
+            // An x64 runtime left by an older build on an Apple Silicon Mac
+            // starts under Rosetta and then cannot load the arm64 natives
+            // ("Failed to locate library: liblwjgl.dylib"). Skip it, so the
+            // right one is downloaded instead.
+            continue;
+        }
         if let Some(info) = probe(&exe).await {
             out.push(crate::resolve::Candidate {
                 path: info.path,
@@ -195,4 +202,71 @@ pub async fn list_managed_runtimes(
         }
     }
     out
+}
+
+/// The architecture a JDK's `release` file names (`OS_ARCH="aarch64"`).
+fn release_arch(release: &str) -> Option<Arch> {
+    let line = release
+        .lines()
+        .find(|l| l.trim_start().starts_with("OS_ARCH="))?;
+    let value = line
+        .split_once('=')?
+        .1
+        .trim()
+        .trim_matches('"')
+        .to_ascii_lowercase();
+    match value.as_str() {
+        "x86_64" | "amd64" | "x64" => Some(Arch::X64),
+        "aarch64" | "arm64" => Some(Arch::Aarch64),
+        "x86" | "i386" | "i486" | "i586" | "i686" => Some(Arch::X86),
+        "arm" | "aarch32" => Some(Arch::Arm),
+        _ => None,
+    }
+}
+
+/// False only when the runtime's `release` file names another architecture
+/// than the platform's; a missing or unreadable file is given the benefit.
+async fn runtime_arch_matches(exe: &Path, platform: Platform) -> bool {
+    let Some(home) = exe.parent().and_then(Path::parent) else {
+        return true;
+    };
+    match tokio::fs::read_to_string(home.join("release")).await {
+        Ok(text) => !matches!(release_arch(&text), Some(arch) if arch != platform.arch),
+        Err(_) => true,
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod arch_tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_release_arch() {
+        let x64 = "IMPLEMENTOR=\"Eclipse Adoptium\"\nOS_ARCH=\"x86_64\"\nOS_NAME=\"Darwin\"\n";
+        assert_eq!(release_arch(x64), Some(Arch::X64));
+        assert_eq!(release_arch("OS_ARCH=\"aarch64\""), Some(Arch::Aarch64));
+        assert_eq!(release_arch("JAVA_VERSION=\"21\""), None);
+    }
+
+    #[tokio::test]
+    async fn skips_a_runtime_for_another_arch() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("Contents/Home");
+        std::fs::create_dir_all(home.join("bin")).unwrap();
+        std::fs::write(home.join("release"), "OS_ARCH=\"x86_64\"\n").unwrap();
+        let exe = home.join("bin/java");
+        let arm = Platform {
+            os: Os::Mac,
+            arch: Arch::Aarch64,
+        };
+        let x64 = Platform {
+            os: Os::Mac,
+            arch: Arch::X64,
+        };
+        assert!(!runtime_arch_matches(&exe, arm).await);
+        assert!(runtime_arch_matches(&exe, x64).await);
+        std::fs::remove_file(home.join("release")).unwrap();
+        assert!(runtime_arch_matches(&exe, arm).await);
+    }
 }
