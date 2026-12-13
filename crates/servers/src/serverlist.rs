@@ -74,10 +74,12 @@ pub async fn read_server_list(file: &Path) -> Result<Root> {
     }
 }
 
-/// Write the gzip NBT: sidecar first so an interrupted update always leaves
-/// one complete copy, then servers.dat.
+/// Write uncompressed NBT, the format Minecraft itself reads and writes for
+/// servers.dat (a gzip file makes it fail with "Invalid tag id: 31" and show an
+/// empty list). Sidecar first so an interrupted update always leaves one
+/// complete copy, then servers.dat.
 pub async fn write_server_list(file: &Path, root: &Root) -> Result<()> {
-    let contents = nbt::encode_nbt_gzip(root)?;
+    let contents = nbt::encode_nbt(root)?;
     let file = file.to_path_buf();
     tokio::task::spawn_blocking(move || -> Result<()> {
         write_file_atomic(&sidecar(&file), &contents)?;
@@ -208,7 +210,8 @@ pub async fn cache_featured_server_icons(
 }
 
 /// Bootstrap a brand-new instance only. An existing servers.dat is never
-/// rewritten; its partner icons are cached instead.
+/// rewritten (its partner icons are cached instead), except to repair one that
+/// launchers before 2.2.1 wrote gzip-compressed, which Minecraft cannot read.
 pub async fn seed_featured_servers(
     game_dir: &Path,
     servers: &[FeaturedServer],
@@ -217,6 +220,7 @@ pub async fn seed_featured_servers(
     let file = game_dir.join("servers.dat");
     match tokio::fs::metadata(&file).await {
         Ok(_) => {
+            let _ = repair_gzip_server_list(&file).await;
             let _ = cache_featured_server_icons(game_dir, servers, icons).await;
             Ok(file)
         }
@@ -225,4 +229,16 @@ pub async fn seed_featured_servers(
         }
         Err(e) => Err(e.into()),
     }
+}
+
+/// Rewrites a gzip-compressed servers.dat as plain NBT, keeping every entry.
+/// Returns whether it had to.
+pub async fn repair_gzip_server_list(file: &Path) -> Result<bool> {
+    let data = tokio::fs::read(file).await?;
+    if !data.starts_with(&[0x1f, 0x8b]) {
+        return Ok(false);
+    }
+    let root = nbt::parse_nbt_maybe_gzip(&data)?;
+    write_server_list(file, &root).await?;
+    Ok(true)
 }

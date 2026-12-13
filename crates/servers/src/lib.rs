@@ -18,7 +18,8 @@ pub use ping::{
 };
 pub use serverlist::{
     cache_featured_server_icons, empty_server_list, ensure_featured_servers, featured_name,
-    featured_servers, read_server_list, seed_featured_servers, write_server_list, FeaturedServer,
+    featured_servers, read_server_list, repair_gzip_server_list, seed_featured_servers,
+    write_server_list, FeaturedServer,
 };
 pub use version::{parse_version_range, protocol_range, VersionRange};
 

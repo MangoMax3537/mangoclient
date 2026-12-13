@@ -438,3 +438,31 @@ async fn explicit_port_or_ip_literal_skips_srv() {
         let _ = ping_server_with(addr, &opts, &PanicSrv).await;
     }
 }
+
+#[tokio::test]
+async fn server_list_is_written_uncompressed_like_minecraft() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("servers.dat");
+    write_server_list(&file, &list_root(vec![server("A", "a.example", vec![])]))
+        .await
+        .unwrap();
+    let data = std::fs::read(&file).unwrap();
+    assert_eq!(data[0], nbt::TAG_COMPOUND, "servers.dat must be plain NBT");
+}
+
+#[tokio::test]
+async fn seeding_repairs_a_gzip_server_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("servers.dat");
+    let root = list_root(vec![server("Kept", "kept.example", vec![])]);
+    std::fs::write(&file, nbt::encode_nbt_gzip(&root).unwrap()).unwrap();
+    seed_featured_servers(dir.path(), &partner(), &NoIcons)
+        .await
+        .unwrap();
+    let data = std::fs::read(&file).unwrap();
+    assert_eq!(data[0], nbt::TAG_COMPOUND);
+    let root = read_server_list(&file).await.unwrap();
+    let items = items_of(&root);
+    assert_eq!(items.len(), 1);
+    assert_eq!(sfield(&items[0], "ip").unwrap(), "kept.example");
+}
