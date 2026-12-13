@@ -1,3 +1,7 @@
+### MangoClient 2.2.1
+
+- **Fixed: the server list of a new instance failing to load** ("Couldn't load server list", "Invalid tag id: 31"), so the partner servers never showed up. The launcher wrote servers.dat gzip-compressed; Minecraft reads it uncompressed. It now writes it the way the game does and repairs lists written by earlier versions, keeping every server in them.
+
 ### MangoClient 2.2.0
 
 - Ships MangoConfig 1.13.0 (below): a new menu, cosmetics synced between players, and support for every Minecraft version from 1.19 to 26.4.
