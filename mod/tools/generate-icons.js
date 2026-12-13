@@ -1,10 +1,62 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { Resvg } = require(path.join(__dirname, '..', '..', 'node_modules', '@resvg/resvg-js'));
+// Resolved from NODE_PATH first, so the generator runs without a node_modules in the repo.
+let Resvg;
+try {
+  ({ Resvg } = require('@resvg/resvg-js'));
+} catch (e) {
+  ({ Resvg } = require(path.join(__dirname, '..', '..', 'node_modules', '@resvg/resvg-js')));
+}
 
 const outDir = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'mangoconfig', 'textures', 'icons');
 fs.mkdirSync(outDir, { recursive: true });
+
+// The client UI's own glyphs: white only, tinted when drawn (Compat.drawTextureTinted),
+// so they follow whatever accent the player picks. `--ui` regenerates just these.
+const uiDir = path.join(__dirname, '..', 'src', 'main', 'resources', 'assets', 'mangoconfig', 'textures', 'ui');
+const UI_ICONS = {
+  mods: 'layout-grid',
+  hud: 'panels-top-left',
+  visuals: 'eye',
+  pvp: 'swords',
+  lyrics: 'music',
+  overlays: 'layers',
+  cosmetics: 'shirt',
+  video: 'monitor',
+  controls: 'gamepad-2',
+  client: 'settings',
+  search: 'search',
+  back: 'chevron-left',
+  down: 'chevron-down',
+  right: 'chevron-right',
+  close: 'x',
+  check: 'check',
+  reset: 'rotate-ccw',
+  gear: 'sliders-horizontal',
+  replays: 'clapperboard',
+  modlist: 'puzzle',
+  move: 'move',
+  user: 'user',
+  power: 'power',
+  info: 'info',
+  palette: 'palette',
+  sparkles: 'sparkles',
+  star: 'star',
+  heart: 'heart',
+  globe: 'globe',
+  exit: 'log-out',
+  play: 'play',
+  server: 'server',
+  folder: 'folder',
+  wings: 'feather',
+  hat: 'crown',
+  cape: 'flag',
+  aura: 'orbit',
+  pet: 'paw-print',
+  refresh: 'refresh-cw',
+  external: 'external-link',
+};
 
 // Map internal icon key to Lucide icon name or custom SVG generator
 const ICONS = {
@@ -58,6 +110,9 @@ const ICONS = {
   hitboxes: { lucide: 'scan' },
   tab_scoreboard: { lucide: 'layout-list' },
   ui_scale: { lucide: 'scaling' },
+  item_view: { lucide: 'hand' },
+  particles: { lucide: 'sparkle' },
+  weather_time: { lucide: 'cloud-sun-rain' },
 
   // Lyrics page
   sky_lyrics: {
@@ -93,6 +148,11 @@ const ICONS = {
     lucide: 'tag',
     slash: true,
   },
+  low_fire: { lucide: 'flame-kindling' },
+  hide_pumpkin: { lucide: 'eye', slash: true },
+  hide_frost: { lucide: 'snowflake', slash: true },
+  hide_vignette: { lucide: 'circle-dashed', slash: true },
+  hide_underwater: { lucide: 'droplets', slash: true },
 
   // Home screen
   single: { lucide: 'user' },
@@ -119,7 +179,7 @@ const THEMES = {
 };
 
 async function fetchLucide(name) {
-  const url = `https://unpkg.com/lucide-static@latest/icons/${name}.svg`;
+  const url = `https://unpkg.com/lucide-static@0.469.0/icons/${name}.svg`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch ${name} (${res.status})`);
   const text = await res.text();
@@ -128,7 +188,20 @@ async function fetchLucide(name) {
   return match ? match[1].trim() : text;
 }
 
+async function ui() {
+  fs.mkdirSync(uiDir, { recursive: true });
+  for (const [key, name] of Object.entries(UI_ICONS)) {
+    const body = await fetchLucide(name);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    const png = new Resvg(svg, { fitTo: { mode: 'width', value: 64 } }).render().asPng();
+    fs.writeFileSync(path.join(uiDir, `${key}.png`), png);
+    process.stdout.write(`✓ ${key} `);
+  }
+  console.log('\nUI icons written to ' + uiDir);
+}
+
 async function main() {
+  if (process.argv.includes('--ui')) return ui();
   console.log(`Generating high-res Lucide icons for ${Object.keys(ICONS).length} entries...`);
   const cache = new Map();
 

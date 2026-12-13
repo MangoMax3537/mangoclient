@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-// Asserts that bundle/mangoconfig holds exactly the 14 MangoConfig jars for the
-// mod_version in mod/gradle.properties (names must not change, see CLAUDE.md).
+// Asserts that bundle/mangoconfig holds exactly one MangoConfig jar per
+// supported Minecraft version, all for the mod_version in mod/gradle.properties
+// (names must not change). The supported versions are the keys of `yarnBuilds`
+// in mod/build.gradle (Yarn builds, 1.20 to 1.21.11) plus MOD26 below, which
+// mod26/ builds with Mojang's names.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +16,14 @@ if (!version) {
   process.exit(1);
 }
 
-const mcVersions = ['1.20.5', '1.20.6', '1.21'];
-for (let i = 1; i <= 11; i++) mcVersions.push(`1.21.${i}`);
+const gradle = readFileSync(join(root, 'mod/build.gradle'), 'utf8');
+const yarnBlock = /def yarnBuilds = \[([\s\S]*?)\]/.exec(gradle)?.[1];
+if (!yarnBlock) {
+  console.error('yarnBuilds not found in mod/build.gradle');
+  process.exit(1);
+}
+const MOD26 = ['26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4'];
+const mcVersions = [...[...yarnBlock.matchAll(/'([^']+)'\s*:/g)].map((m) => m[1]), ...MOD26];
 
 const dir = join(root, 'bundle/mangoconfig');
 let present;

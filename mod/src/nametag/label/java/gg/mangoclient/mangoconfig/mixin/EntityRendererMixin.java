@@ -21,7 +21,7 @@ public abstract class EntityRendererMixin {
 
 	@ModifyVariable(method = "renderLabelIfPresent", at = @At("HEAD"), ordinal = 0, argsOnly = true)
 	private Text mangoconfig$badge(Text text, Entity entity, Text textArg, MatrixStack matrices,
-			VertexConsumerProvider vertexConsumers, int light, float tickDelta) {
+			VertexConsumerProvider vertexConsumers, int light) {
 		if (text != null
 			&& entity instanceof AbstractClientPlayerEntity player
 			&& Presence.badgeEnabled()

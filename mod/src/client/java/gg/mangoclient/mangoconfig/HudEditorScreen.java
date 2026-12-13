@@ -1,6 +1,5 @@
 package gg.mangoclient.mangoconfig;
 
-import gg.mangoclient.mangoconfig.compat.CompatScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -18,7 +17,7 @@ import java.util.List;
  * module offers a small settings button straight into its options, and the
  * scroll wheel resizes it on the spot.
  */
-public class HudEditorScreen extends CompatScreen {
+public class HudEditorScreen extends UiScreen {
 	/** How close to an edge, in pixels, before it sticks. */
 	private static final int SNAP = 6;
 	/** The settings button hovering over a module's corner. */
@@ -59,10 +58,31 @@ public class HudEditorScreen extends CompatScreen {
 		return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
 	}
 
+	/** Which centre lines the module being dragged is sitting on, for the guides. */
+	private boolean snappedX;
+	private boolean snappedY;
+
+	private float[] doneRect() {
+		return new float[]{this.width / 2f + 4, this.height - 30, 70, 20};
+	}
+
+	private float[] settingsRect() {
+		return new float[]{this.width / 2f - 74, this.height - 30, 70, 20};
+	}
+
 	@Override
 	public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		// Vanilla's background first, so nothing it draws lands on top of the HUD.
+		super.render(ctx, mouseX, mouseY, delta);
+		tickFrame();
 		MinecraftClient mc = MinecraftClient.getInstance();
-		ctx.fill(0, 0, this.width, this.height, Ui.withAlpha(Ui.SCRIM, 0x66));
+		Ui.rect(ctx, 0, 0, this.width, this.height, 0x40000000);
+
+		// A faint grid, so there is something to line things up against.
+		for (int gx = 0; gx < this.width; gx += 20) Ui.vline(ctx, gx, 0, this.height, 0x0AFFFFFF);
+		for (int gy = 0; gy < this.height; gy += 20) Ui.hline(ctx, 0, gy, this.width, 0x0AFFFFFF);
+		if (dragging != null && snappedX) Ui.vline(ctx, this.width / 2f, 0, this.height, Ui.withAlpha(Ui.ACCENT, 0xB0));
+		if (dragging != null && snappedY) Ui.hline(ctx, 0, this.height / 2f, this.width, Ui.withAlpha(Ui.ACCENT, 0xB0));
 
 		MangoConfig.renderModules(ctx, mc, true);
 
@@ -71,51 +91,53 @@ public class HudEditorScreen extends CompatScreen {
 			if (!module.enabled) continue;
 			int[] b = MangoConfig.bounds(mc, module);
 			boolean hot = module == hover;
-			outline(ctx, b[0], b[1], b[2], b[3], hot ? (Ui.minecraft() ? 0xFFFFFFFF : Ui.ACCENT_HOVER) : Ui.ACCENT);
+			float h = Ui.ease(anim(module, hot, 10f));
+			Ui.round(ctx, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, 3, Ui.withAlpha(Ui.ACCENT, Math.round(0x10 + 0x18 * h)));
+			Ui.roundBorder(ctx, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, 3, 0.5f + 0.5f * h,
+				Ui.withAlpha(Ui.ACCENT, Math.round(0x80 + 0x7F * h)));
 			if (hot && dragging == null) drawGear(ctx, gearRect(b), mouseX, mouseY);
 		}
 
+		// The bar at the bottom: what to do, and the two ways out.
 		String hint = hover != null
-			? hover.name + " · " + hover.scale.value + "% · Scroll to resize"
-			: "Drag to move · Scroll to resize · Esc to go back";
+			? hover.name + "  ·  " + hover.scale.value + "%  ·  Scroll to resize"
+			: "Drag to move  ·  Scroll to resize  ·  Esc when done";
 		int w = Ui.width(this.textRenderer, hint);
-		int hx = (this.width - w) / 2;
-		Ui.plate(ctx, hx - 7, this.height - 25, w + 14, 16);
-		Ui.text(ctx, this.textRenderer, hint, hx, this.height - 21, Ui.TEXT_2);
+		float hx = (this.width - w) / 2f;
+		Ui.plate(ctx, hx - 9, this.height - 56, w + 18, 18);
+		Ui.text(ctx, this.textRenderer, hint, Math.round(hx), this.height - 51, Ui.TEXT_2);
 
-		super.render(ctx, mouseX, mouseY, delta);
+		float[] s = settingsRect();
+		boolean sHot = inside(mouseX, mouseY, s);
+		Ui.button(ctx, s[0], s[1], s[2], s[3], Ui.ease(anim("settings", sHot, 10f)));
+		Ui.centred(ctx, this.textRenderer, "Settings", Math.round(s[0] + s[2] / 2f), Math.round(s[1] + 6), Ui.TEXT, Ui.Weight.SEMIBOLD);
+		float[] d = doneRect();
+		boolean dHot = inside(mouseX, mouseY, d);
+		Ui.accentButton(ctx, d[0], d[1], d[2], d[3], Ui.ease(anim("done", dHot, 10f)));
+		Ui.centred(ctx, this.textRenderer, "Done", Math.round(d[0] + d[2] / 2f), Math.round(d[1] + 6), Ui.ON_ACCENT, Ui.Weight.SEMIBOLD);
 	}
 
-	/** A tiny sliders icon drawn from fills, so no font has to carry a gear. */
 	private void drawGear(DrawContext ctx, int[] r, int mouseX, int mouseY) {
-		boolean hot = inside(mouseX, mouseY, r);
-		if (Ui.minecraft()) {
-			Ui.vanillaButton(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, hot, true);
-		} else {
-			Ui.rect(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, Ui.RAISED);
-			Ui.outline(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, hot ? Ui.ACCENT : Ui.LINE);
-		}
-		int x = r[0] + 2;
-		int w = r[2] - 4;
-		int fg = hot ? Ui.ACCENT_HOVER : Ui.TEXT_2;
-		for (int i = 0; i < 3; i++) {
-			int y = r[1] + 3 + i * 3;
-			ctx.fill(x, y, x + w, y + 1, fg);
-			int knob = x + (i == 1 ? w - 3 : i == 0 ? 1 : 3);
-			ctx.fill(knob, y - 1, knob + 2, y + 2, fg);
-		}
-	}
-
-	private void outline(DrawContext ctx, int x, int y, int w, int h, int colour) {
-		ctx.fill(x, y, x + w, y + 1, colour);
-		ctx.fill(x, y + h - 1, x + w, y + h, colour);
-		ctx.fill(x, y, x + 1, y + h, colour);
-		ctx.fill(x + w - 1, y, x + w, y + h, colour);
+		boolean hot = inside(mouseX, mouseY, r[0], r[1], r[2], r[3]);
+		Ui.round(ctx, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4, 4, hot ? Ui.ACCENT : 0xF0202228);
+		Ui.icon(ctx, "gear", r[0] + 1, r[1] + 1, r[2] - 2, hot ? Ui.ON_ACCENT : Ui.TEXT);
 	}
 
 	@Override
 	protected boolean onMouseDown(double mx, double my) {
 		MinecraftClient mc = MinecraftClient.getInstance();
+
+		if (inside(mx, my, doneRect())) {
+			Ui.click();
+			this.close();
+			return true;
+		}
+		if (inside(mx, my, settingsRect())) {
+			Ui.click();
+			MangoConfig.save();
+			mc.setScreen(new MangoConfigScreen());
+			return true;
+		}
 
 		// The gear outranks a drag: it may hang over a neighbouring module.
 		HudModule hover = hovered(mc, mx, my);
@@ -149,6 +171,8 @@ public class HudEditorScreen extends CompatScreen {
 
 		px = snap(px, b[2], screenW);
 		py = snap(py, b[3], screenH);
+		snappedX = px == (screenW - b[2]) / 2;
+		snappedY = py == (screenH - b[3]) / 2;
 
 		dragging.x = clamp01(px / (float) screenW);
 		dragging.y = clamp01(py / (float) screenH);

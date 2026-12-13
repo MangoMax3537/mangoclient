@@ -76,6 +76,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-jars.mjs
+      - run: python3 scripts/check-mixin-targets.py bundle/mangoconfig/*.jar
 
   workflows:
     name: Workflow lint

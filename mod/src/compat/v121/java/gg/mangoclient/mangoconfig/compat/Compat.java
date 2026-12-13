@@ -54,6 +54,13 @@ public final class Compat {
 	public static SimpleOption<Boolean> vignette(GameOptions options) {
 		return null;
 	}
+	/** Menu blur on a 0-10 scale. */
+	public static int menuBlur(GameOptions options) {
+		return options.getMenuBackgroundBlurriness().getValue();
+	}
+	public static void setMenuBlur(GameOptions options, int v) {
+		options.getMenuBackgroundBlurriness().setValue(v);
+	}
 	public static boolean isKeyPressed(Window window, int key) {
 		return InputUtil.isKeyPressed(window.getHandle(), key);
 	}
@@ -62,6 +69,13 @@ public final class Compat {
 	}
 	public static void drawTexture(DrawContext ctx, Identifier texture, int x, int y, int w, int h) {
 		ctx.drawTexture(texture, x, y, 0f, 0f, w, h, w, h);
+	}
+	/** A whole texture multiplied by {@code argb}: the client UI's white glyphs in any colour. */
+	public static void drawTextureTinted(DrawContext ctx, Identifier texture, int x, int y, int w, int h, int argb) {
+		com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f, (argb & 0xFF) / 255f, ((argb >>> 24) & 0xFF) / 255f);
+		com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+		ctx.drawTexture(texture, x, y, 0f, 0f, w, h, w, h);
+		com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
 	}
 	/** A GUI sprite from the atlas (widget/button ...), nine-sliced as its metadata says. */
 	public static void drawSprite(DrawContext ctx, Identifier sprite, int x, int y, int w, int h) {
@@ -138,5 +152,48 @@ public final class Compat {
 	public static void clickSound(MinecraftClient client) {
 		client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(
 			net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+	}
+
+	// --- cosmetics ----------------------------------------------------------
+
+	/** Moves the stack onto a model part: its pivot and its rotation. */
+	public static void transform(net.minecraft.client.model.ModelPart part, net.minecraft.client.util.math.MatrixStack matrices) {
+		part.rotate(matrices);
+	}
+
+	/** Opaque entity texture, back faces culled. */
+	public static net.minecraft.client.render.RenderLayer cutout(Identifier texture) {
+		return net.minecraft.client.render.RenderLayer.getEntityCutout(texture);
+	}
+
+	/** What a server asks Mojang about when it checks who joined. */
+	public static com.mojang.authlib.minecraft.MinecraftSessionService sessionService(net.minecraft.client.MinecraftClient client) {
+		return client.getSessionService();
+	}
+
+	/** How far an entity moved sideways since the last tick, squared. */
+	public static double movedSq(net.minecraft.entity.Entity entity) {
+		double dx = entity.getX() - entity.prevX;
+		double dz = entity.getZ() - entity.prevZ;
+		return dx * dx + dz * dz;
+	}
+
+	/**
+	 * The first-person item draw, with its full descriptor: renderItem is
+	 * overloaded, and a mixin target without one is left unmapped in the jar
+	 * (it would only ever match in the development environment).
+	 */
+	public static final String HELD_RENDER_ITEM = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V";
+
+	/**
+	 * A batch of plain quads (x0, y0, x1, y1, top colour, bottom colour per
+	 * quad). Nothing here charges per element, so they are simply drawn.
+	 */
+	public static void quads(DrawContext ctx, int[] d, int n) {
+		for (int i = 0; i < n; i++) {
+			int o = i * 6;
+			if (d[o + 4] == d[o + 5]) ctx.fill(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4]);
+			else ctx.fillGradient(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5]);
+		}
 	}
 }

@@ -1,262 +1,106 @@
 package gg.mangoclient.mangoconfig;
 
 import gg.mangoclient.mangoconfig.compat.Compat;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * The two looks of MangoConfig's screens, and everything they draw with.
+ * Everything MangoClient's screens draw with: the colour tokens, the
+ * typeface, and a small kit of shapes and controls.
  *
- * CLIENT is MangoClient 2.0 itself: the tokens of ui/src/app.css (cool ink
- * surfaces, paper text, the #ffad32 accent), notched corners with a hard 1px
- * line, square switches and an accent bar on the active rail entry. Keep the
- * values in step with that file.
+ * Shapes are drawn in real screen pixels, not GUI pixels: at GUI scale 3 a
+ * rounded corner drawn on the GUI grid is a staircase of 3x3 blocks, while
+ * drawn per physical pixel with an anti-aliased edge it is a curve. Every
+ * shape here therefore steps out of the GUI scale for the time it takes to
+ * draw itself.
  *
- * MINECRAFT is the game itself: vanilla's own sprites (widget/button, the
- * slider, the text field, the scroller), its list background and header and
- * footer separators, white labels with their drop shadow, and gold
- * (Formatting.GOLD) where MangoConfig marks something as its own.
- *
- * The screens never pick colours or shapes themselves; they ask this class, so
- * one switch (the Look control in the footer, or L) changes all of them.
- * The HUD is not part of this: its colours are the player's own settings.
+ * The screens never pick a colour or a radius themselves; they read the
+ * tokens here, which {@link #refresh} rebuilds from {@link ClientTheme} once a
+ * frame, so the theme settings apply live.
  */
 public final class Ui {
 	private Ui() {
 	}
 
-	public enum Look {
-		CLIENT, MINECRAFT;
+	// --- tokens ----------------------------------------------------------------
 
-		public String id() {
-			return name().toLowerCase(Locale.ROOT);
-		}
-
-		public static Look of(String id) {
-			for (Look look : values()) {
-				if (look.id().equalsIgnoreCase(id)) return look;
-			}
-			return CLIENT;
-		}
-	}
-
-	private static Look look = Look.CLIENT;
-
-	/** Behind the window: the world dimmed. */
+	/** Behind a screen: the world, dimmed. */
 	public static int SCRIM;
-	/** The window itself. */
-	public static int WINDOW;
-	/** Header, rail and footer. */
-	public static int BAND;
-	/** A card or button at rest, and under the cursor. */
-	public static int RAISED;
-	public static int RAISED_HOVER;
-	public static int LINE;
-	public static int LINE_SOFT;
-	public static int TEXT;
-	public static int TEXT_2;
-	public static int TEXT_3;
-	public static int ACCENT;
-	public static int ACCENT_HOVER;
-	/** Text and the switch knob on an accent fill. */
-	public static int ON_ACCENT;
-	/** The accent at low opacity: an enabled card's icon plate. */
-	public static int ACCENT_QUIET;
-	public static int TRACK;
-	public static int KNOB;
+	/** The main window. */
+	public static int PANEL;
+	/** The side bar, a shade deeper than the panel. */
+	public static int SIDEBAR;
+	/** A card or a grouped block of rows, at rest and under the cursor. */
+	public static int CARD;
+	public static int CARD_HOVER;
+	/** Text fields and dropdowns. */
 	public static int FIELD;
+	public static int BORDER;
+	public static int BORDER_HI;
+	public static int TEXT = 0xFFF5F6F8;
+	public static int TEXT_2 = 0xFFB4B7BF;
+	public static int TEXT_3 = 0xFF7C808A;
+	public static int ACCENT = ClientTheme.DEFAULT_ACCENT;
+	public static int ACCENT_HOVER;
+	/** The far end of the accent's gradient: a little darker and warmer. */
+	public static int ACCENT_DEEP;
+	/** The accent at low opacity: selected rows, icon plates. */
+	public static int ACCENT_QUIET;
+	/** Text and knobs that sit on an accent fill. */
+	public static int ON_ACCENT;
+	public static int TRACK;
+	public static final int OK = 0xFF3DDC84;
+	public static final int DANGER = 0xFFFF5C5C;
+	public static final int WARN = 0xFFFFC24B;
+
+	/** Corner radius of windows and cards, in GUI pixels. */
+	public static float R = 7f;
 
 	/** Multiplies the alpha of everything drawn, for screens that fade in. */
 	public static float alpha = 1f;
 
 	static {
-		apply(Look.CLIENT);
+		refresh();
 	}
 
-	public static Look look() {
-		return look;
+	/** Rebuilds the tokens from the theme settings; screens call this at the top of each frame. */
+	public static void refresh() {
+		int panelA = Math.round(ClientTheme.panelOpacity.get() * 2.55f);
+		SCRIM = withAlpha(0xFF050608, Math.round(ClientTheme.backgroundDim.get() * 2.55f));
+		PANEL = withAlpha(0xFF111216, panelA);
+		SIDEBAR = withAlpha(0xFF0C0D10, Math.min(255, panelA + 6));
+		CARD = 0xFF191A1F;
+		CARD_HOVER = 0xFF202228;
+		FIELD = 0xFF0D0E11;
+		BORDER = 0x1AFFFFFF;
+		BORDER_HI = 0x33FFFFFF;
+		TRACK = 0xFF2A2C33;
+		R = ClientTheme.radius.get();
+
+		ACCENT = ClientTheme.accentNow();
+		ACCENT_HOVER = mix(ACCENT, 0xFFFFFFFF, 0.18f);
+		float[] hsv = toHsv(ACCENT);
+		ACCENT_DEEP = hsv((hsv[0] - 0.025f + 1f) % 1f, Math.min(1f, hsv[1] * 1.08f), hsv[2] * 0.82f);
+		ACCENT_QUIET = withAlpha(ACCENT, 0x2E);
+		ON_ACCENT = luminance(ACCENT) > 0.55f ? 0xFF14110C : 0xFFFFFFFF;
 	}
 
-	public static boolean minecraft() {
-		return look == Look.MINECRAFT;
+	// --- colour maths ----------------------------------------------------------
+
+	public static int withAlpha(int argb, int alpha) {
+		return (argb & 0x00FFFFFF) | ((Math.max(0, Math.min(255, alpha))) << 24);
 	}
 
-	/** Labels carry vanilla's drop shadow in the Minecraft look, none in the client's. */
-	public static boolean shadow() {
-		return minecraft();
-	}
-
-	/** Reads the saved look; called once the config file is loaded. */
-	public static void load(ConfigFile config) {
-		apply(config == null ? Look.CLIENT : Look.of(config.look));
-	}
-
-	/** Flips to the other look and remembers it. */
-	public static void toggle() {
-		set(minecraft() ? Look.CLIENT : Look.MINECRAFT);
-	}
-
-	public static void set(Look next) {
-		apply(next);
-		ConfigFile config = MangoConfig.config();
-		if (config != null) {
-			config.look = next.id();
-			MangoConfig.save();
-		}
-	}
-
-	private static void apply(Look next) {
-		look = next;
-		if (next == Look.MINECRAFT) {
-			SCRIM = 0xB0000000;
-			WINDOW = 0xD8101010;
-			BAND = 0x70000000;
-			RAISED = 0xFF6F6F6F;
-			RAISED_HOVER = 0xFF7C7C7C;
-			LINE = 0xFF000000;
-			LINE_SOFT = 0x40FFFFFF;
-			TEXT = 0xFFFFFFFF;
-			TEXT_2 = 0xFFE0E0E0;
-			TEXT_3 = 0xFFA0A0A0;
-			ACCENT = 0xFFFFAA00;
-			ACCENT_HOVER = 0xFFFFFF55;
-			ON_ACCENT = 0xFF3F2A00;
-			ACCENT_QUIET = 0xFF8B8B8B;
-			TRACK = 0xFF8B8B8B;
-			KNOB = 0xFF6F6F6F;
-			FIELD = 0xFF000000;
-		} else {
-			// ui/src/app.css, dark theme
-			SCRIM = 0xB80B0C0E;       // --ink-0
-			WINDOW = 0xF20B0C0E;      // --ink-0
-			BAND = 0xFF111316;        // --ink-1
-			RAISED = 0xFF16181C;      // --ink-2
-			RAISED_HOVER = 0xFF1C1F24; // --ink-3
-			LINE = 0xFF2F333B;        // --line
-			LINE_SOFT = 0xFF1F2328;   // --line-soft
-			TEXT = 0xFFF4F1EA;        // --paper
-			TEXT_2 = 0xFFB8B4A9;      // --paper-dim
-			TEXT_3 = 0xFF9A978E;      // --paper-mute
-			ACCENT = 0xFFFFAD32;      // --accent-fill
-			ACCENT_HOVER = 0xFFFFBD57; // --accent-fill-hover
-			ON_ACCENT = 0xFF1A1100;   // --on-fill
-			ACCENT_QUIET = 0x33FFAD32;
-			TRACK = 0xFF262A31;       // --ink-4
-			KNOB = 0xFFB8B4A9;        // --paper-dim
-			FIELD = 0xFF111316;       // --ink-1
-		}
-	}
-
-	// --- primitives ------------------------------------------------------------
-
-	private static int a(int argb) {
-		if (alpha >= 1f) return argb;
-		int in = (argb >>> 24) & 0xFF;
-		return (argb & 0x00FFFFFF) | (Math.round(in * alpha) << 24);
-	}
-
-	public static void fill(DrawContext ctx, int x1, int y1, int x2, int y2, int argb) {
-		if (x2 <= x1 || y2 <= y1) return;
-		ctx.fill(x1, y1, x2, y2, a(argb));
-	}
-
-	public static void rect(DrawContext ctx, int x, int y, int w, int h, int argb) {
-		fill(ctx, x, y, x + w, y + h, argb);
-	}
-
-	/** A 1px frame on the inside of the rectangle. */
-	public static void outline(DrawContext ctx, int x, int y, int w, int h, int argb) {
-		rect(ctx, x, y, w, 1, argb);
-		rect(ctx, x, y + h - 1, w, 1, argb);
-		rect(ctx, x, y + 1, 1, h - 2, argb);
-		rect(ctx, x + w - 1, y + 1, 1, h - 2, argb);
-	}
-
-	/**
-	 * The launcher's signature shape: top-right and bottom-left corners cut by
-	 * {@code n} pixels. Drawn as rows, so it stays on the pixel grid.
-	 */
-	public static void notch(DrawContext ctx, int x, int y, int w, int h, int n, int argb) {
-		n = Math.max(0, Math.min(n, Math.min(w, h) / 2));
-		for (int i = 0; i < n; i++) {
-			rect(ctx, x, y + i, w - (n - i), 1, argb);            // top rows, cut on the right
-			rect(ctx, x + (n - i), y + h - 1 - i, w - (n - i), 1, argb); // bottom rows, cut on the left
-		}
-		rect(ctx, x, y + n, w, h - 2 * n, argb);
-	}
-
-	/** The 1px line around a notched shape, diagonals included. */
-	public static void notchRing(DrawContext ctx, int x, int y, int w, int h, int n, int argb) {
-		n = Math.max(0, Math.min(n, Math.min(w, h) / 2));
-		rect(ctx, x, y, w - n, 1, argb);               // top
-		rect(ctx, x + n, y + h - 1, w - n, 1, argb);   // bottom
-		rect(ctx, x, y + 1, 1, h - n - 1, argb);       // left
-		rect(ctx, x + w - 1, y + n, 1, h - n - 1, argb); // right
-		for (int i = 0; i < n; i++) {
-			rect(ctx, x + w - n + i, y + i, 1, 1, argb);     // top-right diagonal
-			rect(ctx, x + i, y + h - n + i, 1, 1, argb);     // bottom-left diagonal
-		}
-	}
-
-	/** The notch of {@link #window} in the client look. */
-	public static final int WINDOW_NOTCH = 8;
-
-	/**
-	 * Fills a rectangle inside the window, minus whatever falls outside the
-	 * window's notched corners or on its 1px ring: a band along an edge never
-	 * squares off a cut corner. In the Minecraft look the window is square and
-	 * this is a plain fill.
-	 */
-	public static void inside(DrawContext ctx, int rx, int ry, int rw, int rh,
-			int wx, int wy, int ww, int wh, int argb) {
-		if (minecraft()) {
-			rect(ctx, rx, ry, rw, rh, argb);
-			return;
-		}
-		int n = WINDOW_NOTCH;
-		int x1 = Math.max(rx, wx + 1);
-		int x2 = Math.min(rx + rw, wx + ww - 1);
-		int y1 = Math.max(ry, wy + 1);
-		int y2 = Math.min(ry + rh, wy + wh - 1);
-		int midTop = Math.max(y1, wy + n);
-		int midBottom = Math.min(y2, wy + wh - n);
-		for (int y = y1; y < y2; y++) {
-			if (y >= midTop && y < midBottom) {
-				fill(ctx, x1, midTop, x2, midBottom, argb);
-				y = midBottom - 1;
-				continue;
-			}
-			int start = x1;
-			int end = x2;
-			int fromTop = y - wy;
-			int fromBottom = wy + wh - 1 - y;
-			if (fromTop < n) end = Math.min(end, wx + ww - (n - fromTop) - 1);
-			if (fromBottom < n) start = Math.max(start, wx + (n - fromBottom) + 1);
-			fill(ctx, start, y, end, y + 1, argb);
-		}
-	}
-
-	/** A notched box with a hard border, the launcher's `.nb`. */
-	public static void notchBox(DrawContext ctx, int x, int y, int w, int h, int n, int fill, int border) {
-		notch(ctx, x, y, w, h, n, fill);
-		notchRing(ctx, x, y, w, h, n, border);
-	}
-
-	/** Vanilla's header and footer separator: a light hairline over a black one. */
-	public static void separator(DrawContext ctx, int x, int y, int w) {
-		if (minecraft()) {
-			rect(ctx, x, y, w, 1, 0x40FFFFFF);
-			rect(ctx, x, y + 1, w, 1, 0xFF000000);
-		} else {
-			rect(ctx, x, y, w, 1, LINE_SOFT);
-		}
-	}
-
+	/** Blends every channel, alpha included, from {@code base} to {@code overlay}. */
 	public static int mix(int base, int overlay, float t) {
 		t = Math.max(0f, Math.min(1f, t));
 		int aa = Math.round(((base >>> 24) & 0xFF) * (1 - t) + ((overlay >>> 24) & 0xFF) * t);
@@ -266,301 +110,640 @@ public final class Ui {
 		return (aa << 24) | (r << 16) | (g << 8) | b;
 	}
 
-	public static int withAlpha(int argb, int alpha) {
-		return (argb & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
+	public static float luminance(int argb) {
+		return (0.299f * ((argb >> 16) & 0xFF) + 0.587f * ((argb >> 8) & 0xFF) + 0.114f * (argb & 0xFF)) / 255f;
+	}
+
+	/** Opaque ARGB from hue, saturation and value, all 0..1. */
+	public static int hsv(float h, float s, float v) {
+		int rgb = java.awt.Color.HSBtoRGB(h, Math.max(0f, Math.min(1f, s)), Math.max(0f, Math.min(1f, v)));
+		return 0xFF000000 | (rgb & 0x00FFFFFF);
+	}
+
+	/** Hue, saturation, value (0..1) of a colour; alpha is ignored. */
+	public static float[] toHsv(int argb) {
+		return java.awt.Color.RGBtoHSB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, null);
+	}
+
+	private static int a(int argb) {
+		if (alpha >= 1f) return argb;
+		int in = (argb >>> 24) & 0xFF;
+		return (argb & 0x00FFFFFF) | (Math.round(in * Math.max(0f, alpha)) << 24);
+	}
+
+	private static int times(int argb, float f) {
+		int in = (argb >>> 24) & 0xFF;
+		return (argb & 0x00FFFFFF) | (Math.round(in * Math.max(0f, Math.min(1f, f))) << 24);
+	}
+
+	// --- the physical pixel grid ----------------------------------------------
+
+	/** Real screen pixels per GUI pixel. */
+	public static float px() {
+		MinecraftClient mc = MinecraftClient.getInstance();
+		int scaled = mc.getWindow().getScaledWidth();
+		return scaled <= 0 ? 1f : mc.getWindow().getFramebufferWidth() / (float) scaled;
+	}
+
+	// --- batching ---------------------------------------------------------------
+
+	/**
+	 * The quads of the shape being drawn (x0, y0, x1, y1, top, bottom each),
+	 * handed to the game as one batch: an anti-aliased rounded box is hundreds
+	 * of one-pixel fills, and from 1.21.6 each fill would be its own GUI
+	 * element. Render thread only.
+	 */
+	private static int[] quads = new int[6 * 256];
+	private static int quadCount;
+
+	private static void quad(int x0, int y0, int x1, int y1, int top, int bottom) {
+		if (x1 <= x0 || y1 <= y0) return;
+		if (quadCount * 6 + 6 > quads.length) quads = java.util.Arrays.copyOf(quads, quads.length * 2);
+		int o = quadCount++ * 6;
+		quads[o] = x0;
+		quads[o + 1] = y0;
+		quads[o + 2] = x1;
+		quads[o + 3] = y1;
+		quads[o + 4] = top;
+		quads[o + 5] = bottom;
+	}
+
+	private static void quad(int x0, int y0, int x1, int y1, int argb) {
+		quad(x0, y0, x1, y1, argb, argb);
+	}
+
+	/** Hands the collected quads over, under the matrix they were made for. */
+	private static void flushQuads(DrawContext ctx) {
+		if (quadCount == 0) return;
+		int n = quadCount;
+		quadCount = 0;
+		Compat.quads(ctx, quads, n);
+	}
+
+	/** Steps into physical pixels; every call is paired with {@link #endPhysical}. */
+	private static float beginPhysical(DrawContext ctx) {
+		float s = px();
+		Compat.push(ctx);
+		Compat.scale(ctx, 1f / s, 1f / s);
+		return s;
+	}
+
+	private static void endPhysical(DrawContext ctx) {
+		Compat.pop(ctx);
+	}
+
+	// --- plain fills ----------------------------------------------------------
+
+	public static void fill(DrawContext ctx, int x1, int y1, int x2, int y2, int argb) {
+		if (x2 <= x1 || y2 <= y1) return;
+		int c = a(argb);
+		if ((c >>> 24) == 0) return;
+		ctx.fill(x1, y1, x2, y2, c);
+	}
+
+	public static void rect(DrawContext ctx, int x, int y, int w, int h, int argb) {
+		fill(ctx, x, y, x + w, y + h, argb);
+	}
+
+	/** A line one real pixel thick, however large the GUI scale. */
+	public static void hline(DrawContext ctx, float x, float y, float w, int argb) {
+		int c = a(argb);
+		if ((c >>> 24) == 0 || w <= 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		ctx.fill(X, Y, Math.round((x + w) * s), Y + 1, c);
+		endPhysical(ctx);
+	}
+
+	public static void vline(DrawContext ctx, float x, float y, float h, int argb) {
+		int c = a(argb);
+		if ((c >>> 24) == 0 || h <= 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		ctx.fill(X, Y, X + 1, Math.round((y + h) * s), c);
+		endPhysical(ctx);
+	}
+
+	public static void gradient(DrawContext ctx, int x, int y, int w, int h, int top, int bottom) {
+		if (w <= 0 || h <= 0) return;
+		ctx.fillGradient(x, y, x + w, y + h, a(top), a(bottom));
+	}
+
+	// --- rounded shapes ---------------------------------------------------------
+
+	/**
+	 * One quarter of a rounded corner, worked out once per radius: for each
+	 * row from the top of the corner box, the first column that is fully
+	 * inside, and the partly covered pixels before it with their coverage.
+	 */
+	private record Corner(int[] full, int[][] edgeX, float[][] edgeCov) {
+	}
+
+	private static final Map<Long, Corner> CORNERS = new HashMap<>();
+
+	/** {@code inner} > 0 makes it a ring of that inner radius, for borders. */
+	private static Corner corner(int r, float inner) {
+		long key = ((long) r << 32) | Float.floatToIntBits(inner);
+		Corner c = CORNERS.get(key);
+		if (c != null) return c;
+		int[] full = new int[r];
+		int[][] ex = new int[r][];
+		float[][] ec = new float[r][];
+		for (int i = 0; i < r; i++) {
+			List<Integer> xs = new ArrayList<>();
+			List<Float> cs = new ArrayList<>();
+			int first = r;
+			for (int j = 0; j < r; j++) {
+				double dx = r - (j + 0.5);
+				double dy = r - (i + 0.5);
+				double d = Math.sqrt(dx * dx + dy * dy);
+				float cov = (float) Math.max(0, Math.min(1, r - d + 0.5));
+				if (inner > 0) cov -= (float) Math.max(0, Math.min(1, inner - d + 0.5));
+				if (inner <= 0 && cov >= 0.999f) {
+					first = j;
+					break;
+				}
+				if (cov > 0.01f) {
+					xs.add(j);
+					cs.add(Math.min(1f, cov));
+				}
+			}
+			full[i] = first;
+			ex[i] = xs.stream().mapToInt(Integer::intValue).toArray();
+			float[] f = new float[cs.size()];
+			for (int k = 0; k < f.length; k++) f[k] = cs.get(k);
+			ec[i] = f;
+		}
+		c = new Corner(full, ex, ec);
+		if (CORNERS.size() > 256) CORNERS.clear();
+		CORNERS.put(key, c);
+		return c;
+	}
+
+	/** A rounded rectangle, anti-aliased. Coordinates are GUI pixels and may be fractional. */
+	public static void round(DrawContext ctx, float x, float y, float w, float h, float r, int argb) {
+		roundGradient(ctx, x, y, w, h, r, argb, argb);
+	}
+
+	/** A rounded rectangle with a vertical gradient from {@code top} to {@code bottom}. */
+	public static void roundGradient(DrawContext ctx, float x, float y, float w, float h, float r, int top, int bottom) {
+		if (w <= 0 || h <= 0) return;
+		top = a(top);
+		bottom = a(bottom);
+		if ((top >>> 24) == 0 && (bottom >>> 24) == 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round((x + w) * s) - X;
+		int H = Math.round((y + h) * s) - Y;
+		int rr = Math.max(0, Math.min(Math.round(r * s), Math.min(W, H) / 2));
+		boolean flat = top == bottom;
+
+		if (H - 2 * rr > 0) {
+			if (flat) quad(X, Y + rr, X + W, Y + H - rr, top);
+			else quad(X, Y + rr, X + W, Y + H - rr, colourAt(top, bottom, rr, H), colourAt(top, bottom, H - rr, H));
+		}
+		if (rr > 0) {
+			Corner c = corner(rr, 0f);
+			for (int i = 0; i < rr; i++) {
+				int rowTop = Y + i;
+				int rowBottom = Y + H - 1 - i;
+				int ct = flat ? top : colourAt(top, bottom, i, H);
+				int cb = flat ? top : colourAt(top, bottom, H - 1 - i, H);
+				int inset = c.full[i];
+				quad(X + inset, rowTop, X + W - inset, rowTop + 1, ct);
+				quad(X + inset, rowBottom, X + W - inset, rowBottom + 1, cb);
+				int[] ex = c.edgeX[i];
+				float[] ec = c.edgeCov[i];
+				for (int k = 0; k < ex.length; k++) {
+					int lx = X + ex[k];
+					int rx = X + W - 1 - ex[k];
+					int at = times(ct, ec[k]);
+					int ab = times(cb, ec[k]);
+					quad(lx, rowTop, lx + 1, rowTop + 1, at);
+					quad(rx, rowTop, rx + 1, rowTop + 1, at);
+					quad(lx, rowBottom, lx + 1, rowBottom + 1, ab);
+					quad(rx, rowBottom, rx + 1, rowBottom + 1, ab);
+				}
+			}
+		}
+		flushQuads(ctx);
+		endPhysical(ctx);
+	}
+
+	private static int colourAt(int top, int bottom, int row, int height) {
+		return mix(top, bottom, height <= 1 ? 0f : row / (float) (height - 1));
+	}
+
+	/** A rounded outline; {@code thickness} is in GUI pixels, and never thinner than one real pixel. */
+	public static void roundBorder(DrawContext ctx, float x, float y, float w, float h, float r, float thickness, int argb) {
+		if (w <= 0 || h <= 0) return;
+		argb = a(argb);
+		if ((argb >>> 24) == 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round((x + w) * s) - X;
+		int H = Math.round((y + h) * s) - Y;
+		int t = Math.max(1, Math.round(thickness * s));
+		int rr = Math.max(0, Math.min(Math.round(r * s), Math.min(W, H) / 2));
+
+		// The straight edges between the corners.
+		quad(X + rr, Y, X + W - rr, Y + t, argb);
+		quad(X + rr, Y + H - t, X + W - rr, Y + H, argb);
+		quad(X, Y + rr, X + t, Y + H - rr, argb);
+		quad(X + W - t, Y + rr, X + W, Y + H - rr, argb);
+
+		if (rr > 0) {
+			Corner c = corner(rr, Math.max(0.001f, rr - t));
+			for (int i = 0; i < rr; i++) {
+				int rowTop = Y + i;
+				int rowBottom = Y + H - 1 - i;
+				int[] ex = c.edgeX[i];
+				float[] ec = c.edgeCov[i];
+				for (int k = 0; k < ex.length; k++) {
+					int col = times(argb, ec[k]);
+					int lx = X + ex[k];
+					int rx = X + W - 1 - ex[k];
+					quad(lx, rowTop, lx + 1, rowTop + 1, col);
+					quad(rx, rowTop, rx + 1, rowTop + 1, col);
+					quad(lx, rowBottom, lx + 1, rowBottom + 1, col);
+					quad(rx, rowBottom, rx + 1, rowBottom + 1, col);
+				}
+			}
+		}
+		flushQuads(ctx);
+		endPhysical(ctx);
+	}
+
+	/** A filled rounded box with a hairline border: the basic card. */
+	public static void box(DrawContext ctx, float x, float y, float w, float h, float r, int fill, int border) {
+		round(ctx, x, y, w, h, r, fill);
+		if ((border >>> 24) != 0) roundBorder(ctx, x, y, w, h, r, 0.5f, border);
+	}
+
+	public static void circle(DrawContext ctx, float cx, float cy, float radius, int argb) {
+		round(ctx, cx - radius, cy - radius, radius * 2, radius * 2, radius, argb);
+	}
+
+	/** A soft drop shadow under a rounded box: layers of fading rounded rectangles. */
+	public static void shadow(DrawContext ctx, float x, float y, float w, float h, float r, float strength) {
+		int layers = 6;
+		for (int i = layers; i >= 1; i--) {
+			float grow = i * 1.6f;
+			int al = Math.round(strength * 40f / i);
+			round(ctx, x - grow, y - grow + i * 0.6f, w + grow * 2, h + grow * 2, r + grow, withAlpha(0xFF000000, al));
+		}
+	}
+
+	/** A glow of the accent around a box: the selected-card halo. */
+	public static void glow(DrawContext ctx, float x, float y, float w, float h, float r, int colour, float strength) {
+		for (int i = 4; i >= 1; i--) {
+			float grow = i * 1.2f;
+			int al = Math.round(strength * 34f / i);
+			roundBorder(ctx, x - grow, y - grow, w + grow * 2, h + grow * 2, r + grow, 1.2f, withAlpha(colour, al));
+		}
+	}
+
+	/** A checkerboard behind a colour, so its transparency can be seen. */
+	public static void checker(DrawContext ctx, int x, int y, int w, int h, int cell) {
+		for (int cy = 0; cy < h; cy += cell) {
+			for (int cx = 0; cx < w; cx += cell) {
+				boolean dark = ((cx / cell) + (cy / cell)) % 2 == 0;
+				rect(ctx, x + cx, y + cy, Math.min(cell, w - cx), Math.min(cell, h - cy), dark ? 0xFF3A3C44 : 0xFF6A6D76);
+			}
+		}
+	}
+
+	// --- colour picker pieces --------------------------------------------------
+
+	/** Saturation across, value down, for one hue: the picker's square. */
+	public static void svSquare(DrawContext ctx, float x, float y, float w, float h, float hue) {
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round(w * s);
+		int H = Math.round(h * s);
+		for (int i = 0; i < W; i++) {
+			int top = a(hsv(hue, i / (float) Math.max(1, W - 1), 1f));
+			quad(X + i, Y, X + i + 1, Y + H, top, a(0xFF000000));
+		}
+		flushQuads(ctx);
+		endPhysical(ctx);
+	}
+
+	/** Every hue, left to right. */
+	public static void hueBar(DrawContext ctx, float x, float y, float w, float h) {
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round(w * s);
+		int H = Math.round(h * s);
+		for (int i = 0; i < W; i++) quad(X + i, Y, X + i + 1, Y + H, a(hsv(i / (float) Math.max(1, W - 1), 1f, 1f)));
+		flushQuads(ctx);
+		endPhysical(ctx);
+	}
+
+	/** A colour from clear to solid, left to right, over a checkerboard. */
+	public static void alphaBar(DrawContext ctx, int x, int y, int w, int h, int rgb) {
+		checker(ctx, x, y, w, h, 3);
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round(w * s);
+		int H = Math.round(h * s);
+		for (int i = 0; i < W; i++) {
+			quad(X + i, Y, X + i + 1, Y + H, a(withAlpha(rgb, Math.round(255f * i / Math.max(1, W - 1)))));
+		}
+		flushQuads(ctx);
+		endPhysical(ctx);
 	}
 
 	// --- text ------------------------------------------------------------------
 
-	/** The launcher's UI face (Inter Medium) and its display face (Bricolage Grotesque Bold). */
-	private static final Identifier FONT = Identifier.of("mangoconfig", "client");
-	private static final Identifier DISPLAY = Identifier.of("mangoconfig", "client_display");
+	/** Poppins in three weights; the medium one carries most of the UI. */
+	public enum Weight {
+		REGULAR("ui"), SEMIBOLD("ui_semibold"), BOLD("ui_bold");
 
-	/**
-	 * The string as it is drawn: in the launcher's typeface in the client look,
-	 * in Minecraft's own otherwise. Every width is measured on this, never on
-	 * the bare string, or layouts would be sized for the wrong font.
-	 */
+		final Identifier font;
+
+		Weight(String id) {
+			this.font = Identifier.of("mangoconfig", id);
+		}
+	}
+
 	public static Text styled(String s) {
-		return styled(s, false);
+		return styled(s, Weight.REGULAR);
 	}
 
-	public static Text styled(String s, boolean display) {
-		if (minecraft()) return Text.literal(s);
-		return Text.literal(s).setStyle(Compat.withFont(Style.EMPTY, display ? DISPLAY : FONT));
+	public static Text styled(String s, Weight weight) {
+		return Text.literal(s).setStyle(Compat.withFont(Style.EMPTY, weight.font));
 	}
 
-	/** A Text in the current look; in the client look its own formatting gives way to the typeface. */
-	public static Text styled(Text t, boolean display) {
-		if (minecraft()) return t;
-		return styled(t.getString(), display);
+	/** A Text in the client's face; its own formatting gives way to the typeface. */
+	public static Text styled(Text t, Weight weight) {
+		return styled(t.getString(), weight);
 	}
 
 	public static int width(TextRenderer tr, String s) {
 		return tr.getWidth(styled(s));
 	}
 
+	public static int width(TextRenderer tr, String s, Weight weight) {
+		return tr.getWidth(styled(s, weight));
+	}
+
 	public static int width(TextRenderer tr, Text t) {
-		return tr.getWidth(styled(t, false));
+		return tr.getWidth(styled(t, Weight.REGULAR));
 	}
 
-	public static int displayWidth(TextRenderer tr, String s) {
-		return tr.getWidth(styled(s, true));
-	}
-
-	/** Cuts {@code s} to {@code max} pixels in the current font, with an ellipsis when it had to cut. */
-	public static String trim(TextRenderer tr, String s, int max) {
+	/** Cuts {@code s} to {@code max} pixels in the given weight, with an ellipsis when it had to cut. */
+	public static String trim(TextRenderer tr, String s, int max, Weight weight) {
 		if (max <= 0) return "";
-		if (width(tr, s) <= max) return s;
-		int ell = width(tr, "…");
+		if (width(tr, s, weight) <= max) return s;
+		int ell = width(tr, "…", weight);
 		int lo = 0;
 		int hi = s.length();
 		while (lo < hi) {
 			int mid = (lo + hi + 1) / 2;
-			if (width(tr, s.substring(0, mid)) + ell <= max) lo = mid;
+			if (width(tr, s.substring(0, mid), weight) + ell <= max) lo = mid;
 			else hi = mid - 1;
 		}
 		return s.substring(0, lo).stripTrailing() + "…";
 	}
 
-	/** Older versions draw near-transparent text fully opaque, so it is skipped. */
-	private static boolean textVisible() {
-		return alpha > 0.04f;
+	public static String trim(TextRenderer tr, String s, int max) {
+		return trim(tr, s, max, Weight.REGULAR);
+	}
+
+	/** Splits {@code s} into lines no wider than {@code max}, at most {@code lines} of them. */
+	public static List<String> wrap(TextRenderer tr, String s, int max, int lines, Weight weight) {
+		List<String> out = new ArrayList<>();
+		String[] words = s.split(" ");
+		StringBuilder line = new StringBuilder();
+		for (int i = 0; i < words.length; i++) {
+			String next = line.length() == 0 ? words[i] : line + " " + words[i];
+			if (width(tr, next, weight) <= max || line.length() == 0) {
+				line.setLength(0);
+				line.append(next);
+				continue;
+			}
+			if (out.size() == lines - 1) {
+				StringBuilder rest = new StringBuilder(line);
+				for (int j = i; j < words.length; j++) rest.append(' ').append(words[j]);
+				out.add(trim(tr, rest.toString(), max, weight));
+				return out;
+			}
+			out.add(line.toString());
+			line.setLength(0);
+			line.append(words[i]);
+		}
+		if (line.length() > 0) out.add(trim(tr, line.toString(), max, weight));
+		return out;
+	}
+
+	/** Text below this opacity is drawn fully opaque by Minecraft, so it is skipped instead. */
+	private static boolean visible(int argb) {
+		return ((argb >>> 24) & 0xFF) > 4;
 	}
 
 	public static void text(DrawContext ctx, TextRenderer tr, String s, int x, int y, int argb) {
-		if (textVisible()) draw(ctx, tr, styled(s), x, y, a(argb), shadow());
+		text(ctx, tr, s, x, y, argb, Weight.REGULAR);
 	}
 
-	public static void text(DrawContext ctx, TextRenderer tr, Text s, int x, int y, int argb) {
-		if (textVisible()) draw(ctx, tr, styled(s, false), x, y, a(argb), shadow());
+	public static void text(DrawContext ctx, TextRenderer tr, String s, int x, int y, int argb, Weight weight) {
+		int c = a(argb);
+		if (visible(c)) ctx.drawText(tr, styled(s, weight), x, y, c, false);
 	}
 
-	/** A heading: the launcher's display face in the client look. */
-	public static void title(DrawContext ctx, TextRenderer tr, String s, int x, int y, int argb) {
-		if (textVisible()) draw(ctx, tr, styled(s, true), x, y, a(argb), shadow());
+	public static void text(DrawContext ctx, TextRenderer tr, String s, float x, float y, int argb, Weight weight) {
+		text(ctx, tr, s, Math.round(x), Math.round(y), argb, weight);
 	}
 
-	public static void title(DrawContext ctx, TextRenderer tr, Text s, int x, int y, int argb, boolean shadow) {
-		if (textVisible()) draw(ctx, tr, styled(s, true), x, y, a(argb), shadow);
+	public static void text(DrawContext ctx, TextRenderer tr, Text s, int x, int y, int argb, Weight weight) {
+		int c = a(argb);
+		if (visible(c)) ctx.drawText(tr, styled(s, weight), x, y, c, false);
 	}
 
-	/**
-	 * Draws text with the right shadow for its face. Vanilla's shadow is a full
-	 * copy one font pixel down and right: the classic look on the pixel font,
-	 * but under the thin strokes of Inter or Bricolage it reads as the text
-	 * printed twice. The client's faces get a soft half-pixel shadow instead.
-	 */
-	public static void draw(DrawContext ctx, TextRenderer tr, Text text, int x, int y, int argb, boolean shadow) {
-		if (shadow && !minecraft()) {
-			int alpha = Math.round(((argb >>> 24) & 0xFF) * 0.4f);
-			if (alpha >= 6) {
-				Compat.push(ctx);
-				Compat.translate(ctx, 0.5f, 0.5f);
-				ctx.drawText(tr, text, x, y, alpha << 24, false);
-				Compat.pop(ctx);
-			}
-			shadow = false;
-		}
-		ctx.drawText(tr, text, x, y, argb, shadow);
+	/** Text at a scale, its top-left corner at (x, y). */
+	public static void text(DrawContext ctx, TextRenderer tr, String s, float x, float y, float scale, int argb, Weight weight) {
+		int c = a(argb);
+		if (!visible(c)) return;
+		Compat.push(ctx);
+		Compat.translate(ctx, x, y);
+		Compat.scale(ctx, scale, scale);
+		ctx.drawText(tr, styled(s, weight), 0, 0, c, false);
+		Compat.pop(ctx);
+	}
+
+	public static void centred(DrawContext ctx, TextRenderer tr, String s, int cx, int y, int argb, Weight weight) {
+		text(ctx, tr, s, cx - width(tr, s, weight) / 2, y, argb, weight);
 	}
 
 	public static void centred(DrawContext ctx, TextRenderer tr, String s, int cx, int y, int argb) {
-		text(ctx, tr, s, cx - width(tr, s) / 2, y, argb);
+		centred(ctx, tr, s, cx, y, argb, Weight.REGULAR);
 	}
 
-	// --- vanilla's own art (Minecraft look) -----------------------------------
-
-	private static Identifier sprite(String path) {
-		return Identifier.of("minecraft", path);
+	/** Text with a soft shadow under it, for text over the panorama or the world. */
+	public static void shadowed(DrawContext ctx, TextRenderer tr, Text t, float x, float y, float scale, int argb, Weight weight) {
+		text(ctx, tr, t.getString(), x + 0.6f * scale, y + 0.8f * scale, scale, times(0xFF000000, ((argb >>> 24) & 0xFF) / 255f * 0.45f), weight);
+		text(ctx, tr, t.getString(), x, y, scale, argb, weight);
 	}
 
-	private static final Identifier BUTTON = sprite("widget/button");
-	private static final Identifier BUTTON_HOT = sprite("widget/button_highlighted");
-	private static final Identifier BUTTON_OFF = sprite("widget/button_disabled");
-	private static final Identifier SLIDER = sprite("widget/slider");
-	private static final Identifier SLIDER_HOT = sprite("widget/slider_highlighted");
-	private static final Identifier HANDLE = sprite("widget/slider_handle");
-	private static final Identifier HANDLE_HOT = sprite("widget/slider_handle_highlighted");
-	private static final Identifier TEXT_FIELD = sprite("widget/text_field");
-	private static final Identifier TEXT_FIELD_HOT = sprite("widget/text_field_highlighted");
-	private static final Identifier SCROLLER = sprite("widget/scroller");
+	// --- icons -----------------------------------------------------------------
 
-	private static boolean inWorld() {
-		return net.minecraft.client.MinecraftClient.getInstance().world != null;
+	private static final Map<String, Identifier> GLYPHS = new HashMap<>();
+
+	/** One of the client's white glyphs (textures/ui), drawn in any colour. */
+	public static void icon(DrawContext ctx, String name, float x, float y, float size, int argb) {
+		Identifier id = GLYPHS.computeIfAbsent(name, n -> Identifier.of("mangoconfig", "textures/ui/" + n + ".png"));
+		texture(ctx, id, x, y, size, argb);
 	}
 
-	private static Identifier gui(String name) {
-		return Identifier.of("minecraft", "textures/gui/" + (inWorld() ? "inworld_" : "") + name + ".png");
+	/** A mod's icon in any colour; its white (hover) variant is the one tinted. */
+	public static void modIcon(DrawContext ctx, Icons.Icon icon, float x, float y, float size, int argb) {
+		if (icon != null) texture(ctx, icon.hover(), x, y, size, argb);
 	}
 
-	/** Vanilla's button: plain, highlighted under the cursor, or the greyed disabled one. */
-	public static void vanillaButton(DrawContext ctx, int x, int y, int w, int h, boolean hot, boolean enabled) {
-		Compat.drawSprite(ctx, !enabled ? BUTTON_OFF : hot ? BUTTON_HOT : BUTTON, x, y, w, h);
+	/** A texture at a fractional position and size, drawn at physical resolution. */
+	public static void texture(DrawContext ctx, Identifier id, float x, float y, float size, int argb) {
+		int c = a(argb);
+		if ((c >>> 24) == 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int S = Math.max(1, Math.round(size * s));
+		Compat.drawTextureTinted(ctx, id, X, Y, S, S, c);
+		endPhysical(ctx);
 	}
 
-	/** White, light grey when disabled, as vanilla writes on its buttons. */
-	public static int buttonText(boolean enabled) {
-		return enabled ? 0xFFFFFFFF : 0xFFA0A0A0;
+	// --- controls ---------------------------------------------------------------
+
+	/** A pill switch; {@code p} is how far on it is (0..1, eased), so the knob glides. */
+	public static void toggle(DrawContext ctx, float x, float y, float w, float h, float p, float hover) {
+		int track = mix(mix(TRACK, 0xFF34363E, hover), ACCENT, p);
+		round(ctx, x, y, w, h, h / 2f, track);
+		float k = h - 4f;
+		float kx = x + 2f + (w - h) * p;
+		circle(ctx, kx + k / 2f + 0.2f, y + 2f + k / 2f + 0.4f, k / 2f, 0x40000000);
+		circle(ctx, kx + k / 2f, y + 2f + k / 2f, k / 2f, mix(0xFFD9DBE0, 0xFFFFFFFF, p));
 	}
 
-	/** Vanilla's slider: the track, its handle, the value written across the middle. */
-	public static void vanillaSlider(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, float f,
-			boolean hot, String value) {
+	/** A slider: a rounded track filled up to {@code f}, and a round knob. */
+	public static void slider(DrawContext ctx, float x, float y, float w, float h, float f, float hover) {
 		f = Math.max(0f, Math.min(1f, f));
-		Compat.drawSprite(ctx, hot ? SLIDER_HOT : SLIDER, x, y, w, h);
-		int hx = x + Math.round((w - 8) * f);
-		Compat.drawSprite(ctx, hot ? HANDLE_HOT : HANDLE, hx, y, 8, h);
-		centred(ctx, tr, trim(tr, value, w - 8), x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+		float th = 4f;
+		float ty = y + (h - th) / 2f;
+		round(ctx, x, ty, w, th, th / 2f, TRACK);
+		if (f > 0f) roundGradient(ctx, x, ty, Math.max(th, w * f), th, th / 2f, ACCENT_HOVER, ACCENT);
+		float kr = 4.5f + hover * 0.8f;
+		float kx = x + w * f;
+		if (hover > 0f) circle(ctx, kx, y + h / 2f, kr + 3f * hover, withAlpha(ACCENT, Math.round(0x40 * hover)));
+		circle(ctx, kx, y + h / 2f + 0.4f, kr, 0x50000000);
+		circle(ctx, kx, y + h / 2f, kr, 0xFFFFFFFF);
+		circle(ctx, kx, y + h / 2f, kr - 2f, ACCENT);
 	}
 
-	/** The list background vanilla puts behind every scrolling list. */
-	public static void listBackground(DrawContext ctx, int x, int y, int w, int h) {
-		Compat.drawTiled(ctx, gui("menu_list_background"), x, y, w, h, x, y, 32);
+	/** A text field or dropdown face. */
+	public static void field(DrawContext ctx, float x, float y, float w, float h, boolean focused, float hover) {
+		round(ctx, x, y, w, h, Math.min(R, h / 2f), FIELD);
+		roundBorder(ctx, x, y, w, h, Math.min(R, h / 2f), focused ? 1f : 0.5f,
+			focused ? ACCENT : mix(BORDER, BORDER_HI, hover));
 	}
 
-	public static void headerSeparator(DrawContext ctx, int x, int y, int w) {
-		Compat.drawTiled(ctx, gui("header_separator"), x, y, w, 2, 0, 0, 32);
+	/** A quiet button: a raised surface that lights up under the cursor. */
+	public static void button(DrawContext ctx, float x, float y, float w, float h, float hover) {
+		round(ctx, x, y, w, h, Math.min(R, h / 2f), mix(0xFF1D1F25, 0xFF282A32, hover));
+		roundBorder(ctx, x, y, w, h, Math.min(R, h / 2f), 0.5f, mix(BORDER, BORDER_HI, hover));
 	}
 
-	public static void footerSeparator(DrawContext ctx, int x, int y, int w) {
-		Compat.drawTiled(ctx, gui("footer_separator"), x, y, w, 2, 0, 0, 32);
+	/** The one primary action: an accent gradient. */
+	public static void accentButton(DrawContext ctx, float x, float y, float w, float h, float hover) {
+		float r = Math.min(R, h / 2f);
+		if (hover > 0f) glow(ctx, x, y, w, h, r, ACCENT, hover * 0.8f);
+		roundGradient(ctx, x, y, w, h, r, mix(ACCENT_HOVER, 0xFFFFFFFF, hover * 0.1f), mix(ACCENT, ACCENT_DEEP, 1f - hover * 0.5f));
 	}
 
-	// --- widgets ---------------------------------------------------------------
-
-	/** The whole screen's frame; Minecraft's screens have none, they fill the window. */
-	public static void window(DrawContext ctx, int x, int y, int w, int h) {
-		if (!minecraft()) notchBox(ctx, x, y, w, h, WINDOW_NOTCH, WINDOW, LINE);
-	}
-
-	/**
-	 * A clickable surface: a card, a rail entry, a small button.
-	 *
-	 * @param hover  0..1, eased
-	 * @param active selected (rail entry, chosen segment)
-	 */
-	public static void button(DrawContext ctx, int x, int y, int w, int h, float hover, boolean active) {
-		if (minecraft()) {
-			vanillaButton(ctx, x, y, w, h, hover > 0.5f, !active);
-		} else {
-			int fill = active ? RAISED_HOVER : mix(RAISED, RAISED_HOVER, hover);
-			int border = active ? ACCENT : mix(LINE, TEXT_3, hover * 0.6f);
-			notchBox(ctx, x, y, w, h, Math.min(6, h / 3), fill, border);
-		}
-	}
-
-	/** The one primary action of a screen: filled accent in the client, a plain button in Minecraft. */
-	public static void accentButton(DrawContext ctx, int x, int y, int w, int h, float hover) {
-		if (minecraft()) {
-			vanillaButton(ctx, x, y, w, h, hover > 0.5f, true);
-		} else {
-			notch(ctx, x, y, w, h, Math.min(6, h / 3), mix(ACCENT, ACCENT_HOVER, hover));
-		}
-	}
-
-	/** Text colour for a label on {@link #accentButton}. */
-	public static int onAccent(float hover) {
-		return minecraft() ? 0xFFFFFFFF : ON_ACCENT;
-	}
-
-	/** A single-line text field. */
-	public static void field(DrawContext ctx, int x, int y, int w, int h, boolean focused) {
-		if (minecraft()) {
-			Compat.drawSprite(ctx, focused ? TEXT_FIELD_HOT : TEXT_FIELD, x, y, w, h);
-		} else {
-			rect(ctx, x, y, w, h, FIELD);
-			outline(ctx, x, y, w, h, focused ? ACCENT : LINE);
-		}
-	}
-
-	/**
-	 * The client's on/off switch, the launcher's square toggle; {@code p} is
-	 * how far on it is (0..1, eased), so the knob glides. (The Minecraft look
-	 * uses ON/OFF buttons instead, drawn by the screen.)
-	 */
-	public static void toggle(DrawContext ctx, int x, int y, int w, int h, float p) {
-		int knobW = Math.max(4, h - 4);
-		rect(ctx, x, y, w, h, mix(TRACK, ACCENT, p));
-		outline(ctx, x, y, w, h, mix(LINE, ACCENT, p));
-		int off = x + 2;
-		int full = x + w - knobW - 2;
-		int kx = Math.round(off + (full - off) * p);
-		rect(ctx, kx, y + 2, knobW, h - 4, mix(KNOB, ON_ACCENT, p));
-	}
-
-	/** The client's slider: a flat bordered track and a square accent thumb, {@code f} from 0 to 1. */
-	public static void slider(DrawContext ctx, int x, int y, int w, int h, float f, boolean hot) {
-		f = Math.max(0f, Math.min(1f, f));
-		int ty = y + h / 2 - 2;
-		rect(ctx, x, ty, w, 4, TRACK);
-		outline(ctx, x, ty, w, 4, LINE);
-		rect(ctx, x + 1, ty + 1, Math.round((w - 2) * f), 2, ACCENT);
-		int kw = 4;
-		int kx = x + Math.round((w - kw) * f);
-		rect(ctx, kx, y, kw, h, ON_ACCENT);
-		rect(ctx, kx + 1, y + 1, kw - 2, h - 2, hot ? ACCENT_HOVER : ACCENT);
-	}
-
-	public static void scrollbar(DrawContext ctx, int x, int top, int bottom, int barY, int barH) {
-		if (minecraft()) {
-			rect(ctx, x, top, 6, bottom - top, 0xFF000000);
-			Compat.drawSprite(ctx, SCROLLER, x, barY, 6, barH);
-		} else {
-			rect(ctx, x + 1, top, 2, bottom - top, LINE_SOFT);
-			rect(ctx, x + 1, barY, 2, barH, LINE);
-		}
+	public static void scrollbar(DrawContext ctx, float x, float top, float bottom, float barY, float barH, float hover) {
+		float w = 3f + hover;
+		round(ctx, x, barY, w, barH, w / 2f, withAlpha(0xFFFFFFFF, Math.round(0x30 + 0x40 * hover)));
 	}
 
 	/** A floating label (tooltip, hint plate). */
-	public static void plate(DrawContext ctx, int x, int y, int w, int h) {
-		if (minecraft()) {
-			// Vanilla's tooltip: near-black, a purple rim fading to a darker one.
-			rect(ctx, x + 1, y, w - 2, h, 0xF0100010);
-			rect(ctx, x, y + 1, 1, h - 2, 0xF0100010);
-			rect(ctx, x + w - 1, y + 1, 1, h - 2, 0xF0100010);
-			ctx.fillGradient(x + 1, y + 1, x + 2, y + h - 1, a(0x505000FF), a(0x5028007F));
-			ctx.fillGradient(x + w - 2, y + 1, x + w - 1, y + h - 1, a(0x505000FF), a(0x5028007F));
-			rect(ctx, x + 1, y + 1, w - 2, 1, 0x505000FF);
-			rect(ctx, x + 1, y + h - 2, w - 2, 1, 0x5028007F);
-		} else {
-			notchBox(ctx, x, y, w, h, 4, 0xF516181C, LINE);
-		}
+	public static void plate(DrawContext ctx, float x, float y, float w, float h) {
+		shadow(ctx, x, y, w, h, 5f, 0.6f);
+		box(ctx, x, y, w, h, 5f, 0xF2141519, BORDER_HI);
 	}
 
-	/** A tooltip at the mouse, kept on screen. */
+	/** A tooltip at the mouse, kept on screen; long text wraps to a second and third line. */
 	public static void tooltip(DrawContext ctx, TextRenderer tr, String s, int mx, int my, int screenW, int screenH) {
-		int w = width(tr, s) + 8;
-		int h = 14;
-		int x = Math.min(mx + 12, screenW - w - 2);
-		int y = Math.max(2, Math.min(my - 16, screenH - h - 2));
+		List<String> lines = wrap(tr, s, 200, 3, Weight.REGULAR);
+		int w = 0;
+		for (String line : lines) w = Math.max(w, width(tr, line));
+		w += 12;
+		int h = 8 + lines.size() * 10;
+		int x = Math.min(mx + 10, screenW - w - 4);
+		int y = Math.max(4, Math.min(my - h - 6, screenH - h - 4));
 		plate(ctx, x, y, w, h);
-		text(ctx, tr, s, x + 4, y + 3, minecraft() ? 0xFFFFFFFF : TEXT_2);
+		for (int i = 0; i < lines.size(); i++) text(ctx, tr, lines.get(i), x + 6, y + 5 + i * 10, TEXT_2);
 	}
 
-	/** The client's segmented control of two or more labels; hit-test with {@link #segmentWidth}. */
-	public static void segments(DrawContext ctx, TextRenderer tr, int x, int y, int h, String[] labels,
-			int chosen, int hovered) {
-		int cx = x;
+	/** A segmented control; returns nothing, hit-test with {@link #segmentWidth}. */
+	public static void segments(DrawContext ctx, TextRenderer tr, float x, float y, float h, String[] labels,
+			float chosenPos, int hovered) {
+		float total = segmentsWidth(tr, labels);
+		round(ctx, x, y, total, h, Math.min(R, h / 2f), FIELD);
+		roundBorder(ctx, x, y, total, h, Math.min(R, h / 2f), 0.5f, BORDER);
+		// The highlight slides between segments.
+		int lo = (int) Math.floor(chosenPos);
+		int hi = Math.min(labels.length - 1, lo + 1);
+		float t = chosenPos - lo;
+		float sx = x + 2 + offset(tr, labels, lo) * (1 - t) + offset(tr, labels, hi) * t;
+		float sw = segmentWidth(tr, labels[lo]) * (1 - t) + segmentWidth(tr, labels[hi]) * t;
+		round(ctx, sx, y + 2, sw - 4, h - 4, Math.min(R - 1, (h - 4) / 2f), ACCENT_QUIET);
+		float cx = x;
 		for (int i = 0; i < labels.length; i++) {
 			int w = segmentWidth(tr, labels[i]);
-			boolean on = i == chosen;
-			boolean hot = i == hovered;
-			int fill = on ? ACCENT : hot ? RAISED_HOVER : RAISED;
-			rect(ctx, cx, y, w, h, fill);
-			outline(ctx, cx, y, w, h, on ? ACCENT : LINE);
-			centred(ctx, tr, labels[i], cx + w / 2, y + (h - 8) / 2, on ? ON_ACCENT : hot ? TEXT : TEXT_2);
-			cx += w - 1;
+			boolean on = Math.round(chosenPos) == i;
+			int colour = on ? ACCENT : i == hovered ? TEXT : TEXT_3;
+			centred(ctx, tr, labels[i], Math.round(cx + w / 2f), Math.round(y + (h - 8) / 2f), colour, Weight.SEMIBOLD);
+			cx += w;
 		}
+	}
+
+	private static float offset(TextRenderer tr, String[] labels, int index) {
+		float o = 0;
+		for (int i = 0; i < index; i++) o += segmentWidth(tr, labels[i]);
+		return o;
 	}
 
 	public static int segmentWidth(TextRenderer tr, String label) {
-		return width(tr, label) + 12;
+		return width(tr, label, Weight.SEMIBOLD) + 16;
 	}
 
 	public static int segmentsWidth(TextRenderer tr, String[] labels) {
 		int w = 0;
-		for (String label : labels) w += segmentWidth(tr, label) - 1;
-		return w + 1;
+		for (String label : labels) w += segmentWidth(tr, label);
+		return w;
+	}
+
+	/** The panorama-friendly dimmer: a darker band at the edges than in the middle. */
+	public static void backdrop(DrawContext ctx, int w, int h) {
+		rect(ctx, 0, 0, w, h, SCRIM);
+		gradient(ctx, 0, 0, w, h / 3, withAlpha(0xFF000000, 0x40), 0x00000000);
+		gradient(ctx, 0, h - h / 3, w, h / 3, 0x00000000, withAlpha(0xFF000000, 0x50));
+	}
+
+	/** The click sound, if the player wants one. */
+	public static void click() {
+		if (ClientTheme.clickSounds.get()) Compat.clickSound(MinecraftClient.getInstance());
+	}
+
+	/** Ease-out cubic: fast off the mark, settling gently. */
+	public static float ease(float t) {
+		float u = 1f - Math.max(0f, Math.min(1f, t));
+		return 1f - u * u * u;
 	}
 }

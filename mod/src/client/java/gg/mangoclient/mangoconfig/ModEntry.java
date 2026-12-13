@@ -63,6 +63,19 @@ public final class ModEntry {
 		MangoConfig.save();
 	}
 
+	/** Puts every setting of the card back to how it shipped; the switch itself stays. */
+	public void reset() {
+		for (Option option : options) option.reset();
+		MangoConfig.save();
+	}
+
+	public boolean changed() {
+		for (Option option : options) {
+			if (option.changed()) return true;
+		}
+		return false;
+	}
+
 	/** Whether the card has anything to open besides its switch. */
 	public boolean hasSettings() {
 		return !options.isEmpty();

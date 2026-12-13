@@ -12,17 +12,27 @@
 		"sources": "https://github.com/MangoMax3537/mangoclient"
 	},
 	"license": "MIT",
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.discord": "https://discord.gg/XWNvJTZEWB"
+			}
+		}
+	},
 	"icon": "assets/mangoconfig/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [
 			"gg.mangoclient.mangoconfig.MangoConfig"
+		],
+		"modmenu": [
+			"gg.mangoclient.mangoconfig.ModMenuIntegration"
 		]
 	},
 	"depends": {
 		"fabricloader": ">=0.19.3",
 		"minecraft": "${minecraft}",
-		"java": ">=21"
+		"java": ">=${java}"
 	},
 	"mixins": [
 		{

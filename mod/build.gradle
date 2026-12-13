@@ -9,6 +9,16 @@ def mcVer = project.hasProperty('mcVer') ? project.mcVer : project.minecraft_ver
 
 // Latest yarn build per supported Minecraft version (meta.fabricmc.net).
 def yarnBuilds = [
+	'1.19'   : '1.19+build.4',
+	'1.19.1' : '1.19.1+build.6',
+	'1.19.2' : '1.19.2+build.28',
+	'1.19.3' : '1.19.3+build.5',
+	'1.19.4' : '1.19.4+build.2',
+	'1.20'   : '1.20+build.1',
+	'1.20.1' : '1.20.1+build.10',
+	'1.20.2' : '1.20.2+build.4',
+	'1.20.3' : '1.20.3+build.1',
+	'1.20.4' : '1.20.4+build.3',
 	'1.20.5' : '1.20.5+build.1',
 	'1.20.6' : '1.20.6+build.3',
 	'1.21'   : '1.21+build.9',
@@ -33,6 +43,15 @@ if (yarnVer == null) throw new GradleException("No yarn mapping known for Minecr
 //   v1216  - 1.21.6-8  : withFont(Identifier), authlib 6 (getId()), 2D matrix stack
 //   v1215  - 1.21.5    : 3D MatrixStack in DrawContext, but already getMainStacks()
 //   v1212  - 1.21.2-4  : like v1215, with the inventory still a bare `main` field
+//   v121   - 1.21-1.21.1
+//   v1206  - 1.20.5-6  : item components, Identifier.of
+//   v1203  - 1.20.3-4  : Java 17, NBT items, new Identifier(...)
+//   v1202  - 1.20.2    : like v1203, before the 1.20.3 GUI sprite/scroll changes
+//   v1200  - 1.20-1.20.1: like v1202, before SkinTextures and the session-service move
+//   v1194  - 1.19.4    : no DrawContext; the shared code draws on mangoconfig's stand-in
+//   v1193  - 1.19.3
+//   v1191  - 1.19.1-1.19.2: the registries still live on Registry, Mojang math
+//   v1190  - 1.19      : like v1191, without PlayerSkinDrawer, DrawableHelper scissors or Session.getUuidOrNull
 def family
 def (maj, min, pat) = (mcVer.split('\\.') + ['0']).take(3).collect { it as int }
 if (min > 21 || (min == 21 && pat >= 11)) family = 'v12111'
@@ -41,23 +60,37 @@ else if (min == 21 && pat >= 6) family = 'v1216'
 else if (min == 21 && pat == 5) family = 'v1215'
 else if (min == 21 && pat >= 2) family = 'v1212'
 else if (min == 21) family = 'v121'
-else family = 'v1206'
+else if (min == 20 && pat >= 5) family = 'v1206'
+else if (min == 20 && pat >= 3) family = 'v1203'
+else if (min == 20 && pat == 2) family = 'v1202'
+else if (min == 20) family = 'v1200'
+else if (min == 19 && pat >= 4) family = 'v1194'
+else if (min == 19 && pat == 3) family = 'v1193'
+else if (min == 19 && pat >= 1) family = 'v1191'
+else family = 'v1190'
+
+// Before 1.20 there is no DrawContext: GUI code draws on a MatrixStack.
+def pre120 = family == 'v1194' || family == 'v1193' || family == 'v1191' || family == 'v1190'
+
+// Everything before 1.20.5 is a Java 17 game.
+def legacy = family == 'v1203' || family == 'v1202' || family == 'v1200' || pre120
+def javaRelease = legacy ? 17 : 21
 
 // Nametags render through EntityRenderState from 1.21.2; before that the
 // label text is still an argument to renderLabelIfPresent.
-def nametag = (family == 'v121' || family == 'v1206') ? 'label' : 'state'
+def nametag = (family == 'v121' || family == 'v1206' || legacy) ? 'label' : 'state'
 
 // The HUD hooks drift twice: 1.21.2 turned getFov into a float and added the
 // nausea overlay; before 1.21 the HUD render methods took a float tick delta.
-def hud = family == 'v1206' ? 'c' : (family == 'v121' ? 'b' : 'a')
+def hud = pre120 ? 'e' : legacy ? 'd' : family == 'v1206' ? 'c' : (family == 'v121' ? 'b' : 'a')
 
 // Fog moved twice: a void that set RenderSystem's fog up to 1.21.1, a Fog
 // record from 1.21.2, and a uniform buffer written by FogRenderer from 1.21.6.
-def old = family == 'v1206' || family == 'v121'
+def old = family == 'v1206' || family == 'v121' || legacy
 def fog = old ? 'f1' : ((family == 'v1212' || family == 'v1215') ? 'f2' : 'f3')
 
 // The F3+B hitbox has been drawn by six different pieces of code since 1.20.5.
-def hitbox = family == 'v1206' ? 'h0' : family == 'v121' ? 'h1' : family == 'v1212' ? 'h2' : (family == 'v1215' || family == 'v1216') ? 'h3'
+def hitbox = (family == 'v1206' || legacy) ? 'h0' : family == 'v121' ? 'h1' : family == 'v1212' ? 'h2' : (family == 'v1215' || family == 'v1216') ? 'h3'
 	: family == 'v1219' ? 'h4' : 'h5'
 
 // Lyrics holograms and the skybox draw inside the world renderer, which was
@@ -71,6 +104,10 @@ def outline = old ? 'o1' : 'o2'
 // Colour saturation rides on vanilla's color_convolve program, whose post
 // chain format changed with nearly every release: one set of chains for each.
 def fx = old ? 'a' : family == 'v1212' ? 'b' : family == 'v1215' ? 'c' : family == 'v1216' ? 'd' : 'e'
+
+// Player features got render states in 1.21.2 and a command queue in 1.21.9;
+// the skin's cape moved to an asset record with the queue.
+def cosmetic = (family == 'v1200' || pre120) ? 'a0' : old ? 'a' : (family == 'v1219' || family == 'v12111') ? 'c' : 'b'
 
 version = "${project.mod_version}+mc${mcVer}"
 group = project.maven_group
@@ -90,16 +127,39 @@ loom {
 	}
 }
 
+// Pre-1.20 builds compile a copy of the shared client code in which
+// net.minecraft.client.gui.DrawContext (absent there) is swapped for
+// mangoconfig's stand-in of the same shape. A file under src/pre120/java
+// replaces the shared file at the same path, for the hooks whose vanilla
+// targets still take a MatrixStack.
+def pre120Gen = layout.buildDirectory.dir('generated/pre120/java')
+if (pre120) {
+	def overrides = file('src/pre120/java')
+	tasks.register('pre120Sources', Sync) {
+		inputs.dir overrides
+		from('src/client/java') {
+			exclude { e -> !e.directory && new File(overrides, e.path).exists() }
+			filter { line -> line.replace('net.minecraft.client.gui.DrawContext', 'gg.mangoclient.mangoconfig.gui.DrawContext') }
+		}
+		into pre120Gen
+	}
+}
+
 sourceSets {
 	client {
 		java {
+			if (pre120) {
+				srcDirs = [pre120Gen, 'src/pre120/java']
+			}
 			srcDir "src/compat/${family}/java"
+			if (!legacy) srcDir "src/bridge/modern/java"
 			srcDir "src/nametag/${nametag}/java"
 			srcDir "src/hud/${hud}/java"
 			srcDir "src/fog/${fog}/java"
 			srcDir "src/hitbox/${hitbox}/java"
 			srcDir "src/outline/${outline}/java"
 			srcDir "src/world/${world}/java"
+			srcDir "src/cosmetic/${cosmetic}/java"
 		}
 		resources {
 			srcDir "src/fx/${fx}/resources"
@@ -109,6 +169,11 @@ sourceSets {
 }
 
 repositories {
+	// Mod Menu, compiled against for its config-screen hook only (never shipped).
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/releases/'
+	}
 	// The only home DiscordIPC has; see the dependency below.
 	maven {
 		name = 'JitPack'
@@ -127,6 +192,10 @@ dependencies {
 	minecraft "com.mojang:minecraft:${mcVer}"
 	mappings "net.fabricmc:yarn:${yarnVer}:v2"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	// Only ModMenuApi and ConfigScreenFactory are used, and those two have not
+	// changed shape since Mod Menu 2, so one version compiles for every
+	// Minecraft here. The entrypoint is only loaded when Mod Menu is present.
+	modCompileOnly('com.terraformersmc:modmenu:11.0.5') { transitive = false }
 	// No Fabric API on purpose: the launcher drops this jar into every instance
 	// it starts, so the one thing it must not do is fail to load because a
 	// profile happens not to carry the API. One mixin covers what it needs.
@@ -152,18 +221,42 @@ dependencies {
 processResources {
 	inputs.property 'version', project.mod_version
 	inputs.property 'minecraft', mcVer
+	inputs.property 'java', javaRelease
 
 	filesMatching('fabric.mod.json') {
-		expand 'version': project.mod_version, 'minecraft': mcVer
+		expand 'version': project.mod_version, 'minecraft': mcVer, 'java': javaRelease
+	}
+	// The "reference" font provider is 1.20+; older fonts fall back to the
+	// unicode pages directly instead of to minecraft:default.
+	inputs.property 'pre120', pre120
+	if (pre120) {
+		filesMatching('assets/mangoconfig/font/*.json') {
+			filter { line -> line
+				.replace('"type": "reference",', '"type": "legacy_unicode", "sizes": "minecraft:font/glyph_sizes.bin",')
+				.replace('"id": "minecraft:default"', '"template": "minecraft:font/unicode_page_%s.png"') }
+		}
 	}
 }
 
+processClientResources {
+	inputs.property 'java', javaRelease
+	inputs.property 'pre120', pre120
+	filesMatching('mangoconfig.client.mixins.json') {
+		// Hooks that only exist for pre-1.20 builds (src/pre120).
+		expand 'java': javaRelease, 'extraMixins': pre120 ? ',\n\t\t"TextRendererMixin"' : ''
+	}
+}
+
+if (pre120) {
+	tasks.named('compileClientJava') { dependsOn 'pre120Sources' }
+}
+
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = javaRelease
 	it.options.encoding = 'UTF-8'
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.toVersion(javaRelease)
+	targetCompatibility = JavaVersion.toVersion(javaRelease)
 }

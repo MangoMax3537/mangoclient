@@ -20,9 +20,16 @@ mod/out/
 mod/classes/
 mod/bin/
 mod/run/
+mod26/build/
+mod26/out/
+mod26/run/
+mod26/.gradle/
 *.launch
 *.iml
 *.ipr
 *.iws
 *.hprof
 *.jfr
+
+# Python bytecode
+__pycache__/

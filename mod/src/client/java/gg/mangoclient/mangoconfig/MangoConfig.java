@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import gg.mangoclient.mangoconfig.compat.Compat;
 import gg.mangoclient.mangoconfig.modules.*;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -58,7 +59,6 @@ public class MangoConfig implements ClientModInitializer {
 
 		config = new ConfigFile();
 		config.load(MODULES);
-		Ui.load(config);
 
 		// Wrapped, because the presence rides on a third-party library nested in
 		// this jar: if it is ever missing, the HUD still has to come up.
@@ -82,9 +82,9 @@ public class MangoConfig implements ClientModInitializer {
 	 */
 	public static List<Category> categories() {
 		if (CATEGORIES.isEmpty()) {
-			// One "Mods" page carries the HUD modules and the standalone mods
-			// alike; PvP keeps everything a fighter reaches for in one place.
-			List<ModEntry> mods = new ArrayList<>(MODULES.stream().map(ModEntry::of).toList());
+			// Standalone mods and the HUD have a page each; PvP keeps everything
+			// a fighter reaches for in one place.
+			List<ModEntry> mods = new ArrayList<>();
 			mods.add(ModEntry.of("Zoom", "Hold a key to zoom; scroll to change the amount.",
 				Mods.zoom, Mods.zoomKey, Mods.zoomLevel));
 			mods.add(ModEntry.of("Crosshair", "Replaces vanilla's crosshair with your own.",
@@ -93,12 +93,16 @@ public class MangoConfig implements ClientModInitializer {
 				Mods.crosshairHideThirdPerson));
 			mods.add(ModEntry.of("Fullbright", "150000% light while preserving your normal brightness.",
 				GameSettings.fullbright()));
-			mods.add(ModEntry.of("Mango Badge", "A grey mango next to everyone on MangoClient.",
+			mods.add(ModEntry.of("Mango Badge", "A mango next to everyone on MangoClient.",
 				Mods.mangoBadge));
-			CATEGORIES.add(new Category("mods", "Mods", "The HUD and everything else the client adds.")
+			CATEGORIES.add(new Category("mods", "Mods", "Everything the client adds, one switch each.")
 				.withEntries(mods));
-			CATEGORIES.add(new Category("lyrics", "Lyrics", "Spotify lyrics across the sky, and a sky to match.")
-				.withEntries(gg.mangoclient.mangoconfig.lyrics.Lyrics.entries()));
+			CATEGORIES.add(new Category("cosmetics", "Cosmetics", "Capes, wings and hats. Everyone on MangoClient sees them.")
+				.asWardrobe());
+			CATEGORIES.add(new Category("hud", "HUD", "Information on screen. Drag it into place with Edit HUD.")
+				.withEntries(MODULES.stream().map(ModEntry::of).toList()));
+			CATEGORIES.add(new Category("visuals", "Visuals", "How the world and vanilla's screens look.")
+				.withEntries(visuals()));
 			CATEGORIES.add(new Category("pvp", "PvP", "Client-side tweaks for the fight.")
 				.withEntries(List.of(
 					ModEntry.of("Lower Shield", "Blocks with the shield held lower on screen.",
@@ -109,8 +113,6 @@ public class MangoConfig implements ClientModInitializer {
 						Pvp.noTotemAnimation),
 					ModEntry.of("No Hurt Cam", "Keeps the view still when something hits you.",
 						Mods.noHurtCam))));
-			CATEGORIES.add(new Category("visuals", "Visuals", "How the world and vanilla's screens look.")
-				.withEntries(visuals()));
 			CATEGORIES.add(new Category("overlays", "Overlays", "Parts of the vanilla HUD you can drop.")
 				.withEntries(List.of(
 					ModEntry.of("Hide Scoreboard", "Drops the scoreboard on the right.", Mods.hideScoreboard),
@@ -118,17 +120,44 @@ public class MangoConfig implements ClientModInitializer {
 					ModEntry.of("Hide Effects", "Drops vanilla's effect icons.", Mods.hideEffectIcons),
 					ModEntry.of("Hide Portal", "Drops the purple haze in a portal.", Mods.hidePortalOverlay),
 					ModEntry.of("Hide Nausea", "Drops the nausea wobble.", Mods.hideNausea),
-					ModEntry.of("Hide Item Name", "Drops the item name popup.", Mods.hideItemName))));
+					ModEntry.of("Hide Item Name", "Drops the item name popup.", Mods.hideItemName),
+					ModEntry.of("Low Fire", "Keeps the flames out of your view while burning.",
+						Mods.lowFire, Mods.fireHeight),
+					ModEntry.of("Hide Pumpkin", "Clear view with a pumpkin on your head.", Mods.hidePumpkin),
+					ModEntry.of("Hide Frost", "Drops the powder snow frost.", Mods.hidePowderSnow),
+					ModEntry.of("Hide Vignette", "Drops the dark screen edges.", Mods.hideVignette),
+					ModEntry.of("Hide Underwater", "Drops the blue tint under water.", Mods.hideUnderwater))));
+			CATEGORIES.add(new Category("lyrics", "Music", "Spotify lyrics across the sky, and a sky to match.")
+				.withEntries(gg.mangoclient.mangoconfig.lyrics.Lyrics.entries()));
 			CATEGORIES.add(new Category("video", "Video", "Minecraft's own video settings.")
 				.withOptions(GameSettings.video()));
 			CATEGORIES.add(new Category("controls", "Controls", "Mouse, keys and chat.")
 				.withOptions(GameSettings.controls()));
-			CATEGORIES.add(new Category("client", "Client", "MangoConfig itself.")
+			CATEGORIES.add(new Category("client", "Settings", "MangoClient itself: keys, look and feel.")
+				.withOption(new Option.Section("General"))
 				.withOption(new Option.Bool("hudEnabled", "Show HUD", true)
 					.bind(() -> config.hudEnabled, v -> { config.hudEnabled = v; save(); }))
 				.withOption(Mods.openKey)
-				.withOption(new Option.Readout("Active modules",
-					() -> MODULES.stream().filter(m -> m.enabled).count() + " of " + MODULES.size())));
+				.withOption(ClientTheme.titleScreen)
+				.withOption(new Option.Section("Theme"))
+				.withOption(ClientTheme.accent)
+				.withOption(ClientTheme.chroma)
+				.withOption(ClientTheme.chromaSpeed)
+				.withOption(ClientTheme.panelOpacity)
+				.withOption(ClientTheme.backgroundDim)
+				.withOption(ClientTheme.radius)
+				.withOption(new Option.Section("Cards"))
+				.withOption(ClientTheme.cardSize)
+				.withOption(ClientTheme.cardDescriptions)
+				.withOption(new Option.Section("Motion and sound"))
+				.withOption(ClientTheme.animations)
+				.withOption(ClientTheme.animationSpeed)
+				.withOption(ClientTheme.clickSounds)
+				.withOption(new Option.Section("About"))
+				.withOption(new Option.Readout("Active mods",
+					() -> MODULES.stream().filter(m -> m.enabled).count() + " of " + MODULES.size() + " HUD modules"))
+				.withOption(new Option.Readout("Version", () -> FabricLoader.getInstance().getModContainer("mangoconfig")
+					.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("?"))));
 		}
 		return CATEGORIES;
 	}
@@ -161,6 +190,14 @@ public class MangoConfig implements ClientModInitializer {
 				Visuals.customF3, Visuals.f3Background, Visuals.f3TextColour, Visuals.f3Shadow),
 			ModEntry.of("Custom Fog", "Push the fog back or clear it out.",
 				Visuals.customFog, Visuals.noWorldFog, Visuals.fogDistance, Visuals.noLiquidFog),
+			ModEntry.of("Item View", "Size and position of the item in your hand.",
+				Visuals.itemView, Visuals.itemScale, Visuals.itemX, Visuals.itemY, Visuals.itemZ,
+				Visuals.noSwitchAnimation),
+			ModEntry.of("Particles", "Fewer particles, bigger hit bursts, no clutter.",
+				Visuals.particles, Visuals.particleAmount, Visuals.hitParticles, Visuals.hideBlockParticles,
+				Visuals.hideRainSplashes, Visuals.hidePotionSwirls),
+			ModEntry.of("Weather & Time", "Your own weather and time of day, only for you.",
+				Visuals.weatherTime, Visuals.weather, Visuals.fixedTime, Visuals.timeHour),
 			ModEntry.of("Hitboxes", "Colour and lines of the F3+B hitboxes.",
 				Visuals.hitboxes, Visuals.hitboxColour, Visuals.hitboxEye, Visuals.hitboxLook),
 			ModEntry.of("Tab & Scoreboard", "See-through tab list and scoreboard, text shadow on or off.",

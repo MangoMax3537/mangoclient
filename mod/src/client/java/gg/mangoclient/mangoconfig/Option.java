@@ -46,15 +46,40 @@ public abstract class Option {
 
 	public abstract void load(JsonObject json);
 
+	/**
+	 * Back to the value it was created with. A bound setting belongs to
+	 * someone else (Minecraft's options), who knows its default better.
+	 */
+	public void reset() {
+	}
+
+	/** Whether {@link #reset} would change anything; the screen shows a reset button only then. */
+	public boolean changed() {
+		return false;
+	}
+
 	/** A switch. */
 	public static class Bool extends Option {
 		public boolean value;
 		private BooleanSupplier getter;
 		private Consumer<Boolean> setter;
 
+		public final boolean def;
+
 		public Bool(String key, String label, boolean value) {
 			super(key, label);
 			this.value = value;
+			this.def = value;
+		}
+
+		@Override
+		public void reset() {
+			if (!bound) value = def;
+		}
+
+		@Override
+		public boolean changed() {
+			return !bound && value != def;
 		}
 
 		public Bool bind(BooleanSupplier getter, Consumer<Boolean> setter) {
@@ -97,12 +122,25 @@ public abstract class Option {
 		private IntSupplier getter;
 		private IntConsumer setter;
 
+		public final int def;
+
 		public Range(String key, String label, int value, int min, int max, String suffix) {
 			super(key, label);
 			this.value = value;
+			this.def = value;
 			this.min = min;
 			this.max = max;
 			this.suffix = suffix;
+		}
+
+		@Override
+		public void reset() {
+			if (!bound) value = def;
+		}
+
+		@Override
+		public boolean changed() {
+			return !bound && value != def;
 		}
 
 		public Range bind(IntSupplier getter, IntConsumer setter) {
@@ -160,9 +198,37 @@ public abstract class Option {
 	public static class Colour extends Option {
 		public int value;
 
+		public final int def;
+		/** False for colours that are always drawn opaque, so the picker hides its alpha bar. */
+		public boolean alpha = true;
+
 		public Colour(String key, String label, int value) {
 			super(key, label);
 			this.value = value;
+			this.def = value;
+		}
+
+		public Colour opaque() {
+			this.alpha = false;
+			return this;
+		}
+
+		public int get() {
+			return value;
+		}
+
+		public void set(int argb) {
+			value = alpha ? argb : (argb | 0xFF000000);
+		}
+
+		@Override
+		public void reset() {
+			value = def;
+		}
+
+		@Override
+		public boolean changed() {
+			return value != def;
 		}
 
 		@Override
@@ -183,10 +249,30 @@ public abstract class Option {
 		private IntSupplier getter;
 		private IntConsumer setter;
 
+		public final int def;
+
 		public Choice(String key, String label, int index, String... values) {
 			super(key, label);
 			this.values = values;
 			this.index = Math.max(0, Math.min(values.length - 1, index));
+			this.def = this.index;
+		}
+
+		/** Picks a value straight from the dropdown. */
+		public void set(int v) {
+			v = Math.max(0, Math.min(values.length - 1, v));
+			if (setter != null) setter.accept(v);
+			else index = v;
+		}
+
+		@Override
+		public void reset() {
+			if (!bound) index = def;
+		}
+
+		@Override
+		public boolean changed() {
+			return !bound && index != def;
 		}
 
 		public Choice bind(IntSupplier getter, IntConsumer setter) {
@@ -245,13 +331,26 @@ public abstract class Option {
 		/** True while the row is waiting for a key press. */
 		public boolean listening;
 
+		public final int def;
+
 		public Key(String key, String label, int value) {
 			super(key, label);
 			this.value = value;
+			this.def = value;
+		}
+
+		@Override
+		public void reset() {
+			value = def;
+		}
+
+		@Override
+		public boolean changed() {
+			return value != def;
 		}
 
 		public String display() {
-			if (listening) return "press a key";
+			if (listening) return "Press a key…";
 			return InputUtil.Type.KEYSYM.createFromCode(value).getLocalizedText().getString();
 		}
 
@@ -263,6 +362,22 @@ public abstract class Option {
 		@Override
 		public void load(JsonObject json) {
 			if (json.has(key)) value = json.get(key).getAsInt();
+		}
+	}
+
+	/** A heading between groups of rows; nothing to change, nothing to save. */
+	public static class Section extends Option {
+		public Section(String label) {
+			super("section", label);
+			this.bound = true;
+		}
+
+		@Override
+		public void save(JsonObject json) {
+		}
+
+		@Override
+		public void load(JsonObject json) {
 		}
 	}
 

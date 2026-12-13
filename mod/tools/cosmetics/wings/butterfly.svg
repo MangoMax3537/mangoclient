@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Butterfly: left wing seen from behind; hinge between panels at x=128.
+       Palette: ink #07051A, indigo-950/indigo-800 -> blue-600 -> cyan-400 glow (forewing),
+       indigo-900 -> violet-600 -> fuchsia-600 -> pink-400 glow (hindwing), amber-400 eye ring. -->
+  <defs>
+    <path id="fw" d="M2 28 C44 6, 150 -4, 253 3 Q249.91 10.7 242.83 15.48 Q241.34 24.23 234.98 30.92 Q234.51 40.51 228.68 48.52 Q228.76 58.71 223.18 67.45 Q223.39 77.96 217.74 86.89 Q217.66 97.46 211.59 106.01 Q210.79 116.36 204 124 C140 120, 62 94, 2 58 Z"/>
+    <path id="hw" d="M2 46 C60 62, 150 88, 204 110 Q214.95 113.06 217.3 123.91 Q226.41 129.9 225.04 140.59 Q231.72 148.95 227 158.5 Q230.62 168.54 222.96 176.07 Q222.82 186.98 212.7 191.76 Q208.14 202.43 196 204 C206 214, 218 226, 230 236 C237 240, 245 239, 249 244 C253 248, 250 253, 244 252 C237 251, 232 248, 226 244 C214 234, 198 222, 180 216 C140 212, 62 152, 2 64 Z"/>
+    <clipPath id="fwC"><use href="#fw"/></clipPath>
+    <clipPath id="hwC"><use href="#hw"/></clipPath>
+    <clipPath id="fwD"><path d="M-20 36 L4.32 32.43 L7.7 30.94 L11.35 29.49 L15.26 28.08 L19.43 26.72 L23.85 25.4 L28.51 24.13 L33.4 22.92 L38.51 21.75 L43.84 20.64 L49.38 19.57 L55.11 18.57 L61.04 17.62 L67.14 16.72 L73.43 15.89 L79.88 15.11 L86.49 14.39 L93.25 13.72 L100.15 13.12 L107.19 12.58 L114.36 12.1 L121.64 11.68 L129.04 11.33 L136.55 11.04 L144.15 10.81 L151.84 10.64 L159.61 10.54 L167.45 10.51 L175.36 10.54 L183.32 10.64 L191.34 10.8 L197.6 11.18 L202.83 11.32 L207.02 11.22 L210.17 10.88 L212.3 10.3 L213.38 9.48 L213.44 8.41 L212.45 7.11 L211.23 8.85 L210.79 10.96 L211.03 13.36 L211.64 15.89 L212.18 18.33 L212.25 20.52 L211.61 22.39 L210.25 23.98 L208.44 25.4 L206.59 26.82 L205.14 28.41 L204.42 30.27 L204.49 32.4 L205.19 34.71 L206.12 37.08 L206.82 39.35 L206.92 41.41 L206.23 43.22 L204.85 44.81 L203.12 46.31 L201.47 47.83 L200.33 49.51 L199.98 51.41 L200.39 53.53 L201.33 55.78 L202.36 58.05 L203.03 60.2 L202.99 62.15 L202.15 63.88 L200.68 65.42 L198.97 66.89 L197.47 68.42 L196.59 70.1 L196.5 72 L197.13 74.09 L198.16 76.29 L199.14 78.48 L199.62 80.52 L199.35 82.34 L198.29 83.91 L196.7 85.31 L194.99 86.66 L193.61 88.08 L192.92 89.69 L193.01 91.55 L193.73 93.61 L194.72 95.77 L195.52 97.87 L195.72 99.77 L195.14 101.38 L193.83 102.7 L192.11 103.83 L190.4 104.92 L189.13 106.15 L188.57 107.65 L188.75 109.46 L189.44 111.5 L190.25 113.61 L190.74 115.6 L190.58 117.29 L200 180 L-20 180 Z"/></clipPath>
+    <clipPath id="hwD"><path d="M-20 30 L200 96 L192.6 125.2 L193.35 126.43 L193.54 128.25 L193.42 130.26 L193.39 132 L193.83 133.18 L194.92 133.71 L196.59 133.78 L198.51 133.76 L200.22 134 L201.3 134.76 L201.55 136.08 L201.08 137.77 L200.27 139.54 L199.64 141.11 L199.64 142.29 L200.47 143.07 L202.01 143.62 L203.81 144.15 L205.33 144.86 L206.09 145.87 L205.89 147.14 L204.9 148.53 L203.55 149.91 L202.45 151.14 L202.07 152.2 L202.6 153.16 L203.88 154.11 L205.42 155.13 L206.63 156.24 L207.03 157.39 L206.44 158.48 L205.05 159.43 L203.34 160.24 L201.91 160.99 L201.21 161.82 L201.41 162.85 L202.32 164.13 L203.44 165.57 L204.22 166.99 L204.22 168.18 L203.31 168.99 L201.68 169.4 L199.8 169.58 L198.2 169.79 L197.25 170.34 L197.07 171.4 L197.46 172.94 L197.98 174.72 L198.16 176.38 L197.69 177.56 L196.47 178.07 L194.71 177.97 L192.78 177.57 L191.07 177.32 L189.84 177.61 L189.13 178.66 L188.75 180.37 L188.39 182.36 L187.74 184.13 L186.61 185.22 L190 206 L184 214 L-20 236 Z"/></clipPath>
+    <filter id="blur6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="blur3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+
+    <linearGradient id="band" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#07051A"/><stop offset="1" stop-color="#1A1145"/>
+    </linearGradient>
+    <linearGradient id="fwBase" x1="10" y1="56" x2="236" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#312E81"/>
+      <stop offset="0.22" stop-color="#4338CA"/>
+      <stop offset="0.5" stop-color="#2563EB"/>
+      <stop offset="0.78" stop-color="#06B6D4"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+    <radialGradient id="fwShift" cx="170" cy="128" r="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#D946EF" stop-opacity="0.85"/>
+      <stop offset="0.55" stop-color="#8B5CF6" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fwCore" cx="176" cy="46" r="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ECFEFF" stop-opacity="0.9"/>
+      <stop offset="0.45" stop-color="#A5F3FC" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#A5F3FC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hwBase" x1="20" y1="60" x2="210" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#312E81"/>
+      <stop offset="0.3" stop-color="#4F46E5"/>
+      <stop offset="0.55" stop-color="#7C3AED"/>
+      <stop offset="0.8" stop-color="#C026D3"/>
+      <stop offset="1" stop-color="#F472B6"/>
+    </linearGradient>
+    <radialGradient id="hwCore" cx="186" cy="150" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FDF4FF" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#F0ABFC" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#F0ABFC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="root" cx="0" cy="46" r="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#07051A" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#07051A" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#07051A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tail" x1="196" y1="206" x2="248" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E879F9"/><stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+    <radialGradient id="gold" cx="166" cy="172" r="13" gradientUnits="userSpaceOnUse">
+      <stop offset="0.6" stop-color="#F59E0B"/><stop offset="1" stop-color="#FDE68A"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="164.5" cy="170.5" r="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A5F3FC"/><stop offset="0.5" stop-color="#22D3EE"/><stop offset="1" stop-color="#4F46E5"/>
+    </radialGradient>
+  </defs>
+
+  <!-- ===== hindwing ===== -->
+  <use href="#hw" fill="url(#band)"/>
+  <g clip-path="url(#hwC)">
+    <g clip-path="url(#hwD)">
+      <rect width="256" height="256" fill="url(#hwBase)"/>
+      <rect width="256" height="256" fill="url(#hwCore)"/>
+      <path d="M192.6 125.2 L193.35 126.43 L193.54 128.25 L193.42 130.26 L193.39 132 L193.83 133.18 L194.92 133.71 L196.59 133.78 L198.51 133.76 L200.22 134 L201.3 134.76 L201.55 136.08 L201.08 137.77 L200.27 139.54 L199.64 141.11 L199.64 142.29 L200.47 143.07 L202.01 143.62 L203.81 144.15 L205.33 144.86 L206.09 145.87 L205.89 147.14 L204.9 148.53 L203.55 149.91 L202.45 151.14 L202.07 152.2 L202.6 153.16 L203.88 154.11 L205.42 155.13 L206.63 156.24 L207.03 157.39 L206.44 158.48 L205.05 159.43 L203.34 160.24 L201.91 160.99 L201.21 161.82 L201.41 162.85 L202.32 164.13 L203.44 165.57 L204.22 166.99 L204.22 168.18 L203.31 168.99 L201.68 169.4 L199.8 169.58 L198.2 169.79 L197.25 170.34 L197.07 171.4 L197.46 172.94 L197.98 174.72 L198.16 176.38 L197.69 177.56 L196.47 178.07 L194.71 177.97 L192.78 177.57 L191.07 177.32 L189.84 177.61 L189.13 178.66 L188.75 180.37 L188.39 182.36 L187.74 184.13 L186.61 185.22" fill="none" stroke="#FBCFE8" stroke-width="7" filter="url(#blur3)"/>
+    </g>
+    <g stroke="#0C0828" fill="none" stroke-linecap="round" stroke-width="1.6" stroke-opacity="0.85">
+      <path d="M2 44 C40 60, 70 78, 96 92"/><path d="M2 44 C34 76, 70 112, 116 128"/><path d="M96 92 C106 104, 112 116, 116 128"/><path d="M96 92 C140 98, 180 104, 217.3 123.91"/><path d="M96 92 C140 110, 190 128, 225.04 140.59"/><path d="M106 110 C150 132, 196 148, 227 158.5"/><path d="M116 128 C150 146, 190 166, 222.96 176.07"/><path d="M116 128 C140 160, 172 186, 212.7 191.76"/><path d="M116 128 C140 170, 170 200, 200 214"/><path d="M40 98 C80 150, 130 192, 172 212"/>
+    </g>
+    <rect width="256" height="256" fill="url(#root)"/>
+    <path d="M196 208 C210 220, 226 233, 244 245" stroke="url(#tail)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  </g>
+  <g fill="#F0ABFC"><path d="M196.34 125 Q203.72 123.75 202.06 130.99 Q198.66 128.58 196.34 125 Z"/><path d="M205.07 135.43 Q212.35 136.41 208.37 142.55 Q205.99 139.35 205.07 135.43 Z"/><path d="M209.75 147.51 Q216.32 150.64 210.58 155.07 Q209.36 151.4 209.75 147.51 Z"/><path d="M210.3 160.07 Q215.51 165.09 208.64 167.34 Q208.68 163.53 210.3 160.07 Z"/><path d="M206.7 171.95 Q209.82 178.52 202.49 178.41 Q203.96 174.7 206.7 171.95 Z"/><path d="M198.74 182.37 Q198.94 189.96 191.51 187.68 Q194.79 184.32 198.74 182.37 Z"/></g>
+  <use href="#hw" fill="none" stroke="#05030F" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- eye spot -->
+  <circle cx="166" cy="172" r="15" fill="#05030F"/>
+  <circle cx="166" cy="172" r="12.6" fill="url(#gold)"/>
+  <circle cx="166" cy="172" r="9.4" fill="#0C0828"/>
+  <circle cx="166" cy="172" r="7.6" fill="url(#iris)"/>
+  <circle cx="166.8" cy="172.8" r="3.2" fill="#05030F"/>
+  <path d="M161.2 170.8 A5 5 0 0 1 165 167" stroke="#FFFFFF" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+
+  <!-- ===== forewing ===== -->
+  <g clip-path="url(#hwC)"><use href="#fw" transform="translate(1 6)" fill="#05030F" fill-opacity="0.5"/></g>
+  <use href="#fw" fill="url(#band)"/>
+  <g clip-path="url(#fwC)">
+    <g clip-path="url(#fwD)">
+      <rect width="256" height="256" fill="url(#fwBase)"/>
+      <rect width="256" height="256" fill="url(#fwShift)"/>
+      <rect width="256" height="256" fill="url(#fwCore)"/>
+      <path d="M144.15 10.81 L151.84 10.64 L159.61 10.54 L167.45 10.51 L175.36 10.54 L183.32 10.64 L191.34 10.8 L197.6 11.18 L202.83 11.32 L207.02 11.22 L210.17 10.88 L212.3 10.3 L213.38 9.48 L213.44 8.41 L212.45 7.11 L211.23 8.85 L210.79 10.96 L211.03 13.36 L211.64 15.89 L212.18 18.33 L212.25 20.52 L211.61 22.39 L210.25 23.98 L208.44 25.4 L206.59 26.82 L205.14 28.41 L204.42 30.27 L204.49 32.4 L205.19 34.71 L206.12 37.08 L206.82 39.35 L206.92 41.41 L206.23 43.22 L204.85 44.81 L203.12 46.31 L201.47 47.83 L200.33 49.51 L199.98 51.41 L200.39 53.53 L201.33 55.78 L202.36 58.05 L203.03 60.2 L202.99 62.15 L202.15 63.88 L200.68 65.42 L198.97 66.89 L197.47 68.42 L196.59 70.1 L196.5 72 L197.13 74.09 L198.16 76.29 L199.14 78.48 L199.62 80.52 L199.35 82.34 L198.29 83.91 L196.7 85.31 L194.99 86.66 L193.61 88.08 L192.92 89.69 L193.01 91.55 L193.73 93.61 L194.72 95.77 L195.52 97.87 L195.72 99.77 L195.14 101.38 L193.83 102.7 L192.11 103.83 L190.4 104.92 L189.13 106.15 L188.57 107.65 L188.75 109.46 L189.44 111.5 L190.25 113.61 L190.74 115.6 L190.58 117.29" fill="none" stroke="#CFFAFE" stroke-width="7" filter="url(#blur3)"/>
+    </g>
+    <g stroke="#0C0828" fill="none" stroke-linecap="round" stroke-width="1.6" stroke-opacity="0.85">
+      <path d="M2 44 C40 28, 70 22, 104 24"/><path d="M2 44 C40 56, 80 66, 112 70"/><path d="M104 24 C108 40, 112 54, 112 70"/><path d="M2 44 C60 20, 160 6, 236 6"/><path d="M104 24 C150 16, 200 10, 242.83 15.48"/><path d="M104 24 C150 26, 200 30, 234.98 30.92"/><path d="M107 38 C150 40, 196 50, 228.68 48.52"/><path d="M110 52 C150 60, 190 72, 223.18 67.45"/><path d="M112 70 C150 76, 190 92, 217.74 86.89"/><path d="M112 70 C150 90, 180 106, 211.59 106.01"/><path d="M70 64 C120 88, 170 112, 204 124"/>
+    </g>
+    <rect width="256" height="256" fill="url(#root)"/>
+  </g>
+  <g fill="#67E8F9"><path d="M226.21 9.44 Q228.53 17.76 220.44 20.8 Q222.28 14.6 226.21 9.44 Z"/><path d="M217.95 27.87 Q221.38 35.85 213.67 39.88 Q214.79 33.5 217.95 27.87 Z"/><path d="M211.83 47.17 Q215.79 54.97 208.28 59.45 Q209.06 53.03 211.83 47.17 Z"/><path d="M206.7 66.77 Q210.8 74.46 203.32 78.89 Q204.05 72.59 206.7 66.77 Z"/><path d="M201.69 85.98 Q205.61 93.61 198.02 97.46 Q198.95 91.49 201.69 85.98 Z"/><path d="M196.1 104.04 Q199.53 111.63 191.77 114.35 Q193.08 108.93 196.1 104.04 Z"/></g>
+  <use href="#fw" fill="none" stroke="#05030F" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- spots -->
+  <g fill="#F8FAFC">
+    <circle cx="230.63" cy="18.82" r="2.3"/><circle cx="223.2" cy="36.49" r="2.3"/><circle cx="217.23" cy="55.38" r="2.3"/><circle cx="211.83" cy="74.75" r="2.3"/><circle cx="206.23" cy="93.81" r="2.3"/><circle cx="199.73" cy="111.72" r="2.3"/><circle cx="204.81" cy="122.72" r="2.4"/><circle cx="213.71" cy="135.78" r="2.4"/><circle cx="217.81" cy="150.47" r="2.4"/><circle cx="216.97" cy="165.42" r="2.4"/><circle cx="211.08" cy="179.34" r="2.4"/><circle cx="199.83" cy="191.16" r="2.4"/><circle cx="237.58" cy="7.13" r="3.2"/><circle cx="221.72" cy="11.4" r="2.6"/>
+  </g>
+</svg>

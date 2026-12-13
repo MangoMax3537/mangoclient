@@ -1,55 +1,53 @@
 package gg.mangoclient.mangoconfig;
 
+import gg.mangoclient.mangoconfig.Ui.Weight;
 import gg.mangoclient.mangoconfig.compat.Compat;
-import gg.mangoclient.mangoconfig.compat.CompatScreen;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.Identifier;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
 import net.minecraft.client.gui.screen.option.AccessibilityOptionsScreen;
 import net.minecraft.client.gui.screen.option.LanguageOptionsScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.realms.gui.screen.RealmsMainScreen;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.text.TranslatableTextContent;
 import net.minecraft.util.Util;
 
 import java.io.DataInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 /**
  * MangoClient's home screen, shown in place of vanilla's title screen.
  *
- * The blurred panorama behind it is vanilla's own menu background; on top sit
- * the pixel mango and wordmark, the main buttons down the middle, the player
- * and the small screens in a bar top right, and the Discord card top left.
+ * Vanilla's blurred panorama sits behind it; on top, the pixel mango and the
+ * wordmark, the main buttons down the middle, the small screens and the
+ * player top right, and the Discord card top left.
  *
- * Icons are custom high-resolution minimalist Lucide icons rendered cleanly
- * via Compat.drawTexture across all supported Minecraft versions.
+ * Because this screen replaces vanilla's, whatever other mods add to vanilla's
+ * title screen would never show up. Two of them matter enough to get buttons
+ * of their own - Flashback's replays and Mod Menu's mod list - and every other
+ * mod's button is taken over from an off-screen vanilla title screen (see
+ * {@link #init}).
  */
-public class MangoTitleScreen extends CompatScreen {
+public class MangoTitleScreen extends UiScreen {
 	private static final String DISCORD = "https://discord.gg/XWNvJTZEWB";
 
-	private static final int BUTTON_W = 176;
+	private static final int BUTTON_W = 204;
 	private static final int BUTTON_H = 24;
-	private static final int BUTTON_GAP = 6;
-	private static final int QUIT_W = 110;
-	private static final int QUIT_H = 20;
-	private static final int BAR_H = 22;
-	private static final int EDGE = 8;
+	private static final int BUTTON_GAP = 5;
+	private static final int BAR = 22;
+	private static final int EDGE = 10;
 	/** GUI pixels per pixel of the mango: big, but still on the pixel grid. */
 	private static final int LOGO_SCALE = 2;
 
@@ -58,18 +56,15 @@ public class MangoTitleScreen extends CompatScreen {
 	private static int logoW;
 	private static int logoH;
 
-	private final long openedAt = System.currentTimeMillis();
-	private long lastFrame;
-	private float dt;
-	private final Map<String, Float> anims = new HashMap<>();
-
 	/** What can be clicked this frame; rebuilt as it is drawn. */
-	private record Hit(int x, int y, int w, int h, Runnable action) {
+	private record Hit(float x, float y, float w, float h, Runnable action) {
 	}
 
 	private final List<Hit> hits = new ArrayList<>();
-	/** Opacity of everything this frame, for the fade in. */
-	private float alpha = 1f;
+
+	/** A main-column button: its own icon, its label and what it does. */
+	private record Entry(String key, String icon, Text label, boolean primary, Runnable action) {
+	}
 
 	public MangoTitleScreen() {
 		super(Text.literal("MangoClient"));
@@ -80,7 +75,7 @@ public class MangoTitleScreen extends CompatScreen {
 		return false;
 	}
 
-	// --- buttons other mods put on the title screen ------------------------------
+	// --- other mods ---------------------------------------------------------------
 
 	/** What vanilla itself puts on its title screen; everything else came from a mod. */
 	private static final Set<String> VANILLA_KEYS = Set.of(
@@ -88,28 +83,45 @@ public class MangoTitleScreen extends CompatScreen {
 		"menu.playdemo", "menu.resetdemo", "options.language", "options.accessibility",
 		"narrator.button.language", "narrator.button.accessibility", "title.credits");
 
-	/** Buttons with words on them (Mod Menu's "Mods"): drawn in the column, in the current look. */
+	private static final boolean FLASHBACK = FabricLoader.getInstance().isModLoaded("flashback");
+	private static final boolean MOD_MENU = FabricLoader.getInstance().isModLoaded("modmenu");
+
+	/** Buttons with words on them from other mods: drawn in the column. */
 	private final List<ClickableWidget> modButtons = new ArrayList<>();
-	/** Icon buttons (Flashback's replays, Mod Menu in its icon style): drawn as they are, in the top bar. */
+	/** Icon buttons from other mods: drawn as they are, in the top bar. */
 	private final List<ClickableWidget> modIcons = new ArrayList<>();
+	/** Flashback's own button, if its hook put one on the off-screen title screen. */
+	private ClickableWidget flashbackButton;
+	private ClickableWidget modMenuButton;
 
 	/**
-	 * This screen replaces vanilla's, so whatever other mods add to vanilla's
-	 * never shows up by itself. A vanilla title screen is therefore built off
-	 * screen - every mod's init hook runs on it as usual - and the buttons on it
-	 * that vanilla does not make are taken over. Pressing one presses theirs, so
-	 * each mod opens its own screen, with vanilla's title screen as the parent
-	 * (which comes back here when it is shown).
+	 * A vanilla title screen is built off screen - every mod's init hook runs
+	 * on it as usual - and the buttons on it that vanilla does not make are
+	 * taken over. Pressing one presses theirs, so each mod opens its own
+	 * screen, with vanilla's title screen as the parent (which comes back here
+	 * when it is shown).
 	 */
 	@Override
 	protected void init() {
 		modButtons.clear();
 		modIcons.clear();
+		flashbackButton = null;
+		modMenuButton = null;
 		try {
 			TitleScreen vanilla = new TitleScreen();
 			Compat.initScreen(vanilla, MinecraftClient.getInstance(), this.width, this.height);
 			for (Element element : vanilla.children()) {
-				if (!(element instanceof ClickableWidget widget) || !widget.visible || isVanilla(widget)) continue;
+				if (!(element instanceof ClickableWidget widget) || !widget.visible) continue;
+				String key = key(widget);
+				if (key != null && VANILLA_KEYS.contains(key)) continue;
+				if (owned(widget, key, "flashback")) {
+					flashbackButton = widget;
+					continue;
+				}
+				if (owned(widget, key, "modmenu")) {
+					modMenuButton = widget;
+					continue;
+				}
 				if (widget.getWidth() <= 40) modIcons.add(widget);
 				else modButtons.add(widget);
 			}
@@ -120,14 +132,48 @@ public class MangoTitleScreen extends CompatScreen {
 		}
 	}
 
-	private static boolean isVanilla(ClickableWidget widget) {
-		if (widget.getMessage().getContent() instanceof TranslatableTextContent t) {
-			return VANILLA_KEYS.contains(t.getKey());
-		}
-		return false;
+	private static String key(ClickableWidget widget) {
+		if (widget.getMessage().getContent() instanceof TranslatableTextContent t) return t.getKey();
+		return null;
 	}
 
-	// --- logo ----------------------------------------------------------------
+	private static boolean owned(ClickableWidget widget, String key, String mod) {
+		if (key != null && key.startsWith(mod + ".")) return true;
+		String cls = widget.getClass().getName().toLowerCase(Locale.ROOT);
+		return cls.contains("." + mod + ".") || cls.contains(mod);
+	}
+
+	/** A screen class of another mod, built with this screen as its parent; null if it is not there. */
+	private Screen foreign(String... classes) {
+		for (String name : classes) {
+			try {
+				Class<?> type = Class.forName(name);
+				return (Screen) type.getConstructor(Screen.class).newInstance(this);
+			} catch (Throwable ignored) {
+				// Not this one; the next name is the same screen in another release.
+			}
+		}
+		return null;
+	}
+
+	private void openReplays() {
+		// Flashback's own button first: it warns about incompatible mods before opening.
+		if (flashbackButton != null) {
+			Compat.press(flashbackButton);
+			return;
+		}
+		Screen screen = foreign("com.moulberry.flashback.screen.select_replay.SelectReplayScreen",
+			"com.moulberry.flashback.screen.SelectReplayScreen");
+		if (screen != null) MinecraftClient.getInstance().setScreen(screen);
+	}
+
+	private void openModList() {
+		Screen screen = foreign("com.terraformersmc.modmenu.gui.ModsScreen");
+		if (screen != null) MinecraftClient.getInstance().setScreen(screen);
+		else if (modMenuButton != null) Compat.press(modMenuButton);
+	}
+
+	// --- logo -----------------------------------------------------------------------
 
 	private static void loadLogo() {
 		if (logo != null) return;
@@ -160,243 +206,170 @@ public class MangoTitleScreen extends CompatScreen {
 		logo = runs.toArray(new int[0][]);
 	}
 
-	// --- drawing helpers -----------------------------------------------------
-
-	private int a(int argb) {
-		int alphaIn = (argb >>> 24) & 0xFF;
-		return Theme.withAlpha(argb, Math.round(alphaIn * alpha));
-	}
-
-	/** Text below this opacity would be drawn fully opaque by older versions, so it is skipped. */
-	private boolean textVisible() {
-		return alpha > 0.04f;
-	}
-
-	private void text(DrawContext ctx, Text text, int x, int y, int colour, boolean shadow) {
-		if (textVisible()) Ui.draw(ctx, this.textRenderer, Ui.styled(text, false), x, y, a(colour), shadow);
-	}
-
-	private void text(DrawContext ctx, String text, int x, int y, int colour, boolean shadow) {
-		if (textVisible()) Ui.draw(ctx, this.textRenderer, Ui.styled(text), x, y, a(colour), shadow);
-	}
-
-	/**
-	 * A clickable surface over the panorama, in the current look: a see-through
-	 * notched pane with a hard line (the launcher), or a stone button.
-	 */
-	private void surface(DrawContext ctx, int x, int y, int w, int h, float hover) {
-		Ui.alpha = alpha;
-		if (Ui.minecraft()) {
-			Ui.vanillaButton(ctx, x, y, w, h, hover > 0.5f, true);
-		} else {
-			int fill = Ui.mix(0xB816181C, 0xE01C1F24, hover);
-			Ui.notchBox(ctx, x, y, w, h, Math.min(6, h / 3), fill, Ui.mix(Ui.LINE, Ui.TEXT_3, hover * 0.6f));
-		}
-		Ui.alpha = 1f;
-	}
-
-	private boolean shadow() {
-		return Ui.shadow();
-	}
-
-
-
-	private float anim(String key, boolean on, float speed) {
-		float v = anims.getOrDefault(key, on ? 1f : 0f);
-		v += ((on ? 1f : 0f) - v) * Math.min(1f, dt * speed);
-		anims.put(key, v);
-		return v;
-	}
-
-	private static float ease(float t) {
-		float u = 1f - Math.max(0f, Math.min(1f, t));
-		return 1f - u * u * u;
-	}
-
-	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
-		return mx >= x && mx < x + w && my >= y && my < y + h;
-	}
-
-	// --- rendering -----------------------------------------------------------
+	// --- rendering --------------------------------------------------------------------
 
 	@Override
 	public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
 		// Vanilla's menu background first: up to 1.21.5 Screen.render draws it,
 		// from 1.21.6 it has already been drawn before render is called.
 		super.render(ctx, mouseX, mouseY, delta);
-
-		long now = System.currentTimeMillis();
-		dt = lastFrame == 0 ? 0f : Math.min(0.1f, (now - lastFrame) / 1000f);
-		lastFrame = now;
-		alpha = ease((now - openedAt) / 450f);
+		tickFrame();
 		hits.clear();
+		float fade = since(openedAt, 500f);
+		Ui.alpha = fade;
 
-		drawCentre(ctx, mouseX, mouseY, now);
+		// A soft vignette: darker at the sides, so the column reads over any panorama.
+		Ui.gradient(ctx, 0, 0, this.width, this.height / 2, 0x40000000, 0x10000000);
+		Ui.gradient(ctx, 0, this.height / 2, this.width, this.height - this.height / 2, 0x10000000, 0x70000000);
+
+		drawCentre(ctx, mouseX, mouseY, fade);
 		drawTopBar(ctx, mouseX, mouseY);
 		drawDiscord(ctx, mouseX, mouseY);
-		drawVersion(ctx);
+		drawFooter(ctx);
+		Ui.alpha = 1f;
 	}
 
-	private void drawCentre(DrawContext ctx, int mouseX, int mouseY, long now) {
-		loadLogo();
+	private List<Entry> entries() {
 		MinecraftClient mc = MinecraftClient.getInstance();
-
-		int logoBlock = logoH * LOGO_SCALE + 6 + 18;
-		int count = 4 + modButtons.size();
-		int columnH = logoBlock + 14 + count * BUTTON_H + (count - 1) * BUTTON_GAP + 16 + QUIT_H;
-		// A short window shrinks the whole column rather than letting it run
-		// under the bars at the top and the version line at the bottom.
-		float fit = Math.min(1f, (this.height - 2 * (BAR_H + EDGE + 4)) / (float) columnH);
-		int cx = this.width / 2;
-		float slide = (1f - alpha) * 8f;
-		int top = Math.round((this.height - columnH * fit) / 2f);
-
-		Compat.push(ctx);
-		Compat.translate(ctx, cx, top + slide);
-		Compat.scale(ctx, fit, fit);
-		// From here on, x is relative to the centre line and y to the column top.
-		int mx = Math.round((mouseX - cx) / fit);
-		int my = Math.round((mouseY - top - slide) / fit);
-
-		// The mango, gently bobbing, then the wordmark under it.
-		float bob = (float) Math.sin(now / 900.0) * 1.5f;
-		Compat.push(ctx);
-		Compat.translate(ctx, -logoW * LOGO_SCALE / 2f, bob);
-		Compat.scale(ctx, LOGO_SCALE, LOGO_SCALE);
-		for (int[] run : logo) ctx.fill(run[0], run[1], run[0] + run[2], run[1] + 1, a(run[3]));
-		Compat.pop(ctx);
-
-		Text mango = Text.literal("MANGO").formatted(Formatting.BOLD);
-		Text client = Text.literal("CLIENT").formatted(Formatting.BOLD);
-		// Measured in the face they are drawn in, the display face in the client look.
-		int mangoW = this.textRenderer.getWidth(Ui.styled(mango, true));
-		int wordW = mangoW + this.textRenderer.getWidth(Ui.styled(client, true));
-		Compat.push(ctx);
-		Compat.translate(ctx, 0, logoH * LOGO_SCALE + 6);
-		Compat.scale(ctx, 2f, 2f);
-		int wx = -wordW / 2;
-		Ui.alpha = alpha;
-		Ui.title(ctx, this.textRenderer, mango, wx, 0, Ui.ACCENT, true);
-		Ui.title(ctx, this.textRenderer, client, wx + mangoW, 0, Ui.TEXT, true);
-		Ui.alpha = 1f;
-		Compat.pop(ctx);
-
-		int y = logoBlock + 14;
-		y = button(ctx, "single", Text.translatable("menu.singleplayer"), y, mx, my, false,
-			() -> mc.setScreen(new SelectWorldScreen(this)));
-		y = button(ctx, "multi", Text.translatable("menu.multiplayer"), y, mx, my, false,
+		List<Entry> list = new ArrayList<>();
+		list.add(new Entry("single", "user", Text.translatable("menu.singleplayer"), false,
+			() -> mc.setScreen(new SelectWorldScreen(this))));
+		list.add(new Entry("multi", "server", Text.translatable("menu.multiplayer"), false,
 			() -> mc.setScreen(mc.options.skipMultiplayerWarning
-				? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this)));
-		y = button(ctx, "options", Text.translatable("menu.options"), y, mx, my, false,
-			() -> mc.setScreen(new OptionsScreen(this, mc.options)));
+				? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this))));
+		if (FLASHBACK || flashbackButton != null) {
+			list.add(new Entry("replays", "replays", Text.literal("Replays"), false, this::openReplays));
+		}
+		if (MOD_MENU || modMenuButton != null) {
+			list.add(new Entry("modlist", "modlist", Text.literal("Mods"), false, this::openModList));
+		}
 		for (int i = 0; i < modButtons.size(); i++) {
 			ClickableWidget widget = modButtons.get(i);
-			y = button(ctx, "mod:" + i, widget.getMessage(), y, mx, my, false, () -> Compat.press(widget));
+			list.add(new Entry("mod:" + i, "external", widget.getMessage(), false, () -> Compat.press(widget)));
 		}
-		y = button(ctx, "mangoconfig", Text.literal("MANGOCONFIG").formatted(Formatting.BOLD), y, mx, my,
-			true, () -> mc.setScreen(new MangoConfigScreen()));
-
-		// Quit sits apart, quieter, so it is never the button a hand lands on.
-		int qy = y - BUTTON_GAP + 16;
-		boolean hot = inside(mx, my, -QUIT_W / 2, qy, QUIT_W, QUIT_H);
-		float h = ease(anim("quit", hot, 12f));
-		if (Ui.minecraft()) {
-			surface(ctx, -QUIT_W / 2, qy, QUIT_W, QUIT_H, h);
-		} else {
-			Ui.alpha = alpha;
-			Ui.notchBox(ctx, -QUIT_W / 2, qy, QUIT_W, QUIT_H, 5,
-				Ui.withAlpha(Ui.ACCENT, Math.round(0x20 + 0x28 * h)), Ui.withAlpha(Ui.ACCENT, Math.round(0x60 + 0x60 * h)));
-			Ui.alpha = 1f;
-		}
-		Text quit = Text.translatable("menu.quit").copy().formatted(Formatting.BOLD);
-		String label = quit.getString().toUpperCase(Locale.ROOT);
-		Text upper = Text.literal(label).formatted(Formatting.BOLD);
-		text(ctx, upper, -Ui.width(this.textRenderer, upper) / 2, qy + (QUIT_H - 8) / 2,
-			Ui.minecraft() ? 0xFFFFFFFF : Ui.mix(Ui.ACCENT, Ui.ACCENT_HOVER, h), shadow());
-		hits.add(new Hit(Math.round(cx - QUIT_W / 2f * fit), Math.round(top + slide + qy * fit),
-			Math.round(QUIT_W * fit), Math.round(QUIT_H * fit), mc::scheduleStop));
-
-		Compat.pop(ctx);
-
-		// The column's own clicks were recorded in its local space; map them back.
-		for (int i = 0; i < pending.size(); i++) {
-			Hit local = pending.get(i);
-			hits.add(new Hit(Math.round(cx + local.x() * fit), Math.round(top + slide + local.y() * fit),
-				Math.round(local.w() * fit), Math.round(local.h() * fit), local.action()));
-		}
-		pending.clear();
+		list.add(new Entry("mangoconfig", "sparkles", Text.literal("MangoClient Settings"), true,
+			() -> mc.setScreen(new MangoConfigScreen(this))));
+		return list;
 	}
 
-	/** Column buttons, in the column's local space until drawCentre maps them. */
-	private final List<Hit> pending = new ArrayList<>();
+	private void drawCentre(DrawContext ctx, int mouseX, int mouseY, float fade) {
+		loadLogo();
+		MinecraftClient mc = MinecraftClient.getInstance();
+		List<Entry> list = entries();
 
-	private int button(DrawContext ctx, String key, Text label, int y, int mx, int my,
-			boolean primary, Runnable action) {
-		int x = -BUTTON_W / 2;
-		boolean hot = inside(mx, my, x, y, BUTTON_W, BUTTON_H);
-		float h = ease(anim(key, hot, 12f));
+		int logoBlock = logoH * LOGO_SCALE + 8 + 22;
+		int columnH = logoBlock + 16 + list.size() * (BUTTON_H + BUTTON_GAP) + 4 + BUTTON_H;
+		// A short window shrinks the whole column rather than letting it run
+		// under the bars at the top and the version line at the bottom.
+		float fit = Math.min(1f, (this.height - 2 * (BAR + EDGE + 6)) / (float) columnH);
+		float cx = this.width / 2f;
+		float slide = (1f - fade) * 10f;
+		float top = (this.height - columnH * fit) / 2f + slide;
 
-		if (primary) {
-			// The one accent button, like the launcher's Play.
-			Ui.alpha = alpha;
-			Ui.accentButton(ctx, x, y, BUTTON_W, BUTTON_H, h);
-			Ui.alpha = 1f;
-		} else {
-			surface(ctx, x, y, BUTTON_W, BUTTON_H, h);
-			// An accent tick grows in on the left under the cursor.
-			int tick = Math.round(h * (BUTTON_H - 8));
-			if (tick > 0 && !Ui.minecraft()) {
-				ctx.fill(x + 1, y + (BUTTON_H - tick) / 2, x + 4, y + (BUTTON_H + tick) / 2, a(Ui.ACCENT));
-			}
+		Compat.push(ctx);
+		Compat.translate(ctx, cx, top);
+		Compat.scale(ctx, fit, fit);
+		// From here on, x is relative to the centre line and y to the column top.
+		float mx = (mouseX - cx) / fit;
+		float my = (mouseY - top) / fit;
+
+		// The mango, gently bobbing, with a warm glow behind it.
+		float bob = (float) Math.sin(System.currentTimeMillis() / 900.0) * 1.5f;
+		float lw = logoW * LOGO_SCALE;
+		float lh = logoH * LOGO_SCALE;
+		for (int i = 3; i >= 1; i--) {
+			float g = i * 7f;
+			Ui.round(ctx, -lw / 2f - g, bob - g + 4, lw + g * 2, lh + g * 2, lh / 2f + g, Ui.withAlpha(Ui.ACCENT, 6 + 3 * (4 - i)));
+		}
+		Compat.push(ctx);
+		Compat.translate(ctx, -lw / 2f, bob);
+		Compat.scale(ctx, LOGO_SCALE, LOGO_SCALE);
+		for (int[] run : logo) Ui.rect(ctx, run[0], run[1], run[2], 1, run[3]);
+		Compat.pop(ctx);
+
+		// The wordmark: MANGO in the accent, CLIENT in white.
+		float scale = 2.1f;
+		int mangoW = Ui.width(this.textRenderer, "MANGO", Weight.BOLD);
+		int clientW = Ui.width(this.textRenderer, "CLIENT", Weight.BOLD);
+		float wordW = (mangoW + 3 + clientW) * scale;
+		float wy = lh + 8;
+		Ui.shadowed(ctx, this.textRenderer, Text.literal("MANGO"), -wordW / 2f, wy, scale, Ui.ACCENT, Weight.BOLD);
+		Ui.shadowed(ctx, this.textRenderer, Text.literal("CLIENT"), -wordW / 2f + (mangoW + 3) * scale, wy, scale, Ui.TEXT, Weight.BOLD);
+
+		float y = logoBlock + 16;
+		for (Entry entry : list) {
+			drawButton(ctx, entry, -BUTTON_W / 2f, y, BUTTON_W, BUTTON_H, mx, my, cx, top, fit);
+			y += BUTTON_H + BUTTON_GAP;
 		}
 
-		int labelW = Ui.width(this.textRenderer, label);
-		// A mod's button brings no icon of ours; it is just its label.
-		Identifier icon = key.startsWith("mod:") ? null : Icons.homeIcon(key, primary || hot);
-		int iconSize = icon == null ? 0 : 14;
-		int contentW = iconSize + (icon == null ? 0 : 6) + labelW;
-		int ix = -contentW / 2;
-		int textColour;
-		// Vanilla writes white on its buttons; MangoConfig's own stays gold.
-		if (Ui.minecraft()) textColour = primary ? Ui.ACCENT : 0xFFFFFFFF;
-		else textColour = primary ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_2, Ui.TEXT, h);
-		if (icon != null) Compat.drawTexture(ctx, icon, ix, y + (BUTTON_H - iconSize) / 2, iconSize, iconSize);
-		text(ctx, label, ix + contentW - labelW, y + (BUTTON_H - 8) / 2, textColour, shadow());
+		// Options and Quit share the last row.
+		y += 4;
+		float half = (BUTTON_W - BUTTON_GAP) / 2f;
+		drawButton(ctx, new Entry("options", "client", Text.translatable("menu.options"), false,
+				() -> mc.setScreen(new OptionsScreen(this, mc.options))),
+			-BUTTON_W / 2f, y, half, BUTTON_H, mx, my, cx, top, fit);
+		drawButton(ctx, new Entry("quit", "power", Text.translatable("menu.quit"), false, mc::scheduleStop),
+			-BUTTON_W / 2f + half + BUTTON_GAP, y, half, BUTTON_H, mx, my, cx, top, fit);
 
-		pending.add(new Hit(x, y, BUTTON_W, BUTTON_H, action));
-		return y + BUTTON_H + BUTTON_GAP;
+		Compat.pop(ctx);
+	}
+
+	/** A glass button in the column's local space; its hit area is mapped back to the screen. */
+	private void drawButton(DrawContext ctx, Entry entry, float x, float y, float w, float h, float mx, float my,
+			float cx, float top, float fit) {
+		boolean hot = inside(mx, my, x, y, w, h);
+		float e = Ui.ease(anim(entry.key(), hot, 10f));
+		boolean quit = entry.key().equals("quit");
+
+		if (entry.primary()) {
+			Ui.accentButton(ctx, x, y - e, w, h, e);
+		} else {
+			if (e > 0f) Ui.glow(ctx, x, y - e, w, h, Ui.R, quit ? Ui.DANGER : Ui.ACCENT, e * 0.6f);
+			Ui.round(ctx, x, y - e, w, h, Ui.R, Ui.mix(0xA6101116, 0xD0181A20, e));
+			Ui.roundBorder(ctx, x, y - e, w, h, Ui.R, 0.5f,
+				Ui.mix(0x2EFFFFFF, Ui.withAlpha(quit ? Ui.DANGER : Ui.ACCENT, 0xC0), e));
+		}
+
+		String label = entry.label().getString();
+		int textW = Ui.width(this.textRenderer, label, Weight.SEMIBOLD);
+		float iconSize = 11;
+		float contentW = iconSize + 7 + textW;
+		float ix = x + (w - contentW) / 2f;
+		float iy = y - e + (h - iconSize) / 2f;
+		int fg = entry.primary() ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_2, Ui.TEXT, e);
+		int iconColour = entry.primary() ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_3, quit ? Ui.DANGER : Ui.ACCENT, e);
+		Ui.icon(ctx, entry.icon(), ix, iy, iconSize, iconColour);
+		Ui.text(ctx, this.textRenderer, label, ix + iconSize + 7, y - e + (h - 8) / 2f, fg, Weight.SEMIBOLD);
+
+		hits.add(new Hit(cx + x * fit, top + y * fit, w * fit, h * fit, entry.action()));
 	}
 
 	private void drawTopBar(DrawContext ctx, int mouseX, int mouseY) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		int y = EDGE;
-		int x = this.width - EDGE;
+		float y = EDGE;
+		float x = this.width - EDGE;
 		String hover = null;
-		int hoverX = 0;
+		float hoverX = 0;
 
-		// Right to left: the small screens, then the player chip.
+		// Right to left: the small screens, other mods' icon buttons, then the player.
 		Object[][] buttons = {
-			{"Realms", "realms", (Runnable) () -> mc.setScreen(new RealmsMainScreen(this))},
-			{"Accessibility", "access",
+			{"Realms", "star", (Runnable) () -> mc.setScreen(new RealmsMainScreen(this))},
+			{"Accessibility", "info",
 				(Runnable) () -> mc.setScreen(new AccessibilityOptionsScreen(this, mc.options))},
 			{"Language", "globe",
 				(Runnable) () -> mc.setScreen(new LanguageOptionsScreen(this, mc.options, mc.getLanguageManager()))},
-			{"Options", "options", (Runnable) () -> mc.setScreen(new OptionsScreen(this, mc.options))},
-			{"MangoConfig", "mangoconfig", (Runnable) () -> mc.setScreen(new MangoConfigScreen())},
 		};
 		for (Object[] b : buttons) {
 			String name = (String) b[0];
-			String iconKey = (String) b[1];
-			x -= BAR_H;
-			boolean hot = inside(mouseX, mouseY, x, y, BAR_H, BAR_H);
-			float h = ease(anim("bar:" + name, hot, 12f));
-			surface(ctx, x, y, BAR_H, BAR_H, h);
-			int iconSize = 14;
-			Compat.drawTexture(ctx, Icons.homeIcon(iconKey, hot), x + (BAR_H - iconSize) / 2, y + (BAR_H - iconSize) / 2, iconSize, iconSize);
-			hits.add(new Hit(x, y, BAR_H, BAR_H, (Runnable) b[2]));
+			x -= BAR;
+			boolean hot = inside(mouseX, mouseY, x, y, BAR, BAR);
+			float e = Ui.ease(anim("bar:" + name, hot, 10f));
+			glass(ctx, x, y, BAR, BAR, e);
+			Ui.icon(ctx, (String) b[1], x + 5.5f, y + 5.5f, 11, Ui.mix(Ui.TEXT_2, Ui.ACCENT, e));
+			hits.add(new Hit(x, y, BAR, BAR, (Runnable) b[2]));
 			if (hot) {
 				hover = name;
-				hoverX = x + BAR_H / 2;
+				hoverX = x + BAR / 2f;
 			}
 			x -= 4;
 		}
@@ -404,81 +377,87 @@ public class MangoTitleScreen extends CompatScreen {
 		// Icon buttons from other mods, drawn as the mod draws them, so its own
 		// icon shows; pressing one presses theirs.
 		for (ClickableWidget widget : modIcons) {
-			x -= BAR_H;
-			widget.setX(x);
-			widget.setY(y);
-			widget.setDimensions(BAR_H, BAR_H);
-			widget.render(ctx, mouseX, mouseY, 0f);
-			hits.add(new Hit(x, y, BAR_H, BAR_H, () -> Compat.press(widget)));
-			if (inside(mouseX, mouseY, x, y, BAR_H, BAR_H)) {
+			x -= BAR;
+			gg.mangoclient.mangoconfig.compat.Bridge.setPos(widget, Math.round(x), Math.round(y));
+			gg.mangoclient.mangoconfig.compat.Bridge.setSize(widget, BAR, BAR);
+			gg.mangoclient.mangoconfig.compat.Bridge.renderWidget(widget, ctx, mouseX, mouseY);
+			hits.add(new Hit(x, y, BAR, BAR, () -> Compat.press(widget)));
+			if (inside(mouseX, mouseY, x, y, BAR, BAR)) {
 				hover = widget.getMessage().getString();
-				hoverX = x + BAR_H / 2;
+				hoverX = x + BAR / 2f;
 			}
 			x -= 4;
 		}
 
-		// The player: face and name, the way the launcher's account chip reads.
-		String user = mc.getSession().getUsername().toUpperCase(Locale.ROOT);
-		Text name = Text.literal(user).formatted(Formatting.BOLD);
-		int chipW = 6 + 12 + 6 + Ui.width(this.textRenderer, name) + 8;
+		// The player: face and name.
+		String user = mc.getSession().getUsername();
+		int nameW = Ui.width(this.textRenderer, user, Weight.SEMIBOLD);
+		float chipW = 6 + 12 + 6 + nameW + 9;
 		x -= chipW;
-		surface(ctx, x, y, chipW, BAR_H, 0f);
-		if (alpha > 0.5f) {
+		glass(ctx, x, y, chipW, BAR, 0f);
+		if (Ui.alpha > 0.5f) {
 			try {
-				Compat.drawFace(ctx, mc, x + 6, y + (BAR_H - 12) / 2, 12);
+				Compat.drawFace(ctx, mc, Math.round(x + 6), Math.round(y + (BAR - 12) / 2f), 12);
 			} catch (Throwable ignored) {
 				// A skin that cannot be fetched leaves just the name.
 			}
 		}
-		text(ctx, name, x + 6 + 12 + 6, y + (BAR_H - 8) / 2, Ui.TEXT, shadow());
+		Ui.text(ctx, this.textRenderer, user, x + 24, y + 7, Ui.TEXT, Weight.SEMIBOLD);
 
-		if (hover != null) tooltip(ctx, hover, hoverX, y + BAR_H + 4);
+		if (hover != null) {
+			int w = Ui.width(this.textRenderer, hover) + 12;
+			float tx = Math.min(this.width - EDGE - w, hoverX - w / 2f);
+			Ui.plate(ctx, tx, y + BAR + 5, w, 15);
+			Ui.text(ctx, this.textRenderer, hover, tx + 6, y + BAR + 9, Ui.TEXT_2, Weight.REGULAR);
+		}
 	}
 
-	private void tooltip(DrawContext ctx, String label, int centreX, int y) {
-		int w = Ui.width(this.textRenderer, label) + 10;
-		int x = Math.min(this.width - EDGE - w, centreX - w / 2);
-		Ui.alpha = alpha;
-		Ui.plate(ctx, x, y, w, 14);
-		Ui.alpha = 1f;
-		text(ctx, label, x + 5, y + 3, Ui.TEXT_2, shadow());
+	private void glass(DrawContext ctx, float x, float y, float w, float h, float hover) {
+		Ui.round(ctx, x, y, w, h, Math.min(Ui.R, h / 2f), Ui.mix(0xA6101116, 0xD0181A20, hover));
+		Ui.roundBorder(ctx, x, y, w, h, Math.min(Ui.R, h / 2f), 0.5f, Ui.mix(0x2EFFFFFF, Ui.withAlpha(Ui.ACCENT, 0xC0), hover));
 	}
 
 	private void drawDiscord(DrawContext ctx, int mouseX, int mouseY) {
 		String title = "Join our Discord";
 		String link = DISCORD.replace("https://", "");
-		int iconSize = 16;
-		int w = 8 + iconSize + 8 + Math.max(Ui.width(this.textRenderer, title),
-			Ui.width(this.textRenderer, link)) + 10;
-		int h = 30;
-		int x = EDGE;
-		int y = EDGE;
+		float iconSize = 16;
+		float w = 9 + iconSize + 9 + Math.max(Ui.width(this.textRenderer, title, Weight.SEMIBOLD),
+			Ui.width(this.textRenderer, link) * 0.8f) + 12;
+		float h = 30;
+		float x = EDGE;
+		float y = EDGE;
 		boolean hot = inside(mouseX, mouseY, x, y, w, h);
-		float e = ease(anim("discord", hot, 12f));
-		surface(ctx, x, y, w, h, e);
-		Compat.drawTexture(ctx, Icons.homeIcon("discord", hot), x + 8, y + (h - iconSize) / 2, iconSize, iconSize);
-		int tx = x + 8 + iconSize + 8;
-		text(ctx, title, tx, y + 6, Ui.TEXT, shadow());
-		text(ctx, link, tx, y + 16, Ui.mix(Ui.TEXT_3, Ui.ACCENT_HOVER, e), shadow());
+		float e = Ui.ease(anim("discord", hot, 10f));
+		glass(ctx, x, y, w, h, e);
+		Compat.push(ctx);
+		Ui.texture(ctx, Icons.homeIcon("discord", hot), x + 9, y + (h - iconSize) / 2f, iconSize, 0xFFFFFFFF);
+		Compat.pop(ctx);
+		float tx = x + 9 + iconSize + 9;
+		Ui.text(ctx, this.textRenderer, title, tx, y + 6, Ui.TEXT, Weight.SEMIBOLD);
+		Ui.text(ctx, this.textRenderer, link, tx, y + 17, 0.8f, Ui.mix(Ui.TEXT_3, Ui.ACCENT_HOVER, e), Weight.REGULAR);
 		hits.add(new Hit(x, y, w, h, () -> Util.getOperatingSystem().open(DISCORD)));
 	}
 
-	private void drawVersion(DrawContext ctx) {
+	private void drawFooter(DrawContext ctx) {
 		String mc = FabricLoader.getInstance().getModContainer("minecraft")
 			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
 		String mod = FabricLoader.getInstance().getModContainer("mangoconfig")
 			.map(m -> m.getMetadata().getVersion().getFriendlyString().split("\\+")[0]).orElse("");
-		String line = "MangoClient  ·  Minecraft " + mc + "  ·  MangoConfig " + mod;
-		text(ctx, line, (this.width - Ui.width(this.textRenderer, line)) / 2, this.height - 14, Ui.withAlpha(Ui.TEXT_3, 0xB0), shadow());
+		String left = "MangoClient " + mod + "  ·  Minecraft " + mc;
+		Ui.text(ctx, this.textRenderer, left, EDGE, this.height - 13, 0.8f, Ui.withAlpha(Ui.TEXT_2, 0xB0), Weight.REGULAR);
+		String right = "Not affiliated with Mojang or Microsoft";
+		float rw = Ui.width(this.textRenderer, right) * 0.8f;
+		Ui.text(ctx, this.textRenderer, right, this.width - EDGE - rw, this.height - 13, 0.8f, Ui.withAlpha(Ui.TEXT_3, 0x90), Weight.REGULAR);
 	}
 
-	// --- input ---------------------------------------------------------------
+	// --- input --------------------------------------------------------------------------
 
 	@Override
 	protected boolean onMouseDown(double mx, double my) {
-		for (Hit hit : hits) {
-			if (inside((int) Math.floor(mx), (int) Math.floor(my), hit.x(), hit.y(), hit.w(), hit.h())) {
-				Compat.clickSound(MinecraftClient.getInstance());
+		for (int i = hits.size() - 1; i >= 0; i--) {
+			Hit hit = hits.get(i);
+			if (inside(mx, my, hit.x(), hit.y(), hit.w(), hit.h())) {
+				Ui.click();
 				hit.action().run();
 				return true;
 			}

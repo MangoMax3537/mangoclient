@@ -85,6 +85,17 @@ public final class Mods {
 		new Option.Bool("hidePortalOverlay", "Hide portal overlay", false);
 	public static final Option.Bool hideNausea = new Option.Bool("hideNausea", "Hide nausea wobble", false);
 	public static final Option.Bool hideItemName = new Option.Bool("hideItemName", "Hide item name popup", false);
+	public static final Option.Bool hidePumpkin = new Option.Bool("hidePumpkin", "Hide pumpkin view", false);
+	public static final Option.Bool hidePowderSnow = new Option.Bool("hidePowderSnow", "Hide powder snow frost", false);
+	public static final Option.Bool hideVignette = new Option.Bool("hideVignette", "Hide vignette", false);
+	public static final Option.Bool hideUnderwater = new Option.Bool("hideUnderwater", "Hide underwater tint", false);
+	public static final Option.Bool lowFire = new Option.Bool("lowFire", "Low fire", false);
+	public static final Option.Range fireHeight = new Option.Range("fireHeight", "Lower by", 50, 10, 100, "%").step(5);
+
+	/** How far down to push the burning overlay, in its own units; 0 leaves vanilla's. */
+	public static float fireDrop() {
+		return lowFire.value ? 0.45f * fireHeight.get() / 100f : 0f;
+	}
 
 	static {
 		zoom.hint = "Hold the key to zoom in; scroll to change the amount.";
@@ -97,6 +108,10 @@ public final class Mods {
 		hideEffectIcons.hint = "The Effects module can show them instead.";
 		hidePortalOverlay.hint = "The purple haze while standing in a portal.";
 		hideItemName.hint = "The name that flashes up when you swap item.";
+		hidePumpkin.hint = "See normally with a carved pumpkin on your head.";
+		hideVignette.hint = "The dark edges vanilla draws around the screen.";
+		hideUnderwater.hint = "The dark blue texture over your view under water.";
+		fireHeight.hint = "100% takes the flames off the screen entirely.";
 	}
 
 	/** Everything that must be written to the config file. */
@@ -134,6 +149,12 @@ public final class Mods {
 		list.add(hidePortalOverlay);
 		list.add(hideNausea);
 		list.add(hideItemName);
+		list.add(hidePumpkin);
+		list.add(hidePowderSnow);
+		list.add(hideVignette);
+		list.add(hideUnderwater);
+		list.add(lowFire);
+		list.add(fireHeight);
 		return list;
 	}
 

@@ -93,6 +93,9 @@ public final class Icons {
 		put("Hitboxes", "hitboxes");
 		put("Tab & Scoreboard", "tab_scoreboard");
 		put("UI Scale", "ui_scale");
+		put("Item View", "item_view");
+		put("Particles", "particles");
+		put("Weather & Time", "weather_time");
 
 		put("Sky Lyrics", "sky_lyrics");
 		put("Lyric Style", "lyric_style");
@@ -106,6 +109,11 @@ public final class Icons {
 		put("Hide Portal", "hide_portal");
 		put("Hide Nausea", "hide_nausea");
 		put("Hide Item Name", "hide_item_name");
+		put("Low Fire", "low_fire");
+		put("Hide Pumpkin", "hide_pumpkin");
+		put("Hide Frost", "hide_frost");
+		put("Hide Vignette", "hide_vignette");
+		put("Hide Underwater", "hide_underwater");
 	}
 
 	private Icons() {

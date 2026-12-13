@@ -15,7 +15,7 @@ public class FpsModule extends HudModule {
 	}
 
 	private String line(MinecraftClient mc) {
-		int fps = mc.getCurrentFps();
+		int fps = gg.mangoclient.mangoconfig.compat.Bridge.fps(mc);
 		return label.value ? fps + " FPS" : String.valueOf(fps);
 	}
 

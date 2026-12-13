@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="256" viewBox="0 0 160 256" data-inner="#080B1E">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.25" y2="1">
+    <stop offset="0" stop-color="#1B2660"/><stop offset="0.45" stop-color="#111843"/><stop offset="1" stop-color="#05071A"/>
+  </linearGradient>
+  <radialGradient id="moonHalo" cx="78" cy="106" r="92" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFE2A6" stop-opacity="0.22"/><stop offset="0.3" stop-color="#8C9BF2" stop-opacity="0.16"/><stop offset="0.7" stop-color="#4A55B8" stop-opacity="0.06"/><stop offset="1" stop-color="#3A3F9E" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="moonFill" cx="64" cy="110" r="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFF8E4"/><stop offset="0.45" stop-color="#F8E6B6"/><stop offset="1" stop-color="#D8B46E"/>
+  </radialGradient>
+  <radialGradient id="twGlow"><stop offset="0" stop-color="#B9C6FF" stop-opacity="0.55"/><stop offset="1" stop-color="#B9C6FF" stop-opacity="0"/></radialGradient>
+  <linearGradient id="vign" x1="0" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="#03040E" stop-opacity="0"/><stop offset="1" stop-color="#03040E" stop-opacity="0.6"/></linearGradient>
+  <linearGradient id="trim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBD39A" stop-opacity="0.85"/><stop offset="1" stop-color="#9C7E48" stop-opacity="0.6"/></linearGradient>
+  <filter id="haze" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <radialGradient id="earth" cx="0.35" cy="0.6" r="0.75"><stop offset="0" stop-color="#18215A"/><stop offset="1" stop-color="#0F1540"/></radialGradient>
+  <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="16"/></filter>
+  <filter id="moonGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+  <mask id="crescent" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="256">
+    <circle cx="86" cy="100" r="34" fill="#fff"/>
+    <circle cx="103" cy="89" r="32" fill="#000"/>
+  </mask>
+</defs>
+<rect width="160" height="256" fill="url(#sky)"/>
+<!-- milky way band, bottom-left to top-right -->
+<g transform="rotate(-58 80 128)">
+  <g filter="url(#haze)">
+    <ellipse cx="80" cy="128" rx="150" ry="30" fill="#5B4BB8" fill-opacity="0.30"/>
+    <ellipse cx="80" cy="128" rx="140" ry="14" fill="#8A97F5" fill-opacity="0.28"/>
+  </g>
+  <g filter="url(#soft)">
+    <ellipse cx="50" cy="126" rx="46" ry="6" fill="#C6CEFF" fill-opacity="0.22"/>
+    <ellipse cx="128" cy="131" rx="40" ry="5" fill="#C6CEFF" fill-opacity="0.18"/>
+    <ellipse cx="66" cy="133" rx="30" ry="3" fill="#0A0D2C" fill-opacity="0.35"/>
+  </g>
+</g>
+<rect width="160" height="256" fill="url(#moonHalo)"/>
+<rect width="160" height="256" fill="url(#vign)"/>
+<circle cx="12.0" cy="223.9" r="0.93" fill="#EAF0FF" fill-opacity="0.74"/><circle cx="105.1" cy="159.0" r="1.02" fill="#EAF0FF" fill-opacity="0.73"/><circle cx="106.9" cy="26.3" r="1.35" fill="#EAF0FF" fill-opacity="0.77"/><circle cx="28.7" cy="131.0" r="1.19" fill="#EAF0FF" fill-opacity="0.68"/><circle cx="57.6" cy="204.9" r="0.89" fill="#EAF0FF" fill-opacity="0.57"/><circle cx="87.8" cy="180.3" r="1.76" fill="#EAF0FF" fill-opacity="0.95"/><circle cx="135.3" cy="118.4" r="1.18" fill="#EAF0FF" fill-opacity="0.66"/><circle cx="80.7" cy="171.1" r="1.04" fill="#EAF0FF" fill-opacity="0.73"/><circle cx="46.2" cy="147.8" r="1.00" fill="#EAF0FF" fill-opacity="0.61"/><circle cx="123.4" cy="31.7" r="0.89" fill="#EAF0FF" fill-opacity="0.48"/><circle cx="147.5" cy="64.2" r="0.89" fill="#EAF0FF" fill-opacity="0.63"/><circle cx="92.6" cy="45.4" r="1.33" fill="#EAF0FF" fill-opacity="0.80"/><circle cx="44.4" cy="215.1" r="1.02" fill="#EAF0FF" fill-opacity="0.81"/><circle cx="136.2" cy="159.2" r="2.14" fill="#EAF0FF" fill-opacity="0.95"/><circle cx="37.6" cy="234.9" r="1.21" fill="#EAF0FF" fill-opacity="0.56"/><circle cx="19.1" cy="189.4" r="1.23" fill="#EAF0FF" fill-opacity="0.65"/><circle cx="16.5" cy="39.1" r="2.01" fill="#EAF0FF" fill-opacity="0.95"/><circle cx="133.5" cy="22.4" r="1.32" fill="#EAF0FF" fill-opacity="0.85"/><circle cx="45.8" cy="179.9" r="1.04" fill="#EAF0FF" fill-opacity="0.54"/><circle cx="67.1" cy="216.2" r="1.17" fill="#EAF0FF" fill-opacity="0.74"/><circle cx="57.6" cy="179.3" r="0.92" fill="#EAF0FF" fill-opacity="0.57"/><circle cx="146.0" cy="240.7" r="1.35" fill="#EAF0FF" fill-opacity="0.53"/><circle cx="34.6" cy="165.1" r="1.14" fill="#EAF0FF" fill-opacity="0.65"/><circle cx="70.4" cy="31.2" r="1.35" fill="#EAF0FF" fill-opacity="0.81"/><circle cx="115.6" cy="151.0" r="0.82" fill="#EAF0FF" fill-opacity="0.50"/><circle cx="13.3" cy="151.9" r="1.68" fill="#EAF0FF" fill-opacity="0.95"/><circle cx="69.5" cy="167.6" r="1.04" fill="#EAF0FF" fill-opacity="0.62"/><circle cx="20.3" cy="66.5" r="0.89" fill="#EAF0FF" fill-opacity="0.82"/><circle cx="49.1" cy="161.4" r="1.09" fill="#EAF0FF" fill-opacity="0.85"/><circle cx="128.3" cy="233.4" r="1.14" fill="#EAF0FF" fill-opacity="0.59"/><circle cx="111.1" cy="215.7" r="1.06" fill="#EAF0FF" fill-opacity="0.64"/><circle cx="22.8" cy="92.2" r="1.24" fill="#EAF0FF" fill-opacity="0.83"/><circle cx="119.0" cy="61.2" r="1.28" fill="#EAF0FF" fill-opacity="0.49"/><circle cx="136.5" cy="196.4" r="1.12" fill="#EAF0FF" fill-opacity="0.63"/><circle cx="130.6" cy="142.5" r="1.21" fill="#EAF0FF" fill-opacity="0.62"/><circle cx="107.2" cy="53.9" r="1.98" fill="#EAF0FF" fill-opacity="0.95"/><circle cx="141.9" cy="138.9" r="1.22" fill="#EAF0FF" fill-opacity="0.74"/><circle cx="26.2" cy="223.6" r="1.29" fill="#EAF0FF" fill-opacity="0.62"/><circle cx="75.6" cy="198.3" r="1.22" fill="#EAF0FF" fill-opacity="0.61"/><circle cx="95.4" cy="234.1" r="1.23" fill="#EAF0FF" fill-opacity="0.69"/>
+<g transform="translate(36 52)"><circle r="11.700000000000001" fill="url(#twGlow)"/><path d="M0 -13 Q2.08 -2.08 13 0 Q2.08 2.08 0 13 Q-2.08 2.08 -13 0 Q-2.08 -2.08 0 -13Z" fill="#F6F8FF"/><circle r="1.8200000000000003" fill="#FFFFFF"/></g><g transform="translate(126 176)"><circle r="9" fill="url(#twGlow)"/><path d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10Z" fill="#F6F8FF"/><circle r="1.4000000000000001" fill="#FFFFFF"/></g><g transform="translate(40 196)"><circle r="7.2" fill="url(#twGlow)"/><path d="M0 -8 Q1.28 -1.28 8 0 Q1.28 1.28 0 8 Q-1.28 1.28 -8 0 Q-1.28 -1.28 0 -8Z" fill="#F6F8FF"/><circle r="1.12" fill="#FFFFFF"/></g><g transform="translate(130 46)"><circle r="5.8500000000000005" fill="url(#twGlow)"/><path d="M0 -6.5 Q1.04 -1.04 6.5 0 Q1.04 1.04 0 6.5 Q-1.04 1.04 -6.5 0 Q-1.04 -1.04 0 -6.5Z" fill="#F6F8FF"/><circle r="0.9100000000000001" fill="#FFFFFF"/></g>
+<!-- moon -->
+<g filter="url(#bloom)" opacity="0.55"><g mask="url(#crescent)"><rect width="160" height="256" fill="#FFD98A"/></g></g>
+<g filter="url(#moonGlow)" opacity="0.8"><g mask="url(#crescent)"><rect width="160" height="256" fill="#FFE7A8"/></g></g>
+<circle cx="86" cy="100" r="33.4" fill="url(#earth)" fill-opacity="0.72"/>
+<circle cx="86" cy="100" r="32.5" fill="none" stroke="#AEB9FF" stroke-opacity="0.10" stroke-width="2"/>
+<g mask="url(#crescent)">
+  <rect width="160" height="256" fill="url(#moonFill)"/>
+</g>
+<!-- trim -->
+<rect x="2" y="2" width="156" height="252" fill="none" stroke="#05071A" stroke-width="4"/>
+<rect x="6" y="6" width="148" height="244" rx="3" fill="none" stroke="url(#trim)" stroke-width="2"/>
+</svg>

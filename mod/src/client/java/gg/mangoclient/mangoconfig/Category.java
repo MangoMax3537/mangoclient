@@ -33,6 +33,14 @@ public class Category {
 		return !entries.isEmpty();
 	}
 
+	/** Drawn as the cosmetics wardrobe rather than cards or rows. */
+	public boolean wardrobe;
+
+	public Category asWardrobe() {
+		wardrobe = true;
+		return this;
+	}
+
 	public Category withOptions(List<Option> list) {
 		options.addAll(list);
 		return this;

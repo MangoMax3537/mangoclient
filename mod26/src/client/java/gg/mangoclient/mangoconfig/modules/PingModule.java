@@ -1,0 +1,84 @@
+package gg.mangoclient.mangoconfig.modules;
+
+import gg.mangoclient.mangoconfig.HudModule;
+import gg.mangoclient.mangoconfig.Option;
+import gg.mangoclient.mangoconfig.Ping;
+import gg.mangoclient.mangoconfig.Theme;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.ServerData;
+
+/**
+ * Latency to the server.
+ *
+ * The number comes from {@link Ping}, which times a round trip of its own -
+ * the tab list is only asked when a server never answers one, because what it
+ * publishes for the player's own entry starts at zero, is often left there,
+ * and on a proxied network describes the wrong hop entirely.
+ */
+public class PingModule extends HudModule {
+	private final Option.Bool colourByQuality = new Option.Bool("quality", "Colour by quality", true);
+	private final Option.Bool label = new Option.Bool("label", "Show \"ms\"", true);
+
+	public PingModule() {
+		super("ping", "Ping", "Latency to the server.", false, 0.01f, 0.14f);
+		options.add(colourByQuality);
+		options.add(label);
+	}
+
+	/** -1 when there is nothing to measure yet, -2 in single player. */
+	private int ping(Minecraft mc) {
+		if (mc.player == null) return -1;
+		ClientPacketListener handler = mc.getConnection();
+		if (handler == null) return -1;
+		if (mc.isLocalServer()) return -2;
+
+		int measured = Ping.latency();
+		if (measured >= 0) return measured;
+
+		PlayerInfo entry = handler.getPlayerInfo(mc.player.getUUID());
+		int tabLatency = entry == null ? -1 : entry.getLatency();
+		if (tabLatency > 0) return tabLatency;
+
+		// Nothing has come back yet. The server browser measured this same
+		// connection before the join, so it stands in for the first second.
+		ServerData server = mc.getCurrentServer();
+		if (server != null && server.ping > 0) {
+			return (int) Math.min(server.ping, 9999L);
+		}
+		return -1;
+	}
+
+	private String line(Minecraft mc) {
+		int ms = ping(mc);
+		if (ms == -2) return "Local";
+		if (ms < 0) return "-- ms";
+		return label.value ? ms + " ms" : String.valueOf(ms);
+	}
+
+	private int colourFor(int ms) {
+		if (!colourByQuality.value || ms < 0) return colour.value;
+		if (ms < 80) return Theme.OK;
+		if (ms < 200) return Theme.WARN;
+		return Theme.DANGER;
+	}
+
+	@Override
+	public int width(Minecraft mc, Font font) {
+		// Sized for the widest it gets, so the plate does not jump about.
+		return Math.max(font.width(line(mc)), font.width("999 ms"));
+	}
+
+	@Override
+	public int height(Minecraft mc, Font font) {
+		return font.lineHeight;
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor ctx, Minecraft mc, Font font, boolean preview) {
+		ctx.text(font, line(mc), 0, 0, colourFor(ping(mc)), shadow.value);
+	}
+}
