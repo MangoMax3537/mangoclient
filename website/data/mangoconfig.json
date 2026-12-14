@@ -1,0 +1,685 @@
+{
+  "modVersion": "1.14.2",
+  "versions": [
+    "26.4",
+    "26.3",
+    "26.2",
+    "26.1.2",
+    "26.1.1",
+    "26.1",
+    "1.21.11",
+    "1.21.10",
+    "1.21.9",
+    "1.21.8",
+    "1.21.7",
+    "1.21.6",
+    "1.21.5",
+    "1.21.4",
+    "1.21.3",
+    "1.21.2",
+    "1.21.1",
+    "1.21",
+    "1.20.6",
+    "1.20.5",
+    "1.20.4",
+    "1.20.3",
+    "1.20.2",
+    "1.20.1",
+    "1.20",
+    "1.19.4",
+    "1.19.3",
+    "1.19.2",
+    "1.19.1",
+    "1.19"
+  ],
+  "webMenu": [
+    "26.3",
+    "26.2",
+    "26.1.2",
+    "26.1.1",
+    "26.1",
+    "1.21.11"
+  ],
+  "categories": [
+    {
+      "id": "mods",
+      "name": {
+        "en": "Mods",
+        "de": "Mods"
+      },
+      "desc": {
+        "en": "Everything the client adds, one switch each.",
+        "de": "Alles, was der Client hinzufügt, jeweils mit einem Schalter."
+      },
+      "entries": [
+        {
+          "id": "zoom",
+          "name": {
+            "en": "Zoom",
+            "de": "Zoom"
+          },
+          "desc": {
+            "en": "Zoom on a key, scroll for strength",
+            "de": "Zoom per Taste, Stärke per Mausrad"
+          },
+          "on": true,
+          "icon": "magnifying-glass-plus",
+          "slash": false
+        },
+        {
+          "id": "freelook",
+          "name": {
+            "en": "Freelook",
+            "de": "Freelook"
+          },
+          "desc": {
+            "en": "Look around without turning",
+            "de": "Umsehen, ohne dich zu drehen"
+          },
+          "on": true,
+          "icon": "camera-rotate",
+          "slash": false
+        },
+        {
+          "id": "crosshair",
+          "name": {
+            "en": "Crosshair",
+            "de": "Fadenkreuz"
+          },
+          "desc": {
+            "en": "Your own crosshair",
+            "de": "Dein eigenes Fadenkreuz"
+          },
+          "on": false,
+          "icon": "crosshair",
+          "slash": false
+        },
+        {
+          "id": "fullbright",
+          "name": {
+            "en": "Fullbright",
+            "de": "Fullbright"
+          },
+          "desc": {
+            "en": "Full light everywhere",
+            "de": "Volles Licht überall"
+          },
+          "on": false,
+          "icon": "lightbulb",
+          "slash": false
+        },
+        {
+          "id": "mango_badge",
+          "name": {
+            "en": "Mango Badge",
+            "de": "Mango-Abzeichen"
+          },
+          "desc": {
+            "en": "Mango next to MangoClient players",
+            "de": "Mango neben MangoClient-Spielern"
+          },
+          "on": true,
+          "icon": "seal-check",
+          "slash": false
+        }
+      ]
+    },
+    {
+      "id": "hud",
+      "name": {
+        "en": "HUD",
+        "de": "HUD"
+      },
+      "desc": {
+        "en": "Information on screen. Drag it into place with Edit HUD.",
+        "de": "Infos auf dem Bildschirm. Mit „HUD bearbeiten“ an ihren Platz ziehen."
+      },
+      "entries": [
+        {
+          "id": "armour",
+          "name": {
+            "en": "Armour",
+            "de": "Rüstung"
+          },
+          "desc": {
+            "en": "Armour in the HUD",
+            "de": "Rüstung im HUD"
+          },
+          "on": true,
+          "icon": "shield",
+          "slash": false
+        },
+        {
+          "id": "biome",
+          "name": {
+            "en": "Biome",
+            "de": "Biom"
+          },
+          "desc": {
+            "en": "Biome in the HUD",
+            "de": "Biom im HUD"
+          },
+          "on": false,
+          "icon": "tree",
+          "slash": false
+        },
+        {
+          "id": "clock",
+          "name": {
+            "en": "Clock",
+            "de": "Uhr"
+          },
+          "desc": {
+            "en": "Real time in the HUD",
+            "de": "Echte Uhrzeit im HUD"
+          },
+          "on": false,
+          "icon": "clock",
+          "slash": false
+        },
+        {
+          "id": "combo",
+          "name": {
+            "en": "Combo",
+            "de": "Combo"
+          },
+          "desc": {
+            "en": "Hit combo in the HUD",
+            "de": "Treffer-Combo im HUD"
+          },
+          "on": false,
+          "icon": "flame",
+          "slash": false
+        },
+        {
+          "id": "coords",
+          "name": {
+            "en": "Coordinates",
+            "de": "Koordinaten"
+          },
+          "desc": {
+            "en": "Coordinates in the HUD",
+            "de": "Koordinaten im HUD"
+          },
+          "on": false,
+          "icon": "map-pin",
+          "slash": false
+        },
+        {
+          "id": "cps",
+          "name": {
+            "en": "Clicks",
+            "de": "Klicks"
+          },
+          "desc": {
+            "en": "CPS in the HUD",
+            "de": "CPS im HUD"
+          },
+          "on": false,
+          "icon": "cursor-click",
+          "slash": false
+        },
+        {
+          "id": "worldtime",
+          "name": {
+            "en": "World time",
+            "de": "Weltzeit"
+          },
+          "desc": {
+            "en": "In-game time in the HUD",
+            "de": "Ingame-Uhrzeit im HUD"
+          },
+          "on": false,
+          "icon": "sun",
+          "slash": false
+        },
+        {
+          "id": "direction",
+          "name": {
+            "en": "Direction",
+            "de": "Richtung"
+          },
+          "desc": {
+            "en": "Compass direction in the HUD",
+            "de": "Himmelsrichtung im HUD"
+          },
+          "on": false,
+          "icon": "compass",
+          "slash": false
+        },
+        {
+          "id": "fps",
+          "name": {
+            "en": "FPS",
+            "de": "FPS"
+          },
+          "desc": {
+            "en": "FPS in the HUD",
+            "de": "FPS im HUD"
+          },
+          "on": true,
+          "icon": "gauge",
+          "slash": false
+        },
+        {
+          "id": "items",
+          "name": {
+            "en": "Items",
+            "de": "Items"
+          },
+          "desc": {
+            "en": "Item counts in the HUD",
+            "de": "Itemzähler im HUD"
+          },
+          "on": false,
+          "icon": "package",
+          "slash": false
+        },
+        {
+          "id": "keystrokes",
+          "name": {
+            "en": "Keys",
+            "de": "Tasten"
+          },
+          "desc": {
+            "en": "Keystrokes in the HUD",
+            "de": "Tastendrücke im HUD"
+          },
+          "on": false,
+          "icon": "keyboard",
+          "slash": false
+        },
+        {
+          "id": "memory",
+          "name": {
+            "en": "Memory",
+            "de": "Arbeitsspeicher"
+          },
+          "desc": {
+            "en": "RAM use in the HUD",
+            "de": "RAM-Nutzung im HUD"
+          },
+          "on": false,
+          "icon": "cpu",
+          "slash": false
+        },
+        {
+          "id": "nowplaying",
+          "name": {
+            "en": "Now Playing",
+            "de": "Läuft gerade"
+          },
+          "desc": {
+            "en": "Current song in the HUD",
+            "de": "Aktueller Song im HUD"
+          },
+          "on": false,
+          "icon": "music-notes",
+          "slash": false
+        },
+        {
+          "id": "ping",
+          "name": {
+            "en": "Ping",
+            "de": "Ping"
+          },
+          "desc": {
+            "en": "Ping in the HUD",
+            "de": "Ping im HUD"
+          },
+          "on": false,
+          "icon": "wifi-high",
+          "slash": false
+        },
+        {
+          "id": "potions",
+          "name": {
+            "en": "Effects",
+            "de": "Effekte"
+          },
+          "desc": {
+            "en": "Active effects in the HUD",
+            "de": "Aktive Effekte im HUD"
+          },
+          "on": false,
+          "icon": "flask",
+          "slash": false
+        },
+        {
+          "id": "reach",
+          "name": {
+            "en": "Reach",
+            "de": "Reichweite"
+          },
+          "desc": {
+            "en": "Hit reach in the HUD",
+            "de": "Trefferreichweite im HUD"
+          },
+          "on": false,
+          "icon": "arrows-out",
+          "slash": false
+        },
+        {
+          "id": "saturation",
+          "name": {
+            "en": "Saturation",
+            "de": "Sättigung"
+          },
+          "desc": {
+            "en": "Saturation in the HUD",
+            "de": "Sättigung im HUD"
+          },
+          "on": false,
+          "icon": "bowl-food",
+          "slash": false
+        },
+        {
+          "id": "server",
+          "name": {
+            "en": "Server",
+            "de": "Server"
+          },
+          "desc": {
+            "en": "Server address in the HUD",
+            "de": "Serveradresse im HUD"
+          },
+          "on": false,
+          "icon": "hard-drives",
+          "slash": false
+        },
+        {
+          "id": "session",
+          "name": {
+            "en": "Session",
+            "de": "Sitzung"
+          },
+          "desc": {
+            "en": "Session time in the HUD",
+            "de": "Sitzungsdauer im HUD"
+          },
+          "on": false,
+          "icon": "timer",
+          "slash": false
+        },
+        {
+          "id": "speed",
+          "name": {
+            "en": "Speed",
+            "de": "Tempo"
+          },
+          "desc": {
+            "en": "Speed in the HUD",
+            "de": "Tempo im HUD"
+          },
+          "on": false,
+          "icon": "wind",
+          "slash": false
+        },
+        {
+          "id": "movement",
+          "name": {
+            "en": "Movement",
+            "de": "Bewegung"
+          },
+          "desc": {
+            "en": "Sprint and sneak state in the HUD",
+            "de": "Sprint- und Schleichstatus im HUD"
+          },
+          "on": false,
+          "icon": "arrows-out-cardinal",
+          "slash": false
+        },
+        {
+          "id": "stats",
+          "name": {
+            "en": "Health & hunger",
+            "de": "Leben & Hunger"
+          },
+          "desc": {
+            "en": "Health and hunger as numbers",
+            "de": "Leben und Hunger als Zahlen"
+          },
+          "on": false,
+          "icon": "chart-bar",
+          "slash": false
+        }
+      ]
+    },
+    {
+      "id": "pvp",
+      "name": {
+        "en": "PvP",
+        "de": "PvP"
+      },
+      "desc": {
+        "en": "Client-side tweaks for the fight.",
+        "de": "Clientseitige Anpassungen für den Kampf."
+      },
+      "entries": [
+        {
+          "id": "lower_shield",
+          "name": {
+            "en": "Lower Shield",
+            "de": "Schild tiefer"
+          },
+          "desc": {
+            "en": "Shield sits lower on screen",
+            "de": "Schild tiefer im Bild"
+          },
+          "on": false,
+          "icon": "shield-chevron",
+          "slash": false
+        },
+        {
+          "id": "no_explosions",
+          "name": {
+            "en": "No Explosions",
+            "de": "Keine Explosionen"
+          },
+          "desc": {
+            "en": "No explosion effects",
+            "de": "Keine Explosionseffekte"
+          },
+          "on": false,
+          "icon": "bomb",
+          "slash": true
+        },
+        {
+          "id": "no_totem_pop",
+          "name": {
+            "en": "No Totem Pop",
+            "de": "Kein Totem-Effekt"
+          },
+          "desc": {
+            "en": "No totem flash",
+            "de": "Kein Totem-Blitz"
+          },
+          "on": false,
+          "icon": "ghost",
+          "slash": true
+        },
+        {
+          "id": "no_hurt_cam",
+          "name": {
+            "en": "No Hurt Cam",
+            "de": "Kein Wackeln bei Schaden"
+          },
+          "desc": {
+            "en": "No camera shake on hits",
+            "de": "Kein Wackeln bei Treffern"
+          },
+          "on": false,
+          "icon": "video-camera-slash",
+          "slash": false
+        }
+      ]
+    },
+    {
+      "id": "overlays",
+      "name": {
+        "en": "Overlays",
+        "de": "Overlays"
+      },
+      "desc": {
+        "en": "Parts of the vanilla HUD you can drop.",
+        "de": "Teile des Vanilla-HUDs, die du ausblenden kannst."
+      },
+      "entries": [
+        {
+          "id": "hide_scoreboard",
+          "name": {
+            "en": "Hide Scoreboard",
+            "de": "Scoreboard ausblenden"
+          },
+          "desc": {
+            "en": "No scoreboard",
+            "de": "Kein Scoreboard"
+          },
+          "on": false,
+          "icon": "rows",
+          "slash": true
+        },
+        {
+          "id": "hide_boss_bar",
+          "name": {
+            "en": "Hide Boss Bar",
+            "de": "Bossleiste ausblenden"
+          },
+          "desc": {
+            "en": "No boss bar",
+            "de": "Keine Bossleiste"
+          },
+          "on": false,
+          "icon": "skull",
+          "slash": true
+        },
+        {
+          "id": "hide_effects",
+          "name": {
+            "en": "Hide Effects",
+            "de": "Effekte ausblenden"
+          },
+          "desc": {
+            "en": "No effect icons",
+            "de": "Keine Effektsymbole"
+          },
+          "on": false,
+          "icon": "flask",
+          "slash": true
+        },
+        {
+          "id": "hide_portal",
+          "name": {
+            "en": "Hide Portal",
+            "de": "Portal ausblenden"
+          },
+          "desc": {
+            "en": "No portal haze",
+            "de": "Kein Portalschleier"
+          },
+          "on": false,
+          "icon": "door",
+          "slash": true
+        },
+        {
+          "id": "hide_nausea",
+          "name": {
+            "en": "Hide Nausea",
+            "de": "Übelkeit ausblenden"
+          },
+          "desc": {
+            "en": "No nausea wobble",
+            "de": "Kein Übelkeitswackeln"
+          },
+          "on": false,
+          "icon": "spiral",
+          "slash": true
+        },
+        {
+          "id": "hide_item_name",
+          "name": {
+            "en": "Hide Item Name",
+            "de": "Itemname ausblenden"
+          },
+          "desc": {
+            "en": "No item name popup",
+            "de": "Kein Itemname beim Wechseln"
+          },
+          "on": false,
+          "icon": "tag",
+          "slash": true
+        },
+        {
+          "id": "low_fire",
+          "name": {
+            "en": "Low Fire",
+            "de": "Niedriges Feuer"
+          },
+          "desc": {
+            "en": "Lower fire overlay",
+            "de": "Niedrigeres Feuer im Bild"
+          },
+          "on": false,
+          "icon": "campfire",
+          "slash": false
+        },
+        {
+          "id": "hide_pumpkin",
+          "name": {
+            "en": "Hide Pumpkin",
+            "de": "Kürbis ausblenden"
+          },
+          "desc": {
+            "en": "No pumpkin overlay",
+            "de": "Kein Kürbis-Overlay"
+          },
+          "on": false,
+          "icon": "eye-slash",
+          "slash": false
+        },
+        {
+          "id": "hide_frost",
+          "name": {
+            "en": "Hide Frost",
+            "de": "Frost ausblenden"
+          },
+          "desc": {
+            "en": "No frost overlay",
+            "de": "Kein Frost-Overlay"
+          },
+          "on": false,
+          "icon": "snowflake",
+          "slash": true
+        },
+        {
+          "id": "hide_vignette",
+          "name": {
+            "en": "Hide Vignette",
+            "de": "Vignette ausblenden"
+          },
+          "desc": {
+            "en": "No dark screen edges",
+            "de": "Keine dunklen Ränder"
+          },
+          "on": false,
+          "icon": "circle-dashed",
+          "slash": true
+        },
+        {
+          "id": "hide_underwater",
+          "name": {
+            "en": "Hide Underwater",
+            "de": "Unterwasser ausblenden"
+          },
+          "desc": {
+            "en": "No underwater tint",
+            "de": "Keine Unterwasser-Färbung"
+          },
+          "on": false,
+          "icon": "drop-slash",
+          "slash": false
+        }
+      ]
+    }
+  ]
+}

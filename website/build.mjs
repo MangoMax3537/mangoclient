@@ -1,0 +1,443 @@
+// Builds mangoclient.com into dist/: the home page and the docs, in English (/) and German (/de/).
+// No framework and no runtime dependency: plain HTML, one stylesheet, one small script, self-hosted fonts and images.
+// Inputs: src/i18n/*.json (every string), content/docs/<lang>/**/*.md, data/release.json (scripts/fetch-release.mjs),
+// data/mangoconfig.json (scripts/extract-mangoconfig.mjs), ../CHANGELOG.md, assets/.
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { Marked } from 'marked';
+
+const HERE = dirname(new URL(import.meta.url).pathname);
+const OUT = join(HERE, 'dist');
+const SITE = 'https://mangoclient.com';
+const LINKS = { github: 'https://github.com/MangoMax3537/mangoclient', releases: 'https://github.com/MangoMax3537/mangoclient/releases', issues: 'https://github.com/MangoMax3537/mangoclient/issues', discord: 'https://discord.gg/XWNvJTZEWB', impressum: '/impressum.html' };
+const LANGS = ['en', 'de'];
+const read = (p) => readFileSync(join(HERE, p), 'utf8');
+const json = (p) => JSON.parse(read(p));
+const STR = Object.fromEntries(LANGS.map((l) => [l, json(`src/i18n/${l}.json`)]));
+const release = json('data/release.json');
+const mango = json('data/mangoconfig.json');
+const walls = json('assets/wallpapers/backgrounds.json').wallpapers;
+
+// strings: t(lang, key, vars). A missing key fails the build, so the two languages stay in step.
+function t(lang, key, vars = {}) {
+  const s = STR[lang][key];
+  if (s == null) throw new Error(`missing string ${lang}:${key}`);
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
+}
+for (const k of Object.keys(STR.en)) if (!(k in STR.de)) throw new Error(`de is missing ${k}`);
+for (const k of Object.keys(STR.de)) if (!(k in STR.en)) throw new Error(`en is missing ${k}`);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// icons: Phosphor, bold weight, inlined from @phosphor-icons/core (never drawn by hand)
+const iconCache = new Map();
+function icon(name, cls = 'icon') {
+  if (!iconCache.has(name)) {
+    const svg = readFileSync(join(HERE, `node_modules/@phosphor-icons/core/assets/bold/${name}-bold.svg`), 'utf8');
+    iconCache.set(name, svg.replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<rect width="256" height="256" fill="none"\/>/, ''));
+  }
+  return `<svg class="${cls}" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${iconCache.get(name)}</svg>`;
+}
+
+// assets: copied as they are; the stylesheet and script get a content hash in their name for long caching
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+cpSync(join(HERE, 'assets'), join(OUT, 'assets'), { recursive: true });
+// static/: files served from the site root as they are (the existing impressum.html goes here)
+if (existsSync(join(HERE, 'static'))) cpSync(join(HERE, 'static'), OUT, { recursive: true });
+const hashed = (src, name, ext) => {
+  const body = read(src);
+  const h = createHash('sha256').update(body).digest('hex').slice(0, 10);
+  writeFileSync(join(OUT, 'assets', `${name}.${h}.${ext}`), body);
+  return `/assets/${name}.${h}.${ext}`;
+};
+const CSS = hashed('src/site.css', 'site', 'css');
+const JS = hashed('src/site.js', 'site', 'js');
+
+const fmtSize = (bytes, lang) => `${Math.round(bytes / 1e6).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} MB`;
+const fmtDate = (iso, lang) => new Date(iso).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const prefix = (lang) => (lang === 'en' ? '' : `/${lang}`);
+const other = (lang) => (lang === 'en' ? 'de' : 'en');
+
+// a screenshot of the real app, per language: assets/shots/<lang>/<name>.webp (+ -960)
+function shot(lang, name, alt, { cls = 'notch', sizes = '(max-width: 899px) 120vw, 60vw', eager = false } = {}) {
+  const base = `/assets/shots/${lang}/${name}`;
+  if (!existsSync(join(HERE, `assets/shots/${lang}/${name}.webp`))) throw new Error(`missing screenshot ${lang}/${name}`);
+  return `<img class="${cls}" src="${base}.webp" srcset="${base}-960.webp 960w, ${base}.webp 1440w" sizes="${sizes}" width="1440" height="900" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
+}
+
+function head(lang, { title, description, path, extra = '' }) {
+  const alt = other(lang);
+  const altPath = path.replace(/^\/(de\/)?/, '/').replace(/^\//, alt === 'en' ? '/' : '/de/');
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="canonical" href="${SITE}${path}">
+<link rel="alternate" hreflang="${lang}" href="${SITE}${path}">
+<link rel="alternate" hreflang="${alt}" href="${SITE}${altPath}">
+<link rel="alternate" hreflang="x-default" href="${SITE}${lang === 'en' ? path : altPath}">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/32x32.png">
+<link rel="icon" type="image/png" sizes="256x256" href="/assets/brand/256x256.png">
+<link rel="apple-touch-icon" href="/assets/brand/256x256.png">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${SITE}/assets/shots/${lang}/home.webp">
+<meta property="og:locale" content="${lang === 'de' ? 'de_DE' : 'en_GB'}">
+<link rel="preload" href="/assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${CSS}">
+${extra}<script src="${JS}" defer></script>
+</head>`;
+}
+
+function header(lang, current, path) {
+  const p = prefix(lang);
+  const alt = other(lang);
+  const altPath = path.replace(/^\/(de\/)?/, alt === 'en' ? '/' : '/de/');
+  const nav = [
+    ['launcher', `${p}/#launcher`], ['mangoconfig', `${p}/#mangoconfig`], ['docs', `${p}/docs/`], ['changelog', `${p}/docs/changelog/`], ['download', `${p}/#download`],
+  ].map(([k, href]) => `<a href="${href}"${current === k ? ' aria-current="page"' : ''}>${t(lang, `nav.${k}`)}</a>`).join('');
+  return `<a class="skip" href="#main">${t(lang, 'skip')}</a>
+<header class="site-head" data-open="false">
+<div class="wrap">
+<a class="brand" href="${p}/"><img src="/assets/brand/64x64.png" width="28" height="28" alt="">MangoClient</a>
+<nav class="nav" id="site-nav" aria-label="${esc(t(lang, 'nav.label'))}">${nav}</nav>
+<button class="btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu>${icon('list')}<span>${t(lang, 'nav.menu')}</span></button>
+<div class="head-end">
+<a class="btn ghost small hide-sm" href="${LINKS.github}">${icon('github-logo')}<span>${t(lang, 'nav.github')}</span></a>
+<a class="btn ghost small hide-sm" href="${LINKS.discord}">${icon('discord-logo')}<span>${t(lang, 'nav.discord')}</span></a>
+<a class="btn small lang" href="${altPath}" hreflang="${alt}" lang="${alt}" aria-label="${esc(t(lang, 'nav.switchLangLabel'))}">${alt.toUpperCase()}</a>
+</div>
+</div>
+</header>`;
+}
+
+function footer(lang, wallName) {
+  const p = prefix(lang);
+  return `<footer class="site-foot">
+<div class="wrap">
+<div class="foot-grid">
+<div><a class="brand" href="${p}/"><img src="/assets/brand/64x64.png" width="28" height="28" alt="">MangoClient</a><p style="margin-top:12px;max-width:32em">${t(lang, 'foot.tag')}</p></div>
+<div><h2>${t(lang, 'foot.product')}</h2><ul><li><a href="${p}/#download">${t(lang, 'nav.download')}</a></li><li><a href="${p}/#launcher">${t(lang, 'nav.launcher')}</a></li><li><a href="${p}/#mangoconfig">${t(lang, 'nav.mangoconfig')}</a></li><li><a href="${p}/docs/changelog/">${t(lang, 'nav.changelog')}</a></li></ul></div>
+<div><h2>${t(lang, 'foot.docs')}</h2><ul><li><a href="${p}/docs/">${t(lang, 'docs.home')}</a></li><li><a href="${p}/docs/install/">${t(lang, 'dl.docs')}</a></li><li><a href="${p}/docs/troubleshooting/">${docTitle(lang, 'troubleshooting')}</a></li><li><a href="${p}/docs/privacy/">${docTitle(lang, 'privacy')}</a></li></ul></div>
+<div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">GitHub</a></li><li><a href="${LINKS.discord}">Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${LINKS.impressum}">${t(lang, 'foot.impressum')}</a></li></ul></div>
+</div>
+<div class="foot-small"><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span>${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
+</div>
+</footer>`;
+}
+
+const page = (file, html) => { const f = join(OUT, file); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); };
+
+// ---------------------------------------------------------------------------------------------------- home
+const OS = { windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' };
+function downloads(lang) {
+  const by = (os) => release.builds.filter((b) => b.os === os);
+  const fileRow = (b) => {
+    const label = b.kind === 'dmg' ? t(lang, `dl.k.dmg.${b.arch}`) : t(lang, `dl.k.${b.kind}`);
+    return `<li><a href="${b.asset.url}" data-build="${b.id}">${icon('download-simple')}<span class="what"><b>${esc(label)}</b><span>${esc(b.asset.name)}</span></span><span class="size">${fmtSize(b.asset.size, lang)}</span></a></li>`;
+  };
+  const code = (cmd) => `<div class="code notch"><pre><code>${esc(cmd)}</code></pre><button class="btn small copy" type="button" data-copy data-label="${esc(t(lang, 'copy'))}" data-done-label="${esc(t(lang, 'copied'))}">${icon('copy')}<span>${t(lang, 'copy')}</span></button></div>`;
+  const card = (os, req, note) => `<article class="dl-os nb" data-os="${os}">
+<h3>${icon(OS[os])}${t(lang, `os.${os}`)}<span class="mine-tag" hidden>${t(lang, 'dl.mine')}</span></h3>
+<p class="req">${t(lang, req)}</p>
+<ul class="dl-files">${by(os).map(fileRow).join('')}</ul>
+<div class="dl-note">${note}</div>
+</article>`;
+  return `<div class="dl-grid">
+${card('windows', 'dl.win.req', `<p>${t(lang, 'dl.winNote')}</p>`)}
+${card('mac', 'dl.mac.req', `<p>${t(lang, 'dl.macNote')}</p>${code('xattr -cr /Applications/MangoClient.app')}`)}
+${card('linux', 'dl.linux.req', `<p>${t(lang, 'dl.linuxNote')}</p>${code(`chmod +x ${by('linux').find((b) => b.kind === 'appimage')?.asset.name ?? 'MangoClient.AppImage'}`)}`)}
+</div>
+<ul class="facts dl-meta"><li>${release.version}</li><li><a class="link" href="${release.checksums?.url ?? release.url}">${t(lang, 'dl.sums')}</a></li><li><a class="link" href="${LINKS.releases}">${t(lang, 'dl.all')}</a></li><li><a class="link" href="${prefix(lang)}/docs/install/">${t(lang, 'dl.docs')}</a></li></ul>`;
+}
+
+function feats(lang, base, n, icons) {
+  return `<ul class="feat">${Array.from({ length: n }, (_, i) => `<li>${icon(icons[i])}<h3>${t(lang, `${base}.f${i + 1}.t`)}</h3><p>${t(lang, `${base}.f${i + 1}.d`)}</p></li>`).join('')}</ul>`;
+}
+
+function moduleBoard(lang) {
+  const cats = mango.categories;
+  const tabs = cats.map((c, i) => `<button type="button" role="tab" id="mt-${c.id}" aria-controls="mp-${c.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(c.name[lang])}</button>`).join('');
+  const panels = cats.map((c, i) => `<div role="tabpanel" id="mp-${c.id}" aria-labelledby="mt-${c.id}"${i === 0 ? '' : ' hidden'}>
+<p class="menu-foot" style="margin:0 0 12px">${esc(c.desc[lang])}</p>
+<ul class="mods" style="list-style:none;margin:0;padding:0">${c.entries.map((e) => `<li class="mod nb"><span class="mod-icon${e.slash ? ' slash' : ''}">${icon(e.icon)}</span><h4>${esc(e.name[lang])}</h4><p>${esc(e.desc[lang])}</p><button class="toggle" type="button" aria-pressed="${e.on}" aria-label="${esc(e.name[lang])}" data-on="${esc(t(lang, 'mc.enabled'))}" data-off="${esc(t(lang, 'mc.disabled'))}">${t(lang, e.on ? 'mc.enabled' : 'mc.disabled')}</button></li>`).join('')}</ul>
+</div>`).join('');
+  return `<section class="menu nb" aria-label="${esc(t(lang, 'mc.menuLabel'))}">
+<div class="menu-top"><img src="/assets/brand/64x64.png" width="28" height="28" alt=""><b>MangoConfig</b><span class="facts" style="margin-left:auto"><span>${mango.modVersion}</span></span></div>
+<div class="menu-tabs" role="tablist" aria-label="MangoConfig">${tabs}</div>
+${panels}
+<p class="menu-foot">${t(lang, 'mc.menuFoot')}</p>
+</section>`;
+}
+
+function versionPicker(lang) {
+  const shown = ['26.4', '26.3', '26.2', '26.1.2', '1.21.11', '1.21.10', '1.21.4', '1.20.6', '1.20.1', '1.19.4'].filter((v) => mango.versions.includes(v));
+  const loaders = ['fabric', 'quilt', 'forge', 'neoforge'];
+  const LN = { fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
+  const radio = (name, v, label, checked) => `<label><input type="radio" name="${name}" value="${v}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
+  const data = { versions: mango.versions, web: mango.webMenu, mod: mango.modVersion, walls, loaders: LN,
+    s: Object.fromEntries(['mc.v.web', 'mc.v.webD', 'mc.v.noweb', 'mc.v.nowebD', 'mc.v.loader', 'mc.v.loaderD', 'mc.v.wall'].map((k) => [k, t(lang, k)])) };
+  return `<form class="picker" data-picker onsubmit="return false">
+<h3 style="font-size:var(--fs-xl)">${t(lang, 'mc.pickTitle')}</h3>
+<fieldset><legend>${t(lang, 'mc.pickVersion')}</legend><div class="seg">${shown.map((v) => radio('mcv', v, v, v === '1.21.11')).join('')}</div></fieldset>
+<fieldset><legend>${t(lang, 'mc.pickLoader')}</legend><div class="seg">${loaders.map((l) => radio('mcl', l, LN[l], l === 'fabric')).join('')}</div></fieldset>
+<div class="verdict nb" aria-live="polite" data-verdict><b><span class="sq ok"></span><span data-v-title>${t(lang, 'mc.v.web')}</span></b><p data-v-text>${esc(t(lang, 'mc.v.webD', { mod: mango.modVersion, mc: '1.21.11' }))}</p><span class="wall-name" data-v-wall></span></div>
+<script type="application/json" data-picker-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</form>`;
+}
+
+const HERO_WALL = walls.find((w) => w.file === 'taiga-aurora');
+function home(lang) {
+  const p = prefix(lang);
+  const path = lang === 'en' ? '/' : '/de/';
+  const win = release.builds.find((b) => b.id === 'windows');
+  const ramRows = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], ['perf.ram.r3', '4 GB'], ['perf.ram.r4', '5 GB'], ['perf.ram.r5', '6 GB']];
+  const builds = Object.fromEntries(release.builds.map((b) => [b.id, { url: b.asset.url, name: b.asset.name, size: fmtSize(b.asset.size, lang) }]));
+  const heroData = { builds, os: Object.fromEntries(['windows', 'mac', 'linux'].map((o) => [o, t(lang, 'cta.download', { os: t(lang, `os.${o}`) })])), phone: t(lang, 'hero.phoneNote'), unknown: t(lang, 'hero.unknownNote'), all: t(lang, 'cta.downloads') };
+  return `${head(lang, { title: t(lang, 'meta.title'), description: t(lang, 'meta.description'), path, extra: `<link rel="preload" as="image" href="/assets/wallpapers/${HERO_WALL.file}.webp" imagesrcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" imagesizes="100vw">\n` })}
+<body>
+${header(lang, '', path)}
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+<div class="hero-wall"><img src="/assets/wallpapers/${HERO_WALL.file}.webp" srcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" sizes="100vw" alt="" fetchpriority="high"></div>
+<div class="wrap">
+<div class="hero-copy">
+<p class="hero-kicker">${t(lang, 'hero.kicker')}</p>
+<h1 id="hero-title">${t(lang, 'hero.title')}</h1>
+<p class="hero-lede">${t(lang, 'hero.lede')}</p>
+<div class="hero-cta">
+<a class="btn accent big" href="#download" data-primary>${icon('download-simple')}<span data-primary-label>${t(lang, 'cta.downloads')}</span></a>
+<a class="link" href="#download" data-other>${t(lang, 'hero.other')}</a>
+</div>
+<ul class="facts" data-primary-facts><li>${release.version}</li><li>Windows</li><li>macOS</li><li>Linux</li></ul>
+<p class="hero-note" data-primary-note hidden></p>
+<script type="application/json" data-hero-data>${JSON.stringify(heroData).replace(/</g, '\\u003c')}</script>
+</div>
+<figure class="hero-shot">${shot(lang, 'home', t(lang, 'hero.shotAlt'), { eager: true, sizes: '(max-width: 899px) 130vw, 62vw' })}</figure>
+</div>
+<div class="hero-edge step-edge" aria-hidden="true"></div>
+<div class="wrap hero-foot"><ul class="hero-trust"><li>${t(lang, 'hero.trust1')}</li><li>${t(lang, 'hero.trust2')}</li><li>${t(lang, 'hero.trust3')}</li></ul></div>
+</section>
+
+<section class="sec" id="launcher" aria-labelledby="launcher-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('squares-four')}${t(lang, 'launcher.kicker')}</p><h2 id="launcher-title">${t(lang, 'launcher.title')}</h2><p>${t(lang, 'launcher.lede')}</p></div>
+<div class="split">
+${feats(lang, 'launcher', 5, ['stack', 'list-checks', 'file', 'package', 'hard-drives'])}
+<figure class="shot">${shot(lang, 'discover', t(lang, 'launcher.shotAlt'))}<figcaption>${t(lang, 'launcher.shotCaption')} <a class="link" href="${p}/docs/content/">${t(lang, 'nav.docs')}</a></figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="sec" id="accounts" aria-labelledby="accounts-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('users')}${t(lang, 'accounts.kicker')}</p><h2 id="accounts-title">${t(lang, 'accounts.title')}</h2><p>${t(lang, 'accounts.lede')}</p></div>
+<div class="split flip">
+<figure class="shot">${shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'))}<figcaption>${t(lang, 'accounts.shotCaption')}</figcaption></figure>
+${feats(lang, 'accounts', 3, ['microsoft-outlook-logo', 'user', 't-shirt'])}
+</div>
+</div>
+</section>
+
+<section class="sec mc" id="mangoconfig" aria-labelledby="mc-title">
+<div class="mc-wall"><img data-mc-wall src="/assets/wallpapers/badlands.webp" srcset="/assets/wallpapers/badlands-800.webp 800w, /assets/wallpapers/badlands.webp 1920w" sizes="100vw" alt="" loading="lazy"></div>
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('game-controller')}${t(lang, 'mc.kicker')}</p><h2 id="mc-title">${t(lang, 'mc.title')}</h2><p>${t(lang, 'mc.lede')}</p></div>
+<div class="board">
+${moduleBoard(lang)}
+<div>
+${versionPicker(lang)}
+<ul class="feat" style="margin-top:var(--s-6)">${[1, 2, 3, 4, 5, 6].map((i) => `<li>${icon(['cards', 'layout', 'sliders-horizontal', 'monitor', 'music-notes', 'toggle-left'][i - 1])}<h3>${t(lang, `mc.i${i}.t`)}</h3><p>${t(lang, `mc.i${i}.d`)}</p></li>`).join('')}</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="performance" aria-labelledby="perf-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('cpu')}${t(lang, 'perf.kicker')}</p><h2 id="perf-title">${t(lang, 'perf.title')}</h2><p>${t(lang, 'perf.lede')}</p></div>
+<div class="cols">
+<div><h3>${t(lang, 'perf.javaT')}</h3><p>${t(lang, 'perf.java1')}</p><p>${t(lang, 'perf.java2')}</p></div>
+<div><h3>${t(lang, 'perf.ramT')}</h3><p>${t(lang, 'perf.ram1')}</p>
+<div class="tbl-box"><table class="tbl"><thead><tr><th scope="col">${t(lang, 'perf.ramHead1')}</th><th scope="col" class="num">${t(lang, 'perf.ramHead2')}</th></tr></thead><tbody>${ramRows.map(([k, v]) => `<tr><td>${t(lang, k)}</td><td class="num">${v}</td></tr>`).join('')}</tbody></table></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="privacy" aria-labelledby="priv-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('lock-key')}${t(lang, 'priv.kicker')}</p><h2 id="priv-title">${t(lang, 'priv.title')}</h2><p>${t(lang, 'priv.lede')}</p></div>
+<div class="cols">
+<div><h3>${t(lang, 'priv.tokT')}</h3><p>${t(lang, 'priv.tok1')}</p><p>${t(lang, 'priv.tok2')}</p></div>
+<div><h3>${t(lang, 'priv.pingT')}</h3><p>${t(lang, 'priv.ping1')}</p>
+<div class="code notch" style="margin-top:var(--s-4)"><pre><code>POST /v1/launcher
+{ "id": "&lt;random install id&gt;", "version": "${release.version}", "os": "&lt;platform&gt;" }</code></pre></div>
+<p><a class="link" href="${p}/docs/privacy/">${t(lang, 'priv.more')}</a></p></div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="download" aria-labelledby="dl-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('download-simple')}${t(lang, 'dl.kicker')}</p><h2 id="dl-title">${t(lang, 'dl.title')}</h2><p>${t(lang, 'dl.lede', { version: release.version, date: fmtDate(release.published, lang) })}</p></div>
+${downloads(lang)}
+</div>
+</section>
+</main>
+${footer(lang, HERO_WALL.label)}
+</body>
+</html>
+`;
+}
+
+// ---------------------------------------------------------------------------------------------------- docs
+const NAV = json('content/docs/nav.json'); // [{ section: 'start', pages: ['install', ...] }]
+const DOCS = {}; // lang -> slug -> { title, description, body(md), section }
+function frontmatter(src) {
+  const m = src.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!m) return [{}, src];
+  const meta = Object.fromEntries(m[1].split('\n').filter(Boolean).map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
+  return [meta, src.slice(m[0].length)];
+}
+for (const lang of LANGS) {
+  DOCS[lang] = {};
+  for (const { section, pages } of NAV) for (const slug of pages) {
+    if (slug === 'changelog') { DOCS[lang][slug] = changelogDoc(lang); DOCS[lang][slug].section = section; continue; }
+    const f = join(HERE, `content/docs/${lang}/${slug}.md`);
+    if (!existsSync(f)) throw new Error(`missing doc ${lang}/${slug}.md`);
+    const [meta, body] = frontmatter(readFileSync(f, 'utf8'));
+    DOCS[lang][slug] = { title: meta.title, description: meta.description, body, section };
+  }
+  const idx = join(HERE, `content/docs/${lang}/index.md`);
+  const [meta, body] = frontmatter(readFileSync(idx, 'utf8'));
+  DOCS[lang].index = { title: meta.title, description: meta.description, body, section: null };
+}
+function docTitle(lang, slug) { return DOCS[lang]?.[slug]?.title ?? slug; }
+
+function changelogDoc(lang) {
+  const src = readFileSync(join(HERE, '../CHANGELOG.md'), 'utf8');
+  const title = lang === 'de' ? 'Changelog' : 'Changelog';
+  const intro = lang === 'de'
+    ? 'Alle Versionen von MangoClient und MangoConfig, neueste zuerst. Der Changelog wird auf Englisch geführt.\n\n'
+    : 'Every MangoClient and MangoConfig version, newest first.\n\n';
+  // the file's ### headings become this page's h2 sections
+  return { title, description: lang === 'de' ? 'Was sich in jeder Version geändert hat.' : 'What changed in each version.', body: intro + src.replace(/^### /gm, '## '), lang: 'en' };
+}
+
+const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[`*_]/g, '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function renderDoc(lang, slug) {
+  const doc = DOCS[lang][slug];
+  const toc = [];
+  const used = new Set();
+  const marked = new Marked({ gfm: true });
+  const vars = { version: release.version, mod: mango.modVersion, mcOldest: mango.versions[mango.versions.length - 1], mcNewest: mango.versions[0], webMenu: mango.webMenu.slice().reverse().join(', '), mcList: mango.versions.slice().reverse().join(', ') };
+  const body = doc.body.replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in vars)) throw new Error(`unknown {{${k}}} in ${lang}/${slug}`); return vars[k]; });
+  marked.use({
+    renderer: {
+      heading({ tokens, depth }) {
+        const text = this.parser.parseInline(tokens);
+        let id = slugify(text); let n = 2; while (used.has(id)) id = `${slugify(text)}-${n++}`; used.add(id);
+        if (depth === 2 || depth === 3) toc.push({ depth, id, text: text.replace(/<[^>]+>/g, '') });
+        return `<h${depth} id="${id}">${text}</h${depth}>\n`;
+      },
+      code({ text, lang: l }) {
+        return `<div class="code notch"><pre><code${l ? ` data-lang="${esc(l)}"` : ''}>${esc(text)}</code></pre><button class="btn small copy" type="button" data-copy data-label="${esc(t(lang, 'copy'))}" data-done-label="${esc(t(lang, 'copied'))}">${icon('copy')}<span>${t(lang, 'copy')}</span></button></div>\n`;
+      },
+      blockquote({ tokens }) {
+        const inner = this.parser.parse(tokens);
+        const m = inner.match(/^<p>\[!(NOTE|TIP|WARNING|DANGER)\]\s*/);
+        if (!m) return `<blockquote>${inner}</blockquote>\n`;
+        const kind = m[1].toLowerCase();
+        const ic = { note: 'info', tip: 'lightbulb', warning: 'warning', danger: 'warning-octagon' }[kind];
+        return `<aside class="callout nb" data-kind="${kind}">${icon(ic)}<div><p><b>${t(lang, `call.${kind}`)}.</b> ${inner.slice(m[0].length)}</div></aside>\n`;
+      },
+      image({ href, text, title }) {
+        if (href.startsWith('shot:')) return `<figure>${shot(lang, href.slice(5), text, { sizes: '(max-width: 899px) 100vw, 46rem' })}${title ? `<figcaption>${esc(title)}</figcaption>` : ''}</figure>`;
+        throw new Error(`only shot: images are allowed (${href})`);
+      },
+      link({ href, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const h = href.startsWith('doc:') ? `${prefix(lang)}/docs/${href.slice(4)}` : href;
+        return `<a href="${esc(h)}">${text}</a>`;
+      },
+      paragraph({ tokens }) {
+        const inner = this.parser.parseInline(tokens);
+        return /^<figure>/.test(inner) ? inner : `<p>${inner}</p>\n`;
+      },
+    },
+  });
+  const html = marked.parse(body);
+  return { html, toc };
+}
+
+function docsNav(lang, current) {
+  const p = prefix(lang);
+  return NAV.map(({ section, pages }) => `<h2>${t(lang, `docs.s.${section}`)}</h2><ul>${pages.map((s) => `<li><a href="${p}/docs/${s}/"${s === current ? ' aria-current="page"' : ''}>${esc(docTitle(lang, s))}</a></li>`).join('')}</ul>`).join('');
+}
+
+const ORDER = NAV.flatMap((n) => n.pages);
+const searchIndex = { en: [], de: [] };
+function docPage(lang, slug) {
+  const doc = DOCS[lang][slug];
+  const p = prefix(lang);
+  const path = slug === 'index' ? `${p}/docs/` : `${p}/docs/${slug}/`;
+  const { html, toc } = renderDoc(lang, slug);
+  const i = ORDER.indexOf(slug);
+  const prev = slug === 'index' ? null : i > 0 ? ORDER[i - 1] : 'index';
+  const next = slug === 'index' ? ORDER[0] : ORDER[i + 1];
+  const pager = `<nav class="pager" aria-label="${esc(t(lang, 'docs.prev'))} / ${esc(t(lang, 'docs.next'))}">${prev ? `<a class="nb prev" href="${prev === 'index' ? `${p}/docs/` : `${p}/docs/${prev}/`}" rel="prev"><span>${t(lang, 'docs.prev')}</span><b>${esc(docTitle(lang, prev))}</b></a>` : ''}${next ? `<a class="nb next" href="${p}/docs/${next}/" rel="next"><span>${t(lang, 'docs.next')}</span><b>${esc(docTitle(lang, next))}</b></a>` : ''}</nav>`;
+  const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  searchIndex[lang].push({ t: doc.title, u: path, s: doc.section ? t(lang, `docs.s.${doc.section}`) : t(lang, 'docs.title'), h: toc.map((x) => [x.text, x.id]), x: text.slice(0, 6000) });
+  const crumbs = doc.section ? `<p class="crumbs"><a class="link" href="${p}/docs/">${t(lang, 'docs.title')}</a> / ${t(lang, `docs.s.${doc.section}`)}</p>` : '';
+  page(join(path.slice(1), 'index.html'), `${head(lang, { title: `${doc.title} · MangoClient ${t(lang, 'docs.title')}`, description: doc.description ?? '', path })}
+<body>
+${header(lang, slug === 'changelog' ? 'changelog' : 'docs', path)}
+<div class="docs" data-nav="closed">
+<aside class="docs-side" aria-label="${esc(t(lang, 'docs.nav'))}">
+<div class="search" data-search data-index="/assets/search-${lang}.json" data-none="${esc(t(lang, 'docs.noResults'))}" style="margin-top:var(--s-5)">
+<label class="sr-only" for="q">${t(lang, 'docs.search')}</label>
+<input id="q" type="search" placeholder="${esc(t(lang, 'docs.searchPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="q-results" aria-autocomplete="list"><kbd aria-hidden="true">/</kbd>
+<ul class="results" id="q-results" role="listbox" hidden></ul>
+</div>
+<button class="btn docs-toggle" type="button" aria-expanded="false" aria-controls="docs-nav" data-docs-toggle><span>${t(lang, 'docs.browse')}</span>${icon('caret-down')}</button>
+<nav class="docs-nav" id="docs-nav">${docsNav(lang, slug)}</nav>
+</aside>
+<main id="main" class="doc"${doc.lang && doc.lang !== lang ? ` lang="${doc.lang}"` : ''}>
+${crumbs}
+<h1>${esc(doc.title)}</h1>
+${doc.description ? `<p class="lede">${esc(doc.description)}</p>` : ''}
+<div class="prose">${html}</div>
+${pager}
+<p class="edit-row">${t(lang, 'docs.edit')} <a class="link" href="${LINKS.discord}">Discord</a> / <a class="link" href="${LINKS.issues}">GitHub</a></p>
+</main>
+${toc.length > 1 ? `<nav class="toc" aria-label="${esc(t(lang, 'docs.onPage'))}"><h2>${t(lang, 'docs.onPage')}</h2><ul>${toc.filter((x) => slug !== 'changelog' || x.depth === 2).slice(0, 40).map((x) => `<li class="l${x.depth}"><a href="#${x.id}">${esc(x.text)}</a></li>`).join('')}</ul></nav>` : '<div></div>'}
+</div>
+${footer(lang)}
+</body>
+</html>
+`);
+}
+
+// ---------------------------------------------------------------------------------------------------- write
+for (const lang of LANGS) {
+  page(lang === 'en' ? 'index.html' : `${lang}/index.html`, home(lang));
+  docPage(lang, 'index');
+  for (const slug of ORDER) docPage(lang, slug);
+  writeFileSync(join(OUT, `assets/search-${lang}.json`), JSON.stringify(searchIndex[lang]));
+}
+const urls = LANGS.flatMap((l) => [`${prefix(l)}/`, `${prefix(l)}/docs/`, ...ORDER.map((s) => `${prefix(l)}/docs/${s}/`)]);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+// a frame page for screenshots at widths a desktop browser window cannot reach (360 px); not linked anywhere
+writeFileSync(join(OUT, '_frame.html'), '<!doctype html><meta charset=utf-8><link rel=stylesheet href=/_frame.css><iframe id=f></iframe><script src=/_frame.js></script>');
+writeFileSync(join(OUT, '_frame.css'), 'html,body{margin:0;background:#000}iframe{border:0;display:block}');
+writeFileSync(join(OUT, '_frame.js'), 'const q=new URLSearchParams(location.search);const f=document.getElementById("f");f.width=q.get("w");f.height=q.get("h")||800;f.src=q.get("u");');
+console.log(`built ${urls.length} pages into dist/ (release ${release.version}, MangoConfig ${mango.modVersion})`);

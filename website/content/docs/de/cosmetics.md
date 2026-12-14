@@ -1,0 +1,20 @@
+---
+title: Cosmetics
+description: Capes, Flügel und Hüte, die alle auf MangoClient sehen.
+---
+MangoConfig fügt Capes, Flügel und Hüte hinzu. Alle, die mit MangoClient spielen, sehen deine; Spieler ohne MangoClient sehen deinen normalen Skin und dein Mojang-Cape.
+
+| Platz | Gegenstände |
+| --- | --- |
+| Capes | Mango, Sunset, Midnight, Aurora, Ocean, Sakura, Ember, Forest |
+| Flügel | Angel, Demon, Butterfly, Phoenix, Crystal |
+| Hüte | Crown, Top Hat, Halo, Horns, Mango |
+
+Manche Capes sind exklusiv und erscheinen nur, wenn dein Konto sie hat. Gegenstände, die du nicht besitzt, werden nicht angezeigt.
+
+## Wo du sie wählst
+
+- Im Launcher: **Cosmetics**, mit einer 3D-Vorschau. Siehe [Konten, Skins und Cosmetics](doc:accounts-skins/).
+- Im Spiel: die Seite **Cosmetics** des Menüs (auf Versionen mit dem Menü im Launcher-Stil), mit deiner Skin-Bibliothek, Classic oder Slim, Skin-Upload, Mojang-Capes und Kontowechsel.
+
+Eine Auswahl an einem Ort gilt auch am anderen.

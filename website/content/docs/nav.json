@@ -1,0 +1,6 @@
+[
+  { "section": "start", "pages": ["install", "first-launch", "sign-in"] },
+  { "section": "launcher", "pages": ["profiles", "content", "modpacks", "servers", "worlds-backups", "logs", "accounts-skins", "settings", "updates", "data-folder"] },
+  { "section": "mangoconfig", "pages": ["mangoconfig", "modules", "hud", "cosmetics", "minecraft-options", "music"] },
+  { "section": "help", "pages": ["troubleshooting", "privacy", "changelog"] }
+]

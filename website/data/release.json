@@ -1,0 +1,68 @@
+{
+  "version": "2.4.1",
+  "tag": "v2.4.1",
+  "published": "2026-12-14T20:59:21Z",
+  "url": "https://github.com/MangoMax3537/mangoclient/releases/tag/v2.4.1",
+  "builds": [
+    {
+      "id": "windows",
+      "os": "windows",
+      "arch": "x64",
+      "kind": "exe",
+      "asset": {
+        "name": "MangoClient_2.4.1_x64-setup.exe",
+        "size": 296180175,
+        "url": "https://github.com/MangoMax3537/mangoclient/releases/download/v2.4.1/MangoClient_2.4.1_x64-setup.exe"
+      }
+    },
+    {
+      "id": "mac-arm",
+      "os": "mac",
+      "arch": "arm64",
+      "kind": "dmg",
+      "asset": {
+        "name": "MangoClient_2.4.1_aarch64.dmg",
+        "size": 432670186,
+        "url": "https://github.com/MangoMax3537/mangoclient/releases/download/v2.4.1/MangoClient_2.4.1_aarch64.dmg"
+      }
+    },
+    {
+      "id": "mac-intel",
+      "os": "mac",
+      "arch": "x64",
+      "kind": "dmg",
+      "asset": {
+        "name": "MangoClient_2.4.1_x64.dmg",
+        "size": 433172107,
+        "url": "https://github.com/MangoMax3537/mangoclient/releases/download/v2.4.1/MangoClient_2.4.1_x64.dmg"
+      }
+    },
+    {
+      "id": "linux-appimage",
+      "os": "linux",
+      "arch": "x64",
+      "kind": "appimage",
+      "asset": {
+        "name": "MangoClient_2.4.1_amd64.AppImage",
+        "size": 511764984,
+        "url": "https://github.com/MangoMax3537/mangoclient/releases/download/v2.4.1/MangoClient_2.4.1_amd64.AppImage"
+      }
+    },
+    {
+      "id": "linux-deb",
+      "os": "linux",
+      "arch": "x64",
+      "kind": "deb",
+      "asset": {
+        "name": "MangoClient_2.4.1_amd64.deb",
+        "size": 434101384,
+        "url": "https://github.com/MangoMax3537/mangoclient/releases/download/v2.4.1/MangoClient_2.4.1_amd64.deb"
+      }
+    }
+  ],
+  "checksums": {
+    "name": "SHA256SUMS.txt",
+    "size": 675,
+    "url": "https://github.com/MangoMax3537/mangoclient/releases/download/v2.4.1/SHA256SUMS.txt"
+  }
+}
