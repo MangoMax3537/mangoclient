@@ -6,6 +6,7 @@
 ### MangoConfig 1.14.2
 
 - Smaller: the in-game menu page is only packed for the versions that can show it (1.21.11 and 26.1 to 26.3), and files of the old HTML title screen are gone.
+- The title screen always has the size of GUI scale 3, whatever the GUI scale setting; every other screen still follows the setting.
 
 ### MangoClient 2.4.1
 
