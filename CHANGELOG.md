@@ -1,6 +1,7 @@
 ### MangoClient 2.4.2
 
 - Ships MangoConfig 1.14.2 (below): the update is about a third of 2.4.1's size again.
+- The first game start with MangoConfig waits for the in-game menu's Chromium download (shown as a step) instead of starting without it and showing "MangoConfig failed to load" until the next start.
 
 ### MangoConfig 1.14.2
 

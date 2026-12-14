@@ -15,6 +15,8 @@ pub enum ProgressPhase {
     Assets,
     Java,
     Modpack,
+    /// Chromium for MangoConfig's in-game menu (first launch only, about 120 MB).
+    Chromium,
     Done,
 }
 

@@ -162,7 +162,10 @@ impl AppService {
         } else {
             None
         };
-        // the first launch with MangoConfig fetches Chromium in the background (about 120 MB, once); this launch goes on without it
+        // the first launch with MangoConfig fetches Chromium (about 120 MB, once) and waits for it, with its progress shown: the menu
+        // has no other form, and starting without it showed "MangoConfig failed to load" until the next launch. A failed fetch
+        // does not stop the launch (the game says why the menu cannot load), and the next launch tries again.
+        let mut chromium_arg = chromium_arg;
         if config.chromium_menu
             && chromium_arg.is_none()
             && matches!(
@@ -172,8 +175,33 @@ impl AppService {
             && mango_mango::chromium::asset().is_some()
             && !mango_mango::chromium::installed(paths)
         {
-            log("MangoConfig: fetching Chromium for the in-game menu in the background");
-            fetch_chromium_in_background(paths.clone());
+            log("MangoConfig: fetching Chromium for the in-game menu");
+            let progress_inner = inner.clone();
+            let progress_id = id.clone();
+            let progress: mango_net::ProgressFn = std::sync::Arc::new(move |done, total| {
+                emit_progress(
+                    &progress_inner,
+                    &progress_id,
+                    ProgressPhase::Chromium,
+                    done,
+                    total,
+                    "Chromium",
+                    total > 0 && done >= total,
+                );
+            });
+            match mango_mango::chromium::ensure(paths, Some(progress)).await {
+                Ok(_) => {
+                    chromium_arg = mangoconfig::chromium_arg(
+                        paths,
+                        &outcome,
+                        &profile.java_args,
+                        &config.java_args,
+                    );
+                }
+                Err(e) => log(&format!(
+                    "MangoConfig: Chromium not fetched ({e}); the menu will say so in the game"
+                )),
+            }
         }
         if let Some(arg) = &chromium_arg {
             log(&format!("MangoConfig: Chromium menu ({arg})"));
@@ -544,25 +572,6 @@ fn seed_options(game_dir: &Path, config: &Config) -> std::io::Result<()> {
              soundCategory_master:0.5\nautoJump:false\ntoggleCrouch:false\npauseOnLostFocus:false\n"
         ),
     )
-}
-
-/// One background fetch of Chromium at a time (see mango_mango::chromium); a failure is logged and retried on a later launch.
-fn fetch_chromium_in_background(paths: mango_core::Paths) {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static RUNNING: AtomicBool = AtomicBool::new(false);
-    if RUNNING.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    tokio::spawn(async move {
-        match mango_mango::chromium::ensure(&paths, None).await {
-            Ok(dir) => tracing::info!(
-                "Chromium for MangoConfig's menu is ready in {}",
-                dir.display()
-            ),
-            Err(e) => tracing::warn!("Chromium for MangoConfig's menu: {e}"),
-        }
-        RUNNING.store(false, Ordering::SeqCst);
-    });
 }
 
 struct ModrinthPerf(mango_modrinth::Client);
