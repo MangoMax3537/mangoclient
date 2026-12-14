@@ -21,6 +21,11 @@ import zipfile
 KEYS = {"method", "target"}
 OK_NAME = re.compile(r"^(method_\d+|field_\d+|comp_\d+|<init>|<clinit>|lambda\$.*|\*)$")
 YARN_CLASS = re.compile(r"net/minecraft/(?!class_\d+|client/main/Main)[a-z]")
+# Names no mapping ever changes, so a correct target keeps them:
+# - close: AutoCloseable's (FontManager, MinecraftClient, TrueTypeFont implement it; Java's own name stays).
+JAVA_NAMES = {"close"}
+# Targets in a @Pseudo mixin with require = 0 for a class only newer versions have: on older ones it is skipped by design.
+PSEUDO = {("FreeTypeUtilMixin.class", "release")}
 
 
 def annotation_strings(data):
@@ -105,15 +110,20 @@ def annotation_strings(data):
     return out
 
 
-def bad(key, value):
+def bad(key, value, mixin=""):
     if YARN_CLASS.search(value):
         return True
     name = value
     if key == "target":
         if ";" not in value:
             return False  # e.g. "HEAD"-style values never reach here; plain names
-        name = value.split(";", 1)[1]
+        owner, name = value.split(";", 1)
+        # a call into Java's own classes (java/util/function/IntSupplier.getAsInt, ...) is never remapped
+        if owner.startswith("Ljava/") or owner.startswith("Ljavax/"):
+            return False
     name = name.split("(", 1)[0]
+    if name in JAVA_NAMES or (mixin, name) in PSEUDO:
+        return False
     return bool(name) and not OK_NAME.match(name)
 
 
@@ -127,7 +137,7 @@ def main(paths):
                 if "/mixin/" not in entry or not entry.endswith(".class"):
                     continue
                 for key, value in annotation_strings(jar.read(entry)):
-                    if bad(key, value):
+                    if bad(key, value, entry.rsplit("/", 1)[-1]):
                         problems += 1
                         print(f"{path.rsplit('/', 1)[-1]}: {entry.rsplit('/', 1)[-1]}: {key} = {value}")
     if problems:
