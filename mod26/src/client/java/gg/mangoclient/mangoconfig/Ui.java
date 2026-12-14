@@ -27,6 +27,9 @@ import net.minecraft.resources.Identifier;
  * frame, so the theme settings apply live.
  */
 public final class Ui {
+	/** How much smaller than the GUI scale our own screens (the title screen) are drawn; input coordinates are divided by it. */
+	public static final float MENU_ZOOM = 0.85f;
+
 	private Ui() {
 	}
 
@@ -161,7 +164,7 @@ public final class Ui {
 	}
 
 	/**
-	 * A screen drawn smaller than the GUI scale (the MangoClient menu, see MangoConfigScreen.ZOOM) sets this while it draws, under a
+	 * A screen drawn smaller than the GUI scale (the MangoClient menu, see Ui.MENU_ZOOM) sets this while it draws, under a
 	 * matching scale on the matrix: real pixels per drawing unit are then the GUI scale times this, so shapes stay pixel-exact.
 	 */
 	public static float zoom = 1f;

@@ -86,17 +86,17 @@ public class MangoTitleScreen extends UiScreen {
 	private void label(String text, float x, float y, float wanted, int argb) {
 		int a = Math.round(((argb >>> 24) & 0xFF) * Math.max(0f, Math.min(1f, Ui.alpha)));
 		if (a < 8) return;
-		labels.add(new Label(text, x * MangoConfigScreen.ZOOM, y * MangoConfigScreen.ZOOM, crisp(wanted), (a << 24) | (argb & 0xFFFFFF)));
+		labels.add(new Label(text, x * Ui.MENU_ZOOM, y * Ui.MENU_ZOOM, crisp(wanted), (a << 24) | (argb & 0xFFFFFF)));
 	}
 
 	/** A text's width in canvas units, drawn for a place {@code wanted} times the GUI scale. */
 	private float canvasWidth(String text, float wanted) {
-		return this.font.width(text) * crisp(wanted) / MangoConfigScreen.ZOOM;
+		return this.font.width(text) * crisp(wanted) / Ui.MENU_ZOOM;
 	}
 
 	/** A text's height (Minecraft's font is 9 tall with its line gap, the letters 7) in canvas units. */
 	private float canvasHeight(float wanted) {
-		return 8 * crisp(wanted) / MangoConfigScreen.ZOOM;
+		return 8 * crisp(wanted) / Ui.MENU_ZOOM;
 	}
 
 	/** A main-column button: its own icon, its label and what it does. */
@@ -226,16 +226,16 @@ public class MangoTitleScreen extends UiScreen {
 		super.extractScreen(ctx, mouseX, mouseY, delta);
 		// The page version of this screen (WebTitleScreen) draws instead, when Chromium is there.
 		if (drawWeb(ctx, mouseX, mouseY)) return;
-		// Everything of ours a size smaller than the GUI scale, like the MangoClient menu (see MangoConfigScreen.ZOOM).
+		// Everything of ours a size smaller than the GUI scale, like the MangoClient menu (see Ui.MENU_ZOOM).
 		int realW = this.width, realH = this.height;
-		this.width = Math.round(realW / MangoConfigScreen.ZOOM);
-		this.height = Math.round(realH / MangoConfigScreen.ZOOM);
-		Ui.zoom = MangoConfigScreen.ZOOM;
+		this.width = Math.round(realW / Ui.MENU_ZOOM);
+		this.height = Math.round(realH / Ui.MENU_ZOOM);
+		Ui.zoom = Ui.MENU_ZOOM;
 		Compat.push(ctx);
-		Compat.scale(ctx, MangoConfigScreen.ZOOM, MangoConfigScreen.ZOOM);
+		Compat.scale(ctx, Ui.MENU_ZOOM, Ui.MENU_ZOOM);
 		labels.clear();
 		try {
-			draw(ctx, Math.round(mouseX / MangoConfigScreen.ZOOM), Math.round(mouseY / MangoConfigScreen.ZOOM));
+			draw(ctx, Math.round(mouseX / Ui.MENU_ZOOM), Math.round(mouseY / Ui.MENU_ZOOM));
 		} finally {
 			Compat.pop(ctx);
 			Ui.zoom = 1f;
@@ -352,7 +352,7 @@ public class MangoTitleScreen extends UiScreen {
 
 		// The wordmark in Minecraft's font (as everything but MangoConfig's menu), in the accent, on the mango's centre line: noted
 		// here and drawn after the zoomed canvas, at a crisp size about twice the buttons' (see label)
-		float wordK = fit * MangoConfigScreen.ZOOM * 2f;
+		float wordK = fit * Ui.MENU_ZOOM * 2f;
 		float wordW = canvasWidth("MangoClient", wordK);
 		float wy = lh + 8;
 		label("MangoClient", cx - wordW / 2f, top + wy * fit, wordK, Ui.ACCENT);
@@ -407,7 +407,7 @@ public class MangoTitleScreen extends UiScreen {
 		String label = entry.label().getString().replaceAll("\\s*(\\.\\.\\.|\u2026)$", "");
 		Weight weight = entry.primary() ? Weight.BOLD : Weight.REGULAR;
 		// the label's width in this column's units (the column is scaled by fit inside the zoomed canvas)
-		float k = fit * MangoConfigScreen.ZOOM;
+		float k = fit * Ui.MENU_ZOOM;
 		float textW = canvasWidth(label, k) / fit;
 		float iconSize = 11, gap = 6;
 		// a small button whose label does not fit with room to spare: no icon; still too wide: the next smaller crisp size of the font
@@ -497,7 +497,7 @@ public class MangoTitleScreen extends UiScreen {
 
 		// The player: face and name.
 		String user = mc.getUser().getName();
-		float nameW = canvasWidth(user, MangoConfigScreen.ZOOM * 0.66f);
+		float nameW = canvasWidth(user, Ui.MENU_ZOOM * 0.66f);
 		float chipW = 6 + 12 + 6 + nameW + 9;
 		x -= chipW;
 		// the account chip opens the account switcher (when the launcher started the game with its bridge)
@@ -511,13 +511,13 @@ public class MangoTitleScreen extends UiScreen {
 				// A skin that cannot be fetched leaves just the name.
 			}
 		}
-		label(user, x + 24, y + BAR / 2f - canvasHeight(MangoConfigScreen.ZOOM * 0.66f) / 2f, MangoConfigScreen.ZOOM * 0.66f, Ui.TEXT);
+		label(user, x + 24, y + BAR / 2f - canvasHeight(Ui.MENU_ZOOM * 0.66f) / 2f, Ui.MENU_ZOOM * 0.66f, Ui.TEXT);
 
 		if (hover != null) {
-			float w = canvasWidth(hover, MangoConfigScreen.ZOOM * 0.66f) + 12;
+			float w = canvasWidth(hover, Ui.MENU_ZOOM * 0.66f) + 12;
 			float tx = Math.min(this.width - EDGE - w, hoverX - w / 2f);
 			Ui.round(ctx, tx, y + BAR + 5, w, 15, 0f, Ui.TEXT);
-			label(hover, tx + 6, y + BAR + 5 + 7.5f - canvasHeight(MangoConfigScreen.ZOOM * 0.66f) / 2f, MangoConfigScreen.ZOOM * 0.66f, 0xFF0B0C0E);
+			label(hover, tx + 6, y + BAR + 5 + 7.5f - canvasHeight(Ui.MENU_ZOOM * 0.66f) / 2f, Ui.MENU_ZOOM * 0.66f, 0xFF0B0C0E);
 		}
 	}
 
@@ -535,7 +535,7 @@ public class MangoTitleScreen extends UiScreen {
 			.map(m -> m.getMetadata().getVersion().getFriendlyString().split("\\+")[0]).orElse("");
 		String left = "Minecraft " + mc + "  -  MangoConfig " + mod;
 		// the footer small: two thirds of the canvas scale
-		float k = MangoConfigScreen.ZOOM * 0.67f;
+		float k = Ui.MENU_ZOOM * 0.67f;
 		float base = this.height - 5 - canvasHeight(k);
 		label(left, EDGE, base, k, Ui.withAlpha(Ui.TEXT_2, 0xB0));
 		String right = "Not affiliated with Mojang or Microsoft";
@@ -547,8 +547,8 @@ public class MangoTitleScreen extends UiScreen {
 	@Override
 	protected boolean onMouseDown(double mx, double my) {
 		if (webMouseDown(mx, my)) return true;
-		mx /= MangoConfigScreen.ZOOM;
-		my /= MangoConfigScreen.ZOOM;
+		mx /= Ui.MENU_ZOOM;
+		my /= Ui.MENU_ZOOM;
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit hit = hits.get(i);
 			if (inside(mx, my, hit.x(), hit.y(), hit.w(), hit.h())) {

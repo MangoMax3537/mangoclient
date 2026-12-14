@@ -293,7 +293,7 @@ public class MangoConfig implements ClientModInitializer {
 			// the key opens the menu in the world, over the title screen and over the pause menu, and closes it again
 			net.minecraft.client.gui.screen.Screen cur = mc.currentScreen;
 			if (cur == null) mc.setScreen(WebMenuScreen.open());
-			else if (cur instanceof WebMenuScreen || cur instanceof MangoConfigScreen) cur.close();
+			else if (cur instanceof WebMenuScreen) cur.close();
 			else if (cur instanceof MangoTitleScreen || cur instanceof net.minecraft.client.gui.screen.GameMenuScreen) mc.setScreen(WebMenuScreen.open(cur));
 		}
 		openKeyWasDown = down;

@@ -1,3 +1,12 @@
+### MangoClient 2.4.1
+
+- Ships MangoConfig 1.14.1 (below).
+- The in-game menu now loads for everyone: the Chromium download it needs was missing for releases.
+
+### MangoConfig 1.14.1
+
+- The old built-in menu is gone. If the in-game menu cannot load (Chromium missing or not starting), a short message says why instead.
+
 ### MangoClient 2.4.0
 
 - Ships MangoConfig 1.14.0 (below) for every Minecraft version from 1.19 to 26.4.

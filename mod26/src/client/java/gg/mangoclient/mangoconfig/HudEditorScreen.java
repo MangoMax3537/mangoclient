@@ -144,7 +144,7 @@ public class HudEditorScreen extends UiScreen {
 		HudModule hover = hovered(mc, mx, my);
 		if (hover != null && inside(mx, my, gearRect(MangoConfig.bounds(mc, hover)))) {
 			MangoConfig.save();
-			Mc.setScreen(mc, new MangoConfigScreen(hover));
+			Mc.setScreen(mc, WebMenuScreen.open(this));
 			return true;
 		}
 

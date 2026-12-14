@@ -29,7 +29,7 @@ import java.util.Map;
 /**
  * The MangoClient menu as the launcher's own page (ui/src/ingame, built into web/menu), rendered by Chromium off screen over the
  * blurred game: the same fonts, notches, cards, settings rows and the same WebGL avatar viewer as the launcher. Without Chromium
- * (see {@link ChromiumView}) {@link #open} returns the Java menu, {@link MangoConfigScreen}.
+ * (see {@link ChromiumView}) {@link #open} returns a short notice saying why the menu could not load.
  *
  * The page asks for the menu with {@code ready}; the game sends it whole through {@code window.mangoState} after that and after
  * every change. The page's actions arrive as {@code mango:<json>} console lines (see bridge.svelte.ts).
@@ -84,25 +84,30 @@ public class WebMenuScreen extends UiScreen {
 	/** The menu to show: this one when Chromium is there, else the Java one. */
 	public static Screen open(Screen parent) {
 		openedAt = System.nanoTime();
-		if (!System.getProperty("mangoconfig.cef", "").isEmpty() && WebTexture.supported()) {
-			try {
-				String url = page();
-				MinecraftClient mc = MinecraftClient.getInstance();
-				int w = mc.getWindow().getFramebufferWidth(), h = mc.getWindow().getFramebufferHeight();
-				if (url != null) {
-					if (view == null) view = ChromiumView.create(url, w, h);
-					else view.resize(w, h);
-					if (view != null) {
-						view.drainActions(a -> { });
-						return new WebMenuScreen(parent);
-					}
-				}
-			} catch (Throwable t) {
-				System.out.println("[MangoConfig] web menu failed, using the Java one: " + t);
-			}
+		// the menu is the launcher's page in Chromium; there is no other one: without it, a short notice says why
+		if (System.getProperty("mangoconfig.cef", "").isEmpty()) return failed(parent, tr("Chromium is not installed yet. Start the game from the MangoClient launcher."));
+		if (!WebTexture.supported()) return failed(parent, tr("Not available on this Minecraft version yet."));
+		try {
+			String url = page();
+			if (url == null) return failed(parent, tr("The menu files are missing from the mod."));
+			MinecraftClient mc = MinecraftClient.getInstance();
+			int w = mc.getWindow().getFramebufferWidth(), h = mc.getWindow().getFramebufferHeight();
+			if (view == null) view = ChromiumView.create(url, w, h);
+			else view.resize(w, h);
+			if (view == null) return failed(parent, tr("Chromium did not start."));
+			view.drainActions(a -> { });
+			return new WebMenuScreen(parent);
+		} catch (Throwable t) {
+			return failed(parent, tr("Chromium did not start.") + " (" + t.getClass().getSimpleName() + ")");
 		}
-		return new MangoConfigScreen(parent);
 	}
+
+	/** Minecraft's own short notice: "MangoConfig failed to load" and why; OK goes back to where the menu was opened. */
+	private static Screen failed(Screen parent, String reason) {
+		System.out.println("[MangoConfig] menu failed to load: " + reason);
+		return new net.minecraft.client.gui.screen.NoticeScreen(() -> MinecraftClient.getInstance().setScreen(parent), net.minecraft.text.Text.literal(tr("MangoConfig failed to load")), net.minecraft.text.Text.literal(reason));
+	}
+
 
 	public static Screen open() {
 		return open(null);

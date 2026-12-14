@@ -419,5 +419,10 @@
 	"Linux media (MPRIS)": "Linux-Medien (MPRIS)",
 	"Auto: your Spotify account if signed in, otherwise what the system says is playing.": "Auto: dein Spotify-Konto, wenn angemeldet, sonst was das System gerade abspielt.",
 	"macOS media: also the Music app.": "macOS-Medien: auch die Musik-App.",
-	"Linux media: also browsers, VLC and any other MPRIS player.": "Linux-Medien: auch Browser, VLC und jeder andere MPRIS-Player."
+	"Linux media: also browsers, VLC and any other MPRIS player.": "Linux-Medien: auch Browser, VLC und jeder andere MPRIS-Player.",
+	"MangoConfig failed to load": "MangoConfig konnte nicht geladen werden",
+	"Chromium is not installed yet. Start the game from the MangoClient launcher.": "Chromium ist noch nicht installiert. Starte das Spiel über den MangoClient-Launcher.",
+	"Not available on this Minecraft version yet.": "Auf dieser Minecraft-Version noch nicht verfügbar.",
+	"The menu files are missing from the mod.": "Die Menüdateien fehlen in der Mod.",
+	"Chromium did not start.": "Chromium ist nicht gestartet."
 }
