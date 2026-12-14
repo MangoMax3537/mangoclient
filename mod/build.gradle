@@ -214,6 +214,10 @@ processResources {
 	// unicode pages directly instead of to minecraft:default.
 	inputs.property 'pre120', pre120
 	inputs.property 'web', web
+	// Only what a version can use: the in-game menu page (Chromium) only where it can be shown (1.21.11, web u1); the old HTML title
+	// screen's files (web/icons, title.html, its font) nowhere, the title screen is drawn by the game. Kept every jar ~7 MB smaller.
+	exclude 'assets/mangoconfig/web/icons/**', 'assets/mangoconfig/web/title.html', 'assets/mangoconfig/web/inter.woff2'
+	if (web != 'u1') exclude 'assets/mangoconfig/web/**'
 	if (pre120) {
 		filesMatching('assets/mangoconfig/font/*.json') {
 			filter { line -> line

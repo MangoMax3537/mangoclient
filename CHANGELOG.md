@@ -1,3 +1,11 @@
+### MangoClient 2.4.2
+
+- Ships MangoConfig 1.14.2 (below): the update is about a third of 2.4.1's size again.
+
+### MangoConfig 1.14.2
+
+- Smaller: the in-game menu page is only packed for the versions that can show it (1.21.11 and 26.1 to 26.3), and files of the old HTML title screen are gone.
+
 ### MangoClient 2.4.1
 
 - Ships MangoConfig 1.14.1 (below).

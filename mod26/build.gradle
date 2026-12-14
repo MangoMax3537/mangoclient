@@ -99,8 +99,12 @@ processClientResources {
 	filesMatching('mangoconfig.client.mixins.json') {
 		expand 'extraMixins': extraMixins
 	}
-	from('../mod/src/main/resources') {
-		include 'assets/mangoconfig/web/**'
+	// the in-game menu page (Chromium) only where it can be shown: 26.1 to 26.3 (26.4 has no web texture yet, see compat/c3)
+	inputs.property 'compat', compat
+	if (compat != 'c3') {
+		from('../mod/src/main/resources') {
+			include 'assets/mangoconfig/web/menu/**'
+		}
 	}
 }
 
