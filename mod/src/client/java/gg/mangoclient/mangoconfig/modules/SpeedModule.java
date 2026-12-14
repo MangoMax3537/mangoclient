@@ -30,7 +30,7 @@ public class SpeedModule extends TextModule {
 	private double lastZ;
 
 	public SpeedModule() {
-		super("speed", "Speed", "Blocks travelled per second.", false, 0.01f, 0.26f);
+		super("speed", "Speed", "Speed in the HUD", false, 0.01f, 0.26f);
 		options.add(vertical);
 		options.add(label);
 		options.add(decimals);

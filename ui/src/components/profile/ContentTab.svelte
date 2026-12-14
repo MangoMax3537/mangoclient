@@ -79,6 +79,7 @@
   $effect(() => { for (const id of Object.keys(finishing)) if (!mine.find((i) => i.projectId === id)?.updateAvailable) delete finishing[id]; });
   // the project window (description / versions) over the list: the name opens the description, the version the versions of this instance
   let drawer = $state<{ item: ContentItem; tab: 'about' | 'versions' } | null>(null);
+  let author = $state<string | null>(null);
   const hitOf = (it: ContentItem): ProjectHit => ({
     projectId: it.projectId, slug: it.slug ?? it.projectId, title: it.title, author: meta[it.projectId]?.author ?? '', description: '',
     type: it.type as ProjectHit['type'], iconUrl: it.iconUrl, downloads: 0, follows: 0, categories: [], gameVersions: [], loaders: [], dateModified: '',
@@ -296,7 +297,7 @@
                 {:else}<button class="nm link" type="button" title={it.title} onclick={() => (drawer = { item: it, tab: 'about' })}>{it.title}</button>{/if}
                 {#if it.local}<span class="tag">{t('content.local')}</span>{/if}
               </div>
-              <div class="l2">{#if meta[it.projectId]?.author}<span class="au">{meta[it.projectId].author}</span>{/if}</div>
+              <div class="l2">{#if meta[it.projectId]?.author}<button class="au" type="button" aria-label={t('author.show', { author: meta[it.projectId].author })} onclick={() => (author = meta[it.projectId].author)}>{meta[it.projectId].author}</button>{/if}</div>
             </div>
             <div class="vcell">
               <span class="v1">
@@ -340,7 +341,12 @@
   {@const d = drawer}
   <Lazy load={dialogs.projectDrawer} props={{ hit: hitOf(d.item), scope: profile, installed: items?.find((i) => i.projectId === d.item.projectId) ?? d.item, tab: d.tab,
     busy: !!installs[d.item.projectId], progress: installs[d.item.projectId] ? Math.round((installs[d.item.projectId].done / installs[d.item.projectId].total) * 100) : 0,
-    oninstall: (vid?: string) => installFromDrawer(d.item, vid), onclose: () => (drawer = null) }} />
+    oninstall: (vid?: string) => installFromDrawer(d.item, vid), onclose: () => (drawer = null), onauthor: (a: string) => { drawer = null; author = a; } }} />
+{/if}
+{#if author}
+  <!-- a project from the creator's profile opens in Discover, for this instance -->
+  <Lazy load={dialogs.authorDrawer} props={{ source: 'modrinth', name: author, onclose: () => (author = null),
+    onopen: (h: ProjectHit) => { author = null; nav.discoverHit = h; openDiscover(profile.id, h.type === 'modpack' ? 'mod' : h.type); } }} />
 {/if}
 {#if switching}
   <VersionSwitch {profile} item={switching} onclose={() => (switching = null)} />
@@ -421,7 +427,8 @@
   .acts { display: grid; grid-template-columns: 34px 44px 34px; align-items: center; justify-content: start; gap: 8px; margin-left: -9px; /* the glyph, not the 34px button box, starts at the label */ }
   .link { text-align: left; padding: 0; max-width: 100%; }
   .link:hover { color: var(--mango); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .au { color: var(--paper-mute); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .au { color: var(--paper-mute); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; text-align: left; transition: color var(--dur) var(--ease); }
+  .au:hover { color: var(--mango); text-decoration: underline; text-underline-offset: 2px; }
   .item:hover { background: var(--ink-2); }
   .item.off .nm, .item.off .ver { opacity: 0.5; }
   .main { min-width: 0; display: grid; gap: 3px; }

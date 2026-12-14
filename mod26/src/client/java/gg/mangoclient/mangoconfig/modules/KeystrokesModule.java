@@ -24,7 +24,7 @@ public class KeystrokesModule extends HudModule {
 	private final Option.Colour pressed = new Option.Colour("pressed", "Pressed colour", Theme.BRAND);
 
 	public KeystrokesModule() {
-		super("keystrokes", "Keys", "WASD, mouse and space.", false, 0.02f, 0.62f);
+		super("keystrokes", "Keys", "Keystrokes in the HUD", false, 0.02f, 0.62f);
 		options.add(showMouse);
 		options.add(showSpace);
 		options.add(pressed);

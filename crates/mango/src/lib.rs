@@ -2,6 +2,7 @@
 //! play statistics. No UI, no Tauri.
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
+pub mod chromium;
 pub mod error;
 pub mod mangoconfig;
 pub mod security;

@@ -18,7 +18,7 @@ public class ReachModule extends TextModule {
 	private final Option.Bool hideIdle = new Option.Bool("hideIdle", "Hide between fights", false);
 
 	public ReachModule() {
-		super("reach", "Reach", "How far away your last hit landed.", false, 0.5f, 0.60f);
+		super("reach", "Reach", "Hit reach in the HUD", false, 0.5f, 0.60f);
 		options.add(label);
 		options.add(hideIdle);
 	}

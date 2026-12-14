@@ -22,7 +22,7 @@ public class DayModule extends TextModule {
 	private final Option.Bool phase = new Option.Bool("phase", "Show day or night", false);
 
 	public DayModule() {
-		super("worldtime", "World time", "The day and time in game.", false, 0.86f, 0.06f);
+		super("worldtime", "World time", "In-game time in the HUD", false, 0.86f, 0.06f);
 		options.add(day);
 		options.add(clock);
 		options.add(twelveHour);

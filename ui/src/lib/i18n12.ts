@@ -21,6 +21,7 @@ export const en12 = {
   /* settings */
   'settings.search.label': 'Search settings', 'settings.search.placeholder': 'Search settings',
   'settings.search.clear': 'Clear search', 'settings.search.none': 'Nothing found for "{q}"', 'settings.search.matched': 'matched: {alias}',
+  'settings.chromiumMenu': 'Launcher menu in the game', 'settings.chromiumMenuHint': 'MangoConfig\u2019s menu and title screen as the launcher\u2019s own pages. Downloads Chromium once (about 120 MB).',
   'settings.fullscreen': 'Start in fullscreen', 'settings.fullscreenHint': 'The game window fills the screen when it starts.',
   'settings.windowSize': 'Window size', 'settings.windowSizeHint': 'Width and height of the game window in pixels. Not used in fullscreen.',
   'settings.width': 'Width', 'settings.height': 'Height', 'settings.windowSizeInvalid': 'Enter whole numbers from 320 to 7680.',
@@ -49,6 +50,7 @@ export const de12: Record<keyof typeof en12, string> = {
 
   'settings.search.label': 'Einstellungen durchsuchen', 'settings.search.placeholder': 'Einstellungen suchen',
   'settings.search.clear': 'Suche leeren', 'settings.search.none': 'Nichts gefunden für „{q}“', 'settings.search.matched': 'Treffer: {alias}',
+  'settings.chromiumMenu': 'Launcher-Menü im Spiel', 'settings.chromiumMenuHint': 'MangoConfigs Menü und Titelbildschirm als echte Launcher-Seiten. Lädt einmalig Chromium (etwa 120 MB).',
   'settings.fullscreen': 'Im Vollbild starten', 'settings.fullscreenHint': 'Das Spielfenster füllt beim Start den ganzen Bildschirm.',
   'settings.windowSize': 'Fenstergröße', 'settings.windowSizeHint': 'Breite und Höhe des Spielfensters in Pixeln. Im Vollbild nicht verwendet.',
   'settings.width': 'Breite', 'settings.height': 'Höhe', 'settings.windowSizeInvalid': 'Gib ganze Zahlen von 320 bis 7680 ein.',

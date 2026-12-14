@@ -3,9 +3,12 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import ConsoleWindow from './components/ConsoleWindow.svelte';
 import { installInputModality } from './lib/inputModality';
+import { installSpinner } from './lib/spinner';
 
 // focus rings only while the keyboard is really used (never after a mouse click)
 installInputModality();
+// refresh arrows and loading circles turn everywhere, also inside notched popovers
+installSpinner();
 
 // The game console runs in its own window (same bundle, `?console=<profile id>`); everything else is the launcher.
 const q = new URLSearchParams(location.search);
@@ -13,6 +16,8 @@ const consoleOf = q.get('console');
 if (consoleOf) {
   const l = q.get('lang');
   document.title = q.get('name') ?? 'Console';
+  // the loading splash (index.html) belongs to the launcher window; the console has nothing to wait for
+  document.getElementById('splash')?.remove();
   mount(ConsoleWindow, { target: document.getElementById('app')!, props: { profileId: consoleOf, language: l === 'en' ? 'en' : 'de' } });
 } else {
   mount(App, { target: document.getElementById('app')! });

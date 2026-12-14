@@ -1,3 +1,28 @@
+### MangoClient 2.4.0
+
+- Ships MangoConfig 1.14.0 (below) for every Minecraft version from 1.19 to 26.4.
+- **Creator profiles.** Click a mod's author in Discover, a project page or an instance's content to see their profile and all their projects.
+- **The game follows the launcher.** The in-game menu shows the same background as the launcher and changes with it, uses the launcher's language when the game's is neither English nor German, and capes, wings and hats picked in the game stay picked in the launcher.
+- **Switch accounts in the game** from the title screen's account chip, without going back to the launcher.
+- The launcher hands its Chromium to the game, so the in-game menu can be the launcher's own pages (downloaded once, checked by SHA-512).
+- Fixed: the console window stuck on its loading screen.
+
+### MangoConfig 1.14.0
+
+- **The launcher's menu, in the game (1.21.11 and 26.3, with Chromium).** The MangoClient menu is the launcher's own page: its cards, settings rows, fonts and the 3D avatar viewer with your real skin, cape, wings and hat, over the launcher's background. Without Chromium the menu is drawn by the game as before.
+- **Minecraft's options as a launcher page (1.21.11 and 26.3).** Options opens an overview of vanilla's areas (skin, sound, video, controls, language, chat, accessibility, ...) with a page for each. Key binds get their own page: press a key or a mouse button (side buttons too), clashes in red, reset one or all. Languages are a searchable list. An area a mod replaced (Sodium's video settings) opens that mod's screen.
+- **Cosmetics, skins and accounts in the menu.** Save and switch skins, Classic or Slim, upload a skin, pick Mojang capes, and switch between your launcher accounts. Items you do not own are not shown.
+- **Freelook.** Hold Left Alt (or press it, with "Toggle instead of hold") to look around your player in third person; you keep walking where you face.
+- **Modules as clear cards** with a short description and a large Enabled / Disabled button.
+- **Discord status like other clients.** "Minecraft <version>" and "In the Menu", "In a World" or "On <server>", with your head or the server's icon. Works on Windows, macOS and Linux, including Discord from Flatpak or Snap and Vesktop.
+- **Music on every system.** Sky Lyrics and Now Playing read what is playing on Windows, Linux (Spotify, browsers, VLC, ... over MPRIS) and macOS (the Spotify and Music apps), besides the Spotify account.
+- **MangoClient loading screen** instead of Mojang's: the MangoClient icon and a thin mango progress line.
+- **Title screen and pause menu** with the MangoClient mango, Phosphor icons on the buttons and translucent buttons; text stays in Minecraft's own font everywhere except the MangoConfig menu. Every title-screen button reacts to the first click.
+- The menu opens fast: it loads in the background shortly after the game starts.
+- MangoConfig follows the game's language (English or German).
+- Fixed: a crash with Exordium and some other mods ("Scissor stack underflow" on the title screen).
+- Fixed: a crash when the language or resource packs were reloaded after the menu had been opened.
+
 ### MangoClient 2.3.0
 
 - **Mods as a table.** Project, version, client/server side and actions in aligned columns. Select several at once to update, enable, disable or delete them together. "Reload" picks up jars you added yourself, and the list sorts by name or date.

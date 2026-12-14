@@ -4,6 +4,10 @@
 	"package": "gg.mangoclient.mangoconfig.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"FontManagerMixin",
+		"TrueTypeFontMixin",
+		"FreeTypeUtilMixin",
+		"MinecraftCloseMixin",
 		"BlockOutlineMixin",
 		"CameraFovMixin",
 		"BossBarHudMixin",
@@ -27,6 +31,8 @@
 		"LightmapTextureManagerMixin",
 		"MinecraftClientMixin",
 		"MouseMixin",
+		"FreelookTurnMixin",
+		"FreelookCameraMixin",
 		"ParticleManagerMixin",
 		"PlayerListHudMixin",
 		"ResourceManagerMixin",
@@ -44,7 +50,7 @@
 		"HudExtrasMixin",
 		"ScreenOverlayMixin",
 		"ScreenHookMixin",
-		"TotemMixin"
+		"TotemMixin"${extraMixins}
 	],
 	"injectors": {
 		"defaultRequire": 1

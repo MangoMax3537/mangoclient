@@ -24,4 +24,5 @@ public final class Mc {
 	public static Camera camera(Minecraft mc) {
 		return mc.gameRenderer.getMainCamera();
 	}
+
 }

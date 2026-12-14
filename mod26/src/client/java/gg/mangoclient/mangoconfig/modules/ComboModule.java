@@ -19,7 +19,7 @@ public class ComboModule extends TextModule {
 	private final Option.Bool escalate = new Option.Bool("escalate", "Colour as it climbs", true);
 
 	public ComboModule() {
-		super("combo", "Combo", "Hits landed without a break.", false, 0.5f, 0.55f);
+		super("combo", "Combo", "Hit combo in the HUD", false, 0.5f, 0.55f);
 		options.add(showFrom);
 		options.add(label);
 		options.add(escalate);

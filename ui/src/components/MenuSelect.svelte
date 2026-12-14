@@ -32,6 +32,7 @@
   async function show() {
     if (disabled || !btn) return;
     const r = btn.getBoundingClientRect();
+    const vw = window.innerWidth;
     const room = window.innerHeight - r.bottom;
     pos = { left: r.left, top: r.bottom + 4, width: r.width, up: room < 240 && r.top > room };
     if (pos.up) pos.top = r.top - 4;
@@ -41,7 +42,18 @@
     // keep the list inside the window: when it would run past the right edge, it ends at the button's right edge instead
     if (list) {
       const w = list.offsetWidth;
-      if (pos.left + w > window.innerWidth - 8) pos.left = Math.max(8, r.right - w);
+      if (pos.left + w > vw - 8) pos.left = Math.max(8, r.right - w);
+      // a zoomed page (the in-game menu sets CSS zoom) or a transformed / filtered ancestor moves a fixed element away from where
+      // its left/top say: measure where it landed and move it by the difference, in the list's own (zoomed) pixels
+      await tick();
+      const z = (list as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+      const got = list.getBoundingClientRect();
+      const wantTop = pos.up ? r.top - 4 - got.height : pos.top;
+      if (z !== 1) pos.width = r.width / z;
+      if (Math.abs(got.left - pos.left) > 0.5 || Math.abs(got.top - wantTop) > 0.5) {
+        pos.left += (pos.left - got.left) / z;
+        pos.top += (wantTop - got.top) / z;
+      }
     }
     list?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' });
     list?.focus({ preventScroll: true });

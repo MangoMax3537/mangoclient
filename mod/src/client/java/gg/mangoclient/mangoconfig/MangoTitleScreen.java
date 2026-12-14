@@ -20,8 +20,6 @@ import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
 import net.minecraft.util.Util;
 
-import java.io.DataInputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,9 +28,10 @@ import java.util.Set;
 /**
  * MangoClient's home screen, shown in place of vanilla's title screen.
  *
- * Vanilla's blurred panorama sits behind it; on top, the pixel mango and the
- * wordmark, the main buttons down the middle, the small screens and the
- * player top right, and the Discord card top left.
+ * Laid out like vanilla's own title screen, drawn in the launcher's look: the pixel mango and the wordmark up top, then
+ * Singleplayer, Multiplayer and Realms down the middle (with MangoClient and other mods' screens under them), and
+ * Options and Quit side by side with the language and accessibility buttons at either end. The player and Discord sit top
+ * right.
  *
  * Because this screen replaces vanilla's, whatever other mods add to vanilla's
  * title screen would never show up. Two of them matter enough to get buttons
@@ -42,28 +41,65 @@ import java.util.Set;
  */
 public class MangoTitleScreen extends UiScreen {
 	private static final String DISCORD = "https://discord.gg/XWNvJTZEWB";
+	private static final String WEB = "https://mangoclient.com";
+	/** The mango's size in GUI pixels: the launcher's brand icon (64 px pixel art), drawn whole at real-pixel positions. */
+	private static final float LOGO_SIZE = 60;
 
 	private static final int BUTTON_W = 204;
 	private static final int BUTTON_H = 24;
 	private static final int BUTTON_GAP = 5;
 	private static final int BAR = 22;
 	private static final int EDGE = 10;
-	/** GUI pixels per pixel of the mango: big, but still on the pixel grid. */
-	private static final int LOGO_SCALE = 2;
-
-	/** The mango as runs of {x, y, length, argb}, read once from logo.bin. */
-	private static int[][] logo;
-	private static int logoW;
-	private static int logoH;
-
 	/** What can be clicked this frame; rebuilt as it is drawn. */
 	private record Hit(float x, float y, float w, float h, Runnable action) {
 	}
 
 	private final List<Hit> hits = new ArrayList<>();
 
+	/**
+	 * Text in Minecraft's own font (decided 2026-12-14: only MangoConfig's menu uses the launcher's typeface). The screen is drawn a size
+	 * smaller and scaled; Minecraft's pixel font scaled like that blurs, so labels are only noted while drawing (in GUI pixels) and drawn
+	 * afterwards at the GUI scale, on whole pixels.
+	 */
+	private record Label(String text, float x, float y, float scale, int argb) {
+	}
+
+	private final List<Label> labels = new ArrayList<>();
+
+	/**
+	 * The scale (in GUI pixels) to draw Minecraft's font at, for a place drawn {@code wanted} times the GUI scale: the nearest one at which
+	 * one pixel of the font is a whole number of real pixels, so it stays crisp (never under one real pixel).
+	 */
+	private static float crisp(float wanted) {
+		int gui = Math.max(1, Compat.scaleFactor(MinecraftClient.getInstance().getWindow()));
+		return Math.max(1, Math.round(gui * wanted)) / (float) gui;
+	}
+
+	/** The crisp font size one step smaller than {@code wanted}'s (one real pixel less per font pixel, never under one). */
+	private static float smaller(float wanted) {
+		int gui = Math.max(1, Compat.scaleFactor(MinecraftClient.getInstance().getWindow()));
+		return Math.max(1, Math.round(gui * wanted) - 1) / (float) gui;
+	}
+
+	/** A label at canvas position ({@code x}, {@code y}) of the zoomed canvas (its top left), for a place drawn {@code wanted} times the GUI scale. */
+	private void label(String text, float x, float y, float wanted, int argb) {
+		int a = Math.round(((argb >>> 24) & 0xFF) * Math.max(0f, Math.min(1f, Ui.alpha)));
+		if (a < 8) return;
+		labels.add(new Label(text, x * MangoConfigScreen.ZOOM, y * MangoConfigScreen.ZOOM, crisp(wanted), (a << 24) | (argb & 0xFFFFFF)));
+	}
+
+	/** A text's width in canvas units, drawn for a place {@code wanted} times the GUI scale. */
+	private float canvasWidth(String text, float wanted) {
+		return this.textRenderer.getWidth(text) * crisp(wanted) / MangoConfigScreen.ZOOM;
+	}
+
+	/** A text's height (Minecraft's font is 9 tall with its line gap, the letters 7) in canvas units. */
+	private float canvasHeight(float wanted) {
+		return 8 * crisp(wanted) / MangoConfigScreen.ZOOM;
+	}
+
 	/** A main-column button: its own icon, its label and what it does. */
-	private record Entry(String key, String icon, Text label, boolean primary, Runnable action) {
+	record Entry(String key, String icon, Text label, boolean primary, Runnable action) {
 	}
 
 	public MangoTitleScreen() {
@@ -173,37 +209,29 @@ public class MangoTitleScreen extends UiScreen {
 		else if (modMenuButton != null) Compat.press(modMenuButton);
 	}
 
-	// --- logo -----------------------------------------------------------------------
+	/** Overridden by WebTitleScreen; true when it drew the screen. */
+	protected boolean drawWeb(DrawContext ctx, int mouseX, int mouseY) {
+		return false;
+	}
 
-	private static void loadLogo() {
-		if (logo != null) return;
-		List<int[]> runs = new ArrayList<>();
-		try (InputStream raw = MangoTitleScreen.class.getResourceAsStream("/assets/mangoconfig/logo.bin")) {
-			if (raw != null) {
-				DataInputStream in = new DataInputStream(raw);
-				logoW = in.readInt();
-				logoH = in.readInt();
-				for (int y = 0; y < logoH; y++) {
-					int start = 0;
-					int colour = 0;
-					for (int x = 0; x <= logoW; x++) {
-						int c = x < logoW ? in.readInt() : 0;
-						if (x == 0) {
-							colour = c;
-							continue;
-						}
-						if (c != colour) {
-							if ((colour >>> 24) >= 0x80) runs.add(new int[]{start, y, x - start, colour | 0xFF000000});
-							start = x;
-							colour = c;
-						}
-					}
-				}
-			}
-		} catch (Exception e) {
-			// No mango, then; the wordmark still says whose screen this is.
-		}
-		logo = runs.toArray(new int[0][]);
+	protected boolean webMouseDown(double mx, double my) {
+		return false;
+	}
+
+	/** What a key of the page does: the column's entries, then the small buttons. */
+	protected Runnable action(String key) {
+		MinecraftClient mc = MinecraftClient.getInstance();
+		for (Entry e : entries()) if (e.key().equals(key)) return e.action();
+		return switch (key) {
+			case "options" -> () -> mc.setScreen(new OptionsScreen(this, mc.options));
+			case "quit" -> mc::scheduleStop;
+			case "language" -> () -> mc.setScreen(new LanguageOptionsScreen(this, mc.options, mc.getLanguageManager()));
+			case "access" -> () -> mc.setScreen(new AccessibilityOptionsScreen(this, mc.options));
+			case "discord" -> () -> Util.getOperatingSystem().open(DISCORD);
+			case "web" -> () -> Util.getOperatingSystem().open(WEB);
+			case "account" -> AccountSwitch.available() ? () -> mc.setScreen(WebMenuScreen.openAccounts(this)) : null;
+			default -> null;
+		};
 	}
 
 	// --- rendering --------------------------------------------------------------------
@@ -213,6 +241,36 @@ public class MangoTitleScreen extends UiScreen {
 		// Vanilla's menu background first: up to 1.21.5 Screen.render draws it,
 		// from 1.21.6 it has already been drawn before render is called.
 		super.render(ctx, mouseX, mouseY, delta);
+		// The HTML version of this screen (WebTitleScreen) draws instead, when Ultralight is there.
+		if (drawWeb(ctx, mouseX, mouseY)) return;
+		// Everything of ours a size smaller than the GUI scale, like the MangoClient menu (see MangoConfigScreen.ZOOM).
+		int realW = this.width, realH = this.height;
+		this.width = Math.round(realW / MangoConfigScreen.ZOOM);
+		this.height = Math.round(realH / MangoConfigScreen.ZOOM);
+		Ui.zoom = MangoConfigScreen.ZOOM;
+		Compat.push(ctx);
+		Compat.scale(ctx, MangoConfigScreen.ZOOM, MangoConfigScreen.ZOOM);
+		labels.clear();
+		try {
+			draw(ctx, Math.round(mouseX / MangoConfigScreen.ZOOM), Math.round(mouseY / MangoConfigScreen.ZOOM));
+		} finally {
+			Compat.pop(ctx);
+			Ui.zoom = 1f;
+			this.width = realW;
+			this.height = realH;
+		}
+		for (Label l : labels) {
+			// on whole real pixels: the position rounded in real pixels, the font a whole number of them per pixel
+			int gui = Math.max(1, Compat.scaleFactor(MinecraftClient.getInstance().getWindow()));
+			Compat.push(ctx);
+			Compat.translate(ctx, Math.round(l.x() * gui) / (float) gui, Math.round(l.y() * gui) / (float) gui);
+			Compat.scale(ctx, l.scale(), l.scale());
+			ctx.drawText(this.textRenderer, l.text(), 0, 0, l.argb(), false);
+			Compat.pop(ctx);
+		}
+	}
+
+	private void draw(DrawContext ctx, int mouseX, int mouseY) {
 		tickFrame();
 		hits.clear();
 		float fade = since(openedAt, 500f);
@@ -224,12 +282,11 @@ public class MangoTitleScreen extends UiScreen {
 
 		drawCentre(ctx, mouseX, mouseY, fade);
 		drawTopBar(ctx, mouseX, mouseY);
-		drawDiscord(ctx, mouseX, mouseY);
 		drawFooter(ctx);
 		Ui.alpha = 1f;
 	}
 
-	private List<Entry> entries() {
+	List<Entry> entries() {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		List<Entry> list = new ArrayList<>();
 		list.add(new Entry("single", "user", Text.translatable("menu.singleplayer"), false,
@@ -237,6 +294,7 @@ public class MangoTitleScreen extends UiScreen {
 		list.add(new Entry("multi", "server", Text.translatable("menu.multiplayer"), false,
 			() -> mc.setScreen(mc.options.skipMultiplayerWarning
 				? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this))));
+		list.add(new Entry("realms", "star", Text.translatable("menu.online"), false, () -> mc.setScreen(new RealmsMainScreen(this))));
 		if (FLASHBACK || flashbackButton != null) {
 			list.add(new Entry("replays", "replays", Text.literal("Replays"), false, this::openReplays));
 		}
@@ -245,23 +303,22 @@ public class MangoTitleScreen extends UiScreen {
 		}
 		for (int i = 0; i < modButtons.size(); i++) {
 			ClickableWidget widget = modButtons.get(i);
-			list.add(new Entry("mod:" + i, "external", widget.getMessage(), false, () -> Compat.press(widget)));
+			list.add(new Entry("mod:" + i, "modlist", widget.getMessage(), false, () -> Compat.press(widget)));
 		}
-		list.add(new Entry("mangoconfig", "sparkles", Text.literal("MangoClient Settings"), true,
-			() -> mc.setScreen(new MangoConfigScreen(this))));
+		list.add(new Entry("mangoconfig", "gear", Text.literal("MangoConfig"), true,
+			() -> mc.setScreen(WebMenuScreen.open(this))));
 		return list;
 	}
 
 	private void drawCentre(DrawContext ctx, int mouseX, int mouseY, float fade) {
-		loadLogo();
 		MinecraftClient mc = MinecraftClient.getInstance();
 		List<Entry> list = entries();
 
-		int logoBlock = logoH * LOGO_SCALE + 8 + 22;
+		int logoBlock = Math.round(LOGO_SIZE) + 8 + 22;
 		int columnH = logoBlock + 16 + list.size() * (BUTTON_H + BUTTON_GAP) + 4 + BUTTON_H;
 		// A short window shrinks the whole column rather than letting it run
 		// under the bars at the top and the version line at the bottom.
-		float fit = Math.min(1f, (this.height - 2 * (BAR + EDGE + 6)) / (float) columnH);
+		float fit = Math.min(0.66f, (this.height - 2 * (BAR + EDGE + 6)) / (float) columnH);
 		float cx = this.width / 2f;
 		float slide = (1f - fade) * 10f;
 		float top = (this.height - columnH * fit) / 2f + slide;
@@ -273,28 +330,23 @@ public class MangoTitleScreen extends UiScreen {
 		float mx = (mouseX - cx) / fit;
 		float my = (mouseY - top) / fit;
 
-		// The mango, gently bobbing, with a warm glow behind it.
-		float bob = (float) Math.sin(System.currentTimeMillis() / 900.0) * 1.5f;
-		float lw = logoW * LOGO_SCALE;
-		float lh = logoH * LOGO_SCALE;
-		for (int i = 3; i >= 1; i--) {
-			float g = i * 7f;
-			Ui.round(ctx, -lw / 2f - g, bob - g + 4, lw + g * 2, lh + g * 2, lh / 2f + g, Ui.withAlpha(Ui.ACCENT, 6 + 3 * (4 - i)));
-		}
+		// The mango, the real image, floating slowly up and down. It is placed in real pixels as one picture, so it glides instead of
+		// stepping row by row; animations off keeps it still.
+		float t = (System.currentTimeMillis() % 4000L) / 4000f;
+		float bob = ClientTheme.speed() == 0f ? 0f : (float) Math.sin(t * Math.PI * 2) * 3f;
+		float lh = LOGO_SIZE;
+		// moved by the matrix, not by its position: a position is rounded to whole pixels and the mango stepped; this glides
 		Compat.push(ctx);
-		Compat.translate(ctx, -lw / 2f, bob);
-		Compat.scale(ctx, LOGO_SCALE, LOGO_SCALE);
-		for (int[] run : logo) Ui.rect(ctx, run[0], run[1], run[2], 1, run[3]);
+		Compat.translate(ctx, 0f, bob);
+		Ui.texture(ctx, Icons.LOGO, -LOGO_SIZE / 2f, 0f, LOGO_SIZE, 0xFFFFFFFF);
 		Compat.pop(ctx);
 
-		// The wordmark: MANGO in the accent, CLIENT in white.
-		float scale = 2.1f;
-		int mangoW = Ui.width(this.textRenderer, "MANGO", Weight.BOLD);
-		int clientW = Ui.width(this.textRenderer, "CLIENT", Weight.BOLD);
-		float wordW = (mangoW + 3 + clientW) * scale;
+		// The wordmark in Minecraft's font (as everything but MangoConfig's menu), in the accent, on the mango's centre line: noted
+		// here and drawn after the zoomed canvas, at a crisp size about twice the buttons' (see label)
+		float wordK = fit * MangoConfigScreen.ZOOM * 2f;
+		float wordW = canvasWidth("MangoClient", wordK);
 		float wy = lh + 8;
-		Ui.shadowed(ctx, this.textRenderer, Text.literal("MANGO"), -wordW / 2f, wy, scale, Ui.ACCENT, Weight.BOLD);
-		Ui.shadowed(ctx, this.textRenderer, Text.literal("CLIENT"), -wordW / 2f + (mangoW + 3) * scale, wy, scale, Ui.TEXT, Weight.BOLD);
+		label("MangoClient", cx - wordW / 2f, top + wy * fit, wordK, Ui.ACCENT);
 
 		float y = logoBlock + 16;
 		for (Entry entry : list) {
@@ -302,44 +354,67 @@ public class MangoTitleScreen extends UiScreen {
 			y += BUTTON_H + BUTTON_GAP;
 		}
 
-		// Options and Quit share the last row.
+		// Options and Quit share the last row, with vanilla's language and accessibility buttons at its ends.
 		y += 4;
-		float half = (BUTTON_W - BUTTON_GAP) / 2f;
-		drawButton(ctx, new Entry("options", "client", Text.translatable("menu.options"), false,
+		// the row is exactly the column's width: language and accessibility squares at its ends, Options and Quit share the rest
+		float left = -BUTTON_W / 2f + BUTTON_H + BUTTON_GAP;
+		float half = (BUTTON_W - 2 * BUTTON_H - 3 * BUTTON_GAP) / 2f;
+		drawButton(ctx, new Entry("options", "sliders", Text.translatable("menu.options"), false,
 				() -> mc.setScreen(new OptionsScreen(this, mc.options))),
-			-BUTTON_W / 2f, y, half, BUTTON_H, mx, my, cx, top, fit);
-		drawButton(ctx, new Entry("quit", "power", Text.translatable("menu.quit"), false, mc::scheduleStop),
-			-BUTTON_W / 2f + half + BUTTON_GAP, y, half, BUTTON_H, mx, my, cx, top, fit);
+			left, y, half, BUTTON_H, mx, my, cx, top, fit);
+		drawButton(ctx, new Entry("quit", "power", Text.literal(WebMenuScreen.tr("Quit")), false, mc::scheduleStop),
+			left + half + BUTTON_GAP, y, half, BUTTON_H, mx, my, cx, top, fit);
+		drawSquare(ctx, "language", "language", -BUTTON_W / 2f, y,
+			() -> mc.setScreen(new LanguageOptionsScreen(this, mc.options, mc.getLanguageManager())), mx, my, cx, top, fit);
+		drawSquare(ctx, "access", "access", BUTTON_W / 2f - BUTTON_H, y,
+			() -> mc.setScreen(new AccessibilityOptionsScreen(this, mc.options)), mx, my, cx, top, fit);
 
 		Compat.pop(ctx);
 	}
 
-	/** A glass button in the column's local space; its hit area is mapped back to the screen. */
+	/** An icon-only square button in the column's local space (vanilla's language and accessibility buttons). */
+	private void drawSquare(DrawContext ctx, String key, String icon, float x, float y, Runnable action, float mx, float my,
+			float cx, float top, float fit) {
+		boolean hot = inside(mx, my, x, y, BUTTON_H, BUTTON_H);
+		float e = Ui.ease(anim(key, hot, 10f));
+		glass(ctx, x, y, BUTTON_H, BUTTON_H, e);
+		float isz = 11;
+		Ui.icon(ctx, icon, x + (BUTTON_H - isz) / 2f, y + (BUTTON_H - isz) / 2f, isz, Ui.mix(Ui.TEXT_2, Ui.TEXT, e));
+		hits.add(new Hit(cx + x * fit, top + y * fit, BUTTON_H * fit, BUTTON_H * fit, action));
+	}
+
+	/** A button in the column's local space; its hit area is mapped back to the screen. */
 	private void drawButton(DrawContext ctx, Entry entry, float x, float y, float w, float h, float mx, float my,
 			float cx, float top, float fit) {
 		boolean hot = inside(mx, my, x, y, w, h);
 		float e = Ui.ease(anim(entry.key(), hot, 10f));
 		boolean quit = entry.key().equals("quit");
 
-		if (entry.primary()) {
-			Ui.accentButton(ctx, x, y - e, w, h, e);
-		} else {
-			if (e > 0f) Ui.glow(ctx, x, y - e, w, h, Ui.R, quit ? Ui.DANGER : Ui.ACCENT, e * 0.6f);
-			Ui.round(ctx, x, y - e, w, h, Ui.R, Ui.mix(0xA6101116, 0xD0181A20, e));
-			Ui.roundBorder(ctx, x, y - e, w, h, Ui.R, 0.5f,
-				Ui.mix(0x2EFFFFFF, Ui.withAlpha(quit ? Ui.DANGER : Ui.ACCENT, 0xC0), e));
-		}
+		// the launcher's buttons: the notched accent one, or a square grey .btn (--ink-3, --line border, --ink-4 under the cursor)
+		if (entry.primary()) Ui.accentButton(ctx, x, y, w, h, e);
+		else glass(ctx, x, y, w, h, e);
 
-		String label = entry.label().getString();
-		int textW = Ui.width(this.textRenderer, label, Weight.SEMIBOLD);
-		float iconSize = 11;
-		float contentW = iconSize + 7 + textW;
+		// vanilla's "..." on buttons that open a screen: dropped, it pushed "Options" past its small button
+		String label = entry.label().getString().replaceAll("\\s*(\\.\\.\\.|\u2026)$", "");
+		// the label's width in this column's units (the column is scaled by fit inside the zoomed canvas)
+		float k = fit * MangoConfigScreen.ZOOM;
+		float textW = canvasWidth(label, k) / fit;
+		float iconSize = 11, gap = 6;
+		// a small button whose label does not fit with room to spare: no icon; still too wide: the next smaller crisp size of the font
+		float room = w - 12;
+		boolean withIcon = iconSize + gap + textW <= room;
+		if (!withIcon && textW > room) {
+			k = smaller(k);
+			textW = canvasWidth(label, k) / fit;
+		}
+		float contentW = (withIcon ? iconSize + gap : 0) + textW;
 		float ix = x + (w - contentW) / 2f;
-		float iy = y - e + (h - iconSize) / 2f;
-		int fg = entry.primary() ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_2, Ui.TEXT, e);
-		int iconColour = entry.primary() ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_3, quit ? Ui.DANGER : Ui.ACCENT, e);
-		Ui.icon(ctx, entry.icon(), ix, iy, iconSize, iconColour);
-		Ui.text(ctx, this.textRenderer, label, ix + iconSize + 7, y - e + (h - 8) / 2f, fg, Weight.SEMIBOLD);
+		float iy = y + (h - iconSize) / 2f;
+		int fg = entry.primary() ? Ui.ON_ACCENT : quit ? Ui.mix(Ui.TEXT, Ui.DANGER, e) : Ui.TEXT;
+		int iconColour = entry.primary() ? Ui.ON_ACCENT : quit ? Ui.mix(Ui.TEXT_2, Ui.DANGER, e) : Ui.mix(Ui.TEXT_2, Ui.TEXT, e);
+		if (withIcon) Ui.icon(ctx, entry.icon(), ix, iy, iconSize, iconColour);
+		float lx = withIcon ? ix + iconSize + gap : ix;
+		label(label, cx + lx * fit, top + (y + h / 2f) * fit - canvasHeight(k) / 2f, k, fg);
 
 		hits.add(new Hit(cx + x * fit, top + y * fit, w * fit, h * fit, entry.action()));
 	}
@@ -353,11 +428,8 @@ public class MangoTitleScreen extends UiScreen {
 
 		// Right to left: the small screens, other mods' icon buttons, then the player.
 		Object[][] buttons = {
-			{"Realms", "star", (Runnable) () -> mc.setScreen(new RealmsMainScreen(this))},
-			{"Accessibility", "info",
-				(Runnable) () -> mc.setScreen(new AccessibilityOptionsScreen(this, mc.options))},
-			{"Language", "globe",
-				(Runnable) () -> mc.setScreen(new LanguageOptionsScreen(this, mc.options, mc.getLanguageManager()))},
+			{"Discord", "discord", (Runnable) () -> Util.getOperatingSystem().open(DISCORD)},
+			{"mangoclient.com", "web", (Runnable) () -> Util.getOperatingSystem().open(WEB)},
 		};
 		for (Object[] b : buttons) {
 			String name = (String) b[0];
@@ -365,7 +437,8 @@ public class MangoTitleScreen extends UiScreen {
 			boolean hot = inside(mouseX, mouseY, x, y, BAR, BAR);
 			float e = Ui.ease(anim("bar:" + name, hot, 10f));
 			glass(ctx, x, y, BAR, BAR, e);
-			Ui.icon(ctx, (String) b[1], x + 5.5f, y + 5.5f, 11, Ui.mix(Ui.TEXT_2, Ui.ACCENT, e));
+			if (name.equals("Discord")) Ui.texture(ctx, Icons.homeIcon("discord", hot), x + 5, y + 5, 12, 0xFFFFFFFF);
+			else Ui.icon(ctx, (String) b[1], x + 5, y + 5, 12, Ui.mix(Ui.TEXT_2, Ui.TEXT, e));
 			hits.add(new Hit(x, y, BAR, BAR, (Runnable) b[2]));
 			if (hot) {
 				hover = name;
@@ -378,9 +451,16 @@ public class MangoTitleScreen extends UiScreen {
 		// icon shows; pressing one presses theirs.
 		for (ClickableWidget widget : modIcons) {
 			x -= BAR;
+			// The mod draws its own button; only its inside is shown (its vanilla frame is cut away), framed as one of ours.
+			boolean wHot = inside(mouseX, mouseY, x, y, BAR, BAR);
+			glass(ctx, x, y, BAR, BAR, Ui.ease(anim("mod:" + System.identityHashCode(widget), wHot, 10f)));
 			gg.mangoclient.mangoconfig.compat.Bridge.setPos(widget, Math.round(x), Math.round(y));
 			gg.mangoclient.mangoconfig.compat.Bridge.setSize(widget, BAR, BAR);
+			float z = Compat.scissorFollowsMatrix() ? 1f : MangoConfigScreen.ZOOM;
+			ctx.enableScissor(Math.round((x + 3) * z), Math.round((y + 3) * z), Math.round((x + BAR - 3) * z), Math.round((y + BAR - 3) * z));
 			gg.mangoclient.mangoconfig.compat.Bridge.renderWidget(widget, ctx, mouseX, mouseY);
+			ctx.disableScissor();
+			Ui.roundBorder(ctx, x, y, BAR, BAR, 0f, 0.5f, Ui.BORDER);
 			hits.add(new Hit(x, y, BAR, BAR, () -> Compat.press(widget)));
 			if (inside(mouseX, mouseY, x, y, BAR, BAR)) {
 				hover = widget.getMessage().getString();
@@ -391,10 +471,13 @@ public class MangoTitleScreen extends UiScreen {
 
 		// The player: face and name.
 		String user = mc.getSession().getUsername();
-		int nameW = Ui.width(this.textRenderer, user, Weight.SEMIBOLD);
+		float nameW = canvasWidth(user, MangoConfigScreen.ZOOM * 0.66f);
 		float chipW = 6 + 12 + 6 + nameW + 9;
 		x -= chipW;
-		glass(ctx, x, y, chipW, BAR, 0f);
+		// the account chip opens the account switcher (when the launcher started the game with its bridge)
+		boolean chipHot = AccountSwitch.available() && inside(mouseX, mouseY, x, y, chipW, BAR);
+		glass(ctx, x, y, chipW, BAR, Ui.ease(anim("bar:account", chipHot, 10f)));
+		if (AccountSwitch.available()) hits.add(new Hit(x, y, chipW, BAR, () -> mc.setScreen(WebMenuScreen.openAccounts(this))));
 		if (Ui.alpha > 0.5f) {
 			try {
 				Compat.drawFace(ctx, mc, Math.round(x + 6), Math.round(y + (BAR - 12) / 2f), 12);
@@ -402,40 +485,21 @@ public class MangoTitleScreen extends UiScreen {
 				// A skin that cannot be fetched leaves just the name.
 			}
 		}
-		Ui.text(ctx, this.textRenderer, user, x + 24, y + 7, Ui.TEXT, Weight.SEMIBOLD);
+		label(user, x + 24, y + BAR / 2f - canvasHeight(MangoConfigScreen.ZOOM * 0.66f) / 2f, MangoConfigScreen.ZOOM * 0.66f, Ui.TEXT);
 
 		if (hover != null) {
-			int w = Ui.width(this.textRenderer, hover) + 12;
+			float w = canvasWidth(hover, MangoConfigScreen.ZOOM * 0.66f) + 12;
 			float tx = Math.min(this.width - EDGE - w, hoverX - w / 2f);
-			Ui.plate(ctx, tx, y + BAR + 5, w, 15);
-			Ui.text(ctx, this.textRenderer, hover, tx + 6, y + BAR + 9, Ui.TEXT_2, Weight.REGULAR);
+			Ui.round(ctx, tx, y + BAR + 5, w, 15, 0f, Ui.TEXT);
+			label(hover, tx + 6, y + BAR + 5 + 7.5f - canvasHeight(MangoConfigScreen.ZOOM * 0.66f) / 2f, MangoConfigScreen.ZOOM * 0.66f, 0xFF0B0C0E);
 		}
 	}
 
+	/** A square grey button over the panorama (the launcher's `.btn`, a touch translucent so the panorama shows). */
 	private void glass(DrawContext ctx, float x, float y, float w, float h, float hover) {
-		Ui.round(ctx, x, y, w, h, Math.min(Ui.R, h / 2f), Ui.mix(0xA6101116, 0xD0181A20, hover));
-		Ui.roundBorder(ctx, x, y, w, h, Math.min(Ui.R, h / 2f), 0.5f, Ui.mix(0x2EFFFFFF, Ui.withAlpha(Ui.ACCENT, 0xC0), hover));
-	}
-
-	private void drawDiscord(DrawContext ctx, int mouseX, int mouseY) {
-		String title = "Join our Discord";
-		String link = DISCORD.replace("https://", "");
-		float iconSize = 16;
-		float w = 9 + iconSize + 9 + Math.max(Ui.width(this.textRenderer, title, Weight.SEMIBOLD),
-			Ui.width(this.textRenderer, link) * 0.8f) + 12;
-		float h = 30;
-		float x = EDGE;
-		float y = EDGE;
-		boolean hot = inside(mouseX, mouseY, x, y, w, h);
-		float e = Ui.ease(anim("discord", hot, 10f));
-		glass(ctx, x, y, w, h, e);
-		Compat.push(ctx);
-		Ui.texture(ctx, Icons.homeIcon("discord", hot), x + 9, y + (h - iconSize) / 2f, iconSize, 0xFFFFFFFF);
-		Compat.pop(ctx);
-		float tx = x + 9 + iconSize + 9;
-		Ui.text(ctx, this.textRenderer, title, tx, y + 6, Ui.TEXT, Weight.SEMIBOLD);
-		Ui.text(ctx, this.textRenderer, link, tx, y + 17, 0.8f, Ui.mix(Ui.TEXT_3, Ui.ACCENT_HOVER, e), Weight.REGULAR);
-		hits.add(new Hit(x, y, w, h, () -> Util.getOperatingSystem().open(DISCORD)));
+		// translucent over the blurred panorama, like the page's buttons (title.html .btn)
+		Ui.round(ctx, x, y, w, h, 0f, Ui.mix(0x8C16181C, 0xB8262A31, hover));
+		Ui.roundBorder(ctx, x, y, w, h, 0f, 0.5f, 0x1AFFFFFF);
 	}
 
 	private void drawFooter(DrawContext ctx) {
@@ -443,17 +507,27 @@ public class MangoTitleScreen extends UiScreen {
 			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
 		String mod = FabricLoader.getInstance().getModContainer("mangoconfig")
 			.map(m -> m.getMetadata().getVersion().getFriendlyString().split("\\+")[0]).orElse("");
-		String left = "MangoClient " + mod + "  ·  Minecraft " + mc;
-		Ui.text(ctx, this.textRenderer, left, EDGE, this.height - 13, 0.8f, Ui.withAlpha(Ui.TEXT_2, 0xB0), Weight.REGULAR);
+		String left = "Minecraft " + mc + "  -  MangoConfig " + mod;
+		// the footer small: two thirds of the canvas scale
+		float k = MangoConfigScreen.ZOOM * 0.67f;
+		float base = this.height - 5 - canvasHeight(k);
+		label(left, EDGE, base, k, Ui.withAlpha(Ui.TEXT_2, 0xB0));
 		String right = "Not affiliated with Mojang or Microsoft";
-		float rw = Ui.width(this.textRenderer, right) * 0.8f;
-		Ui.text(ctx, this.textRenderer, right, this.width - EDGE - rw, this.height - 13, 0.8f, Ui.withAlpha(Ui.TEXT_3, 0x90), Weight.REGULAR);
+		label(right, this.width - EDGE - canvasWidth(right, k), base, k, Ui.withAlpha(Ui.TEXT_3, 0x90));
 	}
 
 	// --- input --------------------------------------------------------------------------
 
 	@Override
 	protected boolean onMouseDown(double mx, double my) {
+		if (webMouseDown(mx, my)) return true;
+		mx /= MangoConfigScreen.ZOOM;
+		my /= MangoConfigScreen.ZOOM;
+		if (Boolean.getBoolean("mangoconfig.webDebug")) {
+			int n = 0;
+			for (Hit h : hits) if (inside(mx, my, h.x(), h.y(), h.w(), h.h())) n++;
+			System.out.println("[MangoConfig] title click at " + Math.round(mx) + "," + Math.round(my) + ": " + n + " hit(s) of " + hits.size());
+		}
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit hit = hits.get(i);
 			if (inside(mx, my, hit.x(), hit.y(), hit.w(), hit.h())) {

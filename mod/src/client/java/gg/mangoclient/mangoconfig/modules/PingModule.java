@@ -24,7 +24,7 @@ public class PingModule extends HudModule {
 	private final Option.Bool label = new Option.Bool("label", "Show \"ms\"", true);
 
 	public PingModule() {
-		super("ping", "Ping", "Latency to the server.", false, 0.01f, 0.14f);
+		super("ping", "Ping", "Ping in the HUD", false, 0.01f, 0.14f);
 		options.add(colourByQuality);
 		options.add(label);
 	}

@@ -506,6 +506,15 @@ fn mod_server() -> impl FnOnce(&str) -> Handler {
             let path = req.path.split('?').next().unwrap();
             match path {
                 "/project/p1" => json_ok(project_json("p1", "mod")),
+                "/user/alice" => json_ok(json!({
+                    "id": "u1", "username": "alice", "bio": "makes mods",
+                    "avatar_url": "https://cdn.modrinth.com/data/u1/avatar.png"
+                })),
+                "/user/u1/projects" => json_ok(json!([
+                    project_json("p1", "mod"),
+                    {"id": "p2", "slug": "big", "title": "Big", "project_type": "modpack", "downloads": 99999},
+                    {"id": "p3", "slug": "plug", "title": "Plug", "project_type": "plugin", "downloads": 5}
+                ])),
                 "/project/p1/members" => json_ok(json!([
                     {"role": "Member", "user": {"username": "bob"}},
                     {"role": "Owner", "user": {"username": "alice"}}
@@ -868,6 +877,48 @@ async fn search_params_deserialize_from_the_ui_shape() {
     assert_eq!(
         (p.sort.as_str(), p.limit, p.query.as_str()),
         ("relevance", 30, "")
+    );
+}
+
+#[tokio::test]
+async fn author_profile_lists_the_creators_projects() {
+    let (base, _s) = serve(mod_server()).await;
+    let f = fx_host(None, |o| o.modrinth_api = base.clone());
+    let a = f
+        .svc
+        .author_profile("modrinth".into(), "alice".into())
+        .await
+        .unwrap();
+    assert_eq!(
+        (a.source.as_str(), a.id.as_str(), a.name.as_str()),
+        ("modrinth", "u1", "alice")
+    );
+    assert_eq!(a.bio, "makes mods");
+    assert_eq!(a.url, "https://modrinth.com/user/alice");
+    assert!(a
+        .avatar_url
+        .as_deref()
+        .is_some_and(|u| u.starts_with("mangoimg://icon/")));
+    // installable kinds only (no plugins), most downloaded first, each credited to the creator
+    let ids: Vec<&str> = a.projects.iter().map(|p| p.project_id.as_str()).collect();
+    assert_eq!(ids, ["p2", "p1"]);
+    assert!(a.projects.iter().all(|p| p.author == "alice"));
+    assert_eq!(a.downloads, 99999 + 1234);
+    assert_eq!(
+        f.svc
+            .author_profile("modrinth".into(), "a/b".into())
+            .await
+            .unwrap_err()
+            .code,
+        "validation"
+    );
+    assert_eq!(
+        f.svc
+            .author_profile("curseforge".into(), "alice".into())
+            .await
+            .unwrap_err()
+            .code,
+        "validation"
     );
 }
 

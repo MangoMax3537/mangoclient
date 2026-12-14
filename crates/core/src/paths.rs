@@ -109,6 +109,44 @@ impl Paths {
     pub fn asset_resources(&self) -> PathBuf {
         self.assets().join("resources")
     }
+    /// Chromium (CEF, CinemaMod's java-cef build) for MangoConfig's in-game menu: `chromium/<platform>`, e.g. `chromium/linux_amd64`.
+    pub fn chromium(&self) -> PathBuf {
+        self.root.join("chromium").join(Self::chromium_platform())
+    }
+
+    /// The platform folder name of a Chromium build (CinemaMod's names).
+    pub fn chromium_platform() -> &'static str {
+        if cfg!(windows) {
+            if cfg!(target_arch = "aarch64") {
+                "windows_arm64"
+            } else {
+                "windows_amd64"
+            }
+        } else if cfg!(target_os = "macos") {
+            if cfg!(target_arch = "aarch64") {
+                "macos_arm64"
+            } else {
+                "macos_amd64"
+            }
+        } else if cfg!(target_arch = "aarch64") {
+            "linux_arm64"
+        } else {
+            "linux_amd64"
+        }
+    }
+
+    /// The file inside a Chromium folder that shows the build is there (Chromium's own library).
+    pub fn chromium_marker() -> &'static str {
+        if cfg!(windows) {
+            "libcef.dll"
+        } else if cfg!(target_os = "macos") {
+            // the framework sits inside the app bundle there
+            "jcef_app.app"
+        } else {
+            "libcef.so"
+        }
+    }
+
     pub fn natives(&self) -> PathBuf {
         self.root.join("natives")
     }

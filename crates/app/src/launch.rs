@@ -156,6 +156,28 @@ impl AppService {
         let outcome =
             mangoconfig::ensure_with_log(paths, &profile, &config, &bundle_dir, &|l| log(l));
         log(&format!("MangoConfig: {outcome:?}"));
+        // MangoConfig's in-game menu as the launcher's own page, when Chromium is in the data folder (see mangoconfig::chromium_arg)
+        let chromium_arg = if config.chromium_menu {
+            mangoconfig::chromium_arg(paths, &outcome, &profile.java_args, &config.java_args)
+        } else {
+            None
+        };
+        // the first launch with MangoConfig fetches Chromium in the background (about 120 MB, once); this launch goes on without it
+        if config.chromium_menu
+            && chromium_arg.is_none()
+            && matches!(
+                outcome,
+                mangoconfig::Outcome::Current | mangoconfig::Outcome::Installed
+            )
+            && mango_mango::chromium::asset().is_some()
+            && !mango_mango::chromium::installed(paths)
+        {
+            log("MangoConfig: fetching Chromium for the in-game menu in the background");
+            fetch_chromium_in_background(paths.clone());
+        }
+        if let Some(arg) = &chromium_arg {
+            log(&format!("MangoConfig: Chromium menu ({arg})"));
+        }
         // the cosmetics picked in the launcher, also in an instance created after the pick
         crate::cosmetics::write_to_instance(paths, &profile, &crate::cosmetics::load(paths));
         if config.performance_mods {
@@ -312,6 +334,7 @@ impl AppService {
             preset: Preset::from_name(&config.performance_preset),
             global_java_args: config.java_args.clone(),
             profile_java_args: profile.java_args.clone(),
+            extra_jvm_args: chromium_arg.into_iter().collect(),
             fullscreen: window.0,
             width: window.1,
             height: window.2,
@@ -321,7 +344,16 @@ impl AppService {
             env: HostEnv::current(),
         };
         input.apply_install(&install);
-        let command = build_launch_command(&input);
+        let mut command = build_launch_command(&input);
+        // MangoConfig's in-game account switcher asks the launcher through the game bridge (see game_bridge)
+        if matches!(
+            outcome,
+            mangoconfig::Outcome::Current | mangoconfig::Outcome::Installed
+        ) {
+            command
+                .env
+                .extend(crate::game_bridge::env_for(inner, &id).await);
+        }
 
         // 6. Go
         state(LaunchState::Launching);
@@ -442,6 +474,16 @@ pub(crate) fn handle_game_event(weak: &Weak<Inner>, profile_id: &str, event: Gam
         GameEvent::Running => inner.set_state(profile_id, LaunchState::Running),
         GameEvent::Exited(info) => {
             lock(&inner.games).remove(profile_id);
+            crate::game_bridge::forget(profile_id);
+            // what was worn in that game stays the pick, also if the game could not tell the launcher while it ran
+            let paths = inner.paths.clone();
+            let (profile, profiles) =
+                inner.with_store(|s| (s.get_profile(profile_id).cloned(), s.profiles.clone()));
+            if let Some(worn) =
+                profile.and_then(|p| crate::cosmetics::read_from_instance(&paths, &p))
+            {
+                crate::cosmetics::adopt(&paths, &profiles, &worn);
+            }
             let played = info.played_ms.unwrap_or(0);
             let saved = inner.with_store(|s| {
                 let total = s.get_profile(profile_id).map_or(0, |p| p.play_time_ms) + played;
@@ -502,6 +544,25 @@ fn seed_options(game_dir: &Path, config: &Config) -> std::io::Result<()> {
              soundCategory_master:0.5\nautoJump:false\ntoggleCrouch:false\npauseOnLostFocus:false\n"
         ),
     )
+}
+
+/// One background fetch of Chromium at a time (see mango_mango::chromium); a failure is logged and retried on a later launch.
+fn fetch_chromium_in_background(paths: mango_core::Paths) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static RUNNING: AtomicBool = AtomicBool::new(false);
+    if RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    tokio::spawn(async move {
+        match mango_mango::chromium::ensure(&paths, None).await {
+            Ok(dir) => tracing::info!(
+                "Chromium for MangoConfig's menu is ready in {}",
+                dir.display()
+            ),
+            Err(e) => tracing::warn!("Chromium for MangoConfig's menu: {e}"),
+        }
+        RUNNING.store(false, Ordering::SeqCst);
+    });
 }
 
 struct ModrinthPerf(mango_modrinth::Client);

@@ -11,4 +11,4 @@ backupKeep: number,
 /**
  * Linux AppImage: keep a menu entry and icon in the user's applications.
  */
-desktopIntegration: boolean, };
+desktopIntegration: boolean, chromiumMenu: boolean, };

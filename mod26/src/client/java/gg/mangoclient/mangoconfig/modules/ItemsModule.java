@@ -22,7 +22,7 @@ public class ItemsModule extends TextModule {
 	private final Option.Bool offhand = new Option.Bool("offhand", "Off-hand", false);
 
 	public ItemsModule() {
-		super("items", "Items", "What you are carrying, counted.", false, 0.86f, 0.14f);
+		super("items", "Items", "Item counts in the HUD", false, 0.86f, 0.14f);
 		options.add(arrows);
 		options.add(held);
 		options.add(offhand);

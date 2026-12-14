@@ -1,13 +1,7 @@
 package gg.mangoclient.mangoconfig;
 
-import com.jagrosh.discordipc.IPCClient;
-import com.jagrosh.discordipc.IPCListener;
-import com.jagrosh.discordipc.entities.RichPresence;
-import com.jagrosh.discordipc.entities.pipe.PipeStatus;
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.time.OffsetDateTime;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -33,28 +27,27 @@ public final class RPCManager {
 	private static final String LARGE_IMAGE = "mangoclient";
 	private static final String LARGE_IMAGE_TEXT = "Mango Client";
 
-	/** The top line never changes; only the state below it does. */
-	private static final String DETAILS = "Playing Minecraft";
+	/**
+	 * What Discord shows: the first line is the Minecraft version, the second where you are. In a world or the menu the
+	 * MangoClient artwork is large with your head small on it (your account's name on hover); on a server the server's icon is
+	 * large with the MangoClient artwork small, like other clients do it.
+	 *
+	 * The two pictures Discord shows that the application does not carry are URLs Discord fetches itself (this game never
+	 * contacts those hosts): the head from mc-heads.net by the account's id, a server's icon from api.mcsrvstat.us by its address.
+	 */
+	record Presence(String details, String state, String large, String largeText, String small, String smallText) {
+	}
+
+	private static final String HEAD_URL = "https://mc-heads.net/avatar/%s/64";
+	private static final String SERVER_ICON_URL = "https://api.mcsrvstat.us/icon/%s";
 
 	/** The button under the presence. Everyone who sees the profile can click it. */
 	private static final String BUTTON_LABEL = "mangoclient.com";
 	private static final String BUTTON_URL = "https://mangoclient.com";
 
-	private static final String MENU = "In the menu";
-	private static final String SINGLEPLAYER = "Singleplayer";
-	private static final String OTHER_SERVER = "Playing a Server";
+	private static final String MENU = "In the Menu";
+	private static final String SINGLEPLAYER = "In a World";
 
-	/**
-	 * Servers worth naming, host suffix -&gt; what Discord shows. Add a line here
-	 * and that server has its own text; everything else stays "Playing a
-	 * Server". A suffix rather than a substring on purpose:
-	 * "mc.vincentvanilla.net" is them, "vincentvanilla.net.example.com" is not.
-	 */
-	private static final Map<String, String> SERVERS = new LinkedHashMap<>();
-
-	static {
-		SERVERS.put("vincentvanilla.net", "Playing VincentVanilla.net");
-	}
 
 	/** How long to wait before looking for Discord again. */
 	private static final long RECONNECT_MS = 60_000;
@@ -67,13 +60,13 @@ public final class RPCManager {
 	 * Set once, reused for every update. Rebuilding it per update would restart
 	 * the elapsed timer in Discord on every world change.
 	 */
-	private static OffsetDateTime start;
+	private static long start;
 
 	/** Null whenever there is no live pipe - which is also the retry signal. */
-	private static volatile IPCClient client;
+	private static volatile DiscordPipe client;
 
 	/** Written by the client tick, read by the sender thread. */
-	private static volatile String desired = MENU;
+	private static volatile Presence desired;
 
 	/** What Discord was last told, so an unchanged state costs nothing. */
 	private static volatile String sent;
@@ -90,12 +83,9 @@ public final class RPCManager {
 	public static void start() {
 		if (started) return;
 		started = true;
-		start = OffsetDateTime.now();
+		start = System.currentTimeMillis() / 1000;
 
-		// Daemon, and not only so Minecraft can exit: DiscordIPC starts its own
-		// reading thread inside connect(), and a new thread inherits the daemon
-		// flag of the thread that created it. Connecting from here is what keeps
-		// that thread from holding the JVM open after the player quits.
+		// Daemon, so the game can exit without waiting for Discord.
 		Thread thread = new Thread(RPCManager::loop, "MangoConfig-DiscordRPC");
 		thread.setDaemon(true);
 		thread.start();
@@ -115,12 +105,16 @@ public final class RPCManager {
 	 * having on its own: anything in the client that wants to say something
 	 * different for a moment can just call it.
 	 */
-	public static void update(String details, String state) {
-		IPCClient live = client;
-		if (live == null || live.getStatus() != PipeStatus.CONNECTED) return;
-
-		live.sendRichPresence(new Linked(details, state));
-		sent = key(details, state);
+	public static void update(Presence p) {
+		DiscordPipe live = client;
+		if (live == null || p == null) return;
+		try {
+			live.setActivity(activity(p));
+		} catch (java.io.IOException e) {
+			drop();
+			return;
+		}
+		sent = p.toString();
 		lastSendMs = System.currentTimeMillis();
 	}
 
@@ -135,25 +129,28 @@ public final class RPCManager {
 		desired = stateFor(mc);
 	}
 
-	private static String stateFor(Minecraft mc) {
-		if (mc.level == null) return MENU;
+	private static Presence stateFor(Minecraft mc) {
+		String version = "Minecraft " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
+			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+		if (mc.level == null) return own(mc, version, MENU);
 
 		// No server entry means the world is our own. A world opened to LAN
 		// still has none for the host, which is right: they are the server.
 		ServerData info = mc.getCurrentServer();
-		if (info == null || mc.isLocalServer()) return SINGLEPLAYER;
-
-		return serverState(info.ip);
+		if (info == null || mc.isLocalServer()) return own(mc, version, SINGLEPLAYER);
+		String host = hostOf(info.ip);
+		// The server's icon only when it has one (the ping brought it): otherwise the MangoClient artwork stays large with the
+		// head on it, as in a world of our own; without a head (no account id) it is the artwork alone.
+		boolean hasIcon = info.getIconBytes() != null && host.matches("[a-z0-9.-]+");
+		if (!hasIcon) return own(mc, version, "On " + host);
+		return new Presence(version, "On " + host, String.format(SERVER_ICON_URL, host), host, LARGE_IMAGE, LARGE_IMAGE_TEXT);
 	}
 
-	/** Package-private so the matching can be exercised without a game. */
-	static String serverState(String address) {
-		String host = hostOf(address);
-		for (Map.Entry<String, String> entry : SERVERS.entrySet()) {
-			String domain = entry.getKey();
-			if (host.equals(domain) || host.endsWith("." + domain)) return entry.getValue();
-		}
-		return OTHER_SERVER;
+	/** In a world of our own or the menu: the MangoClient artwork, the player's head on it. */
+	private static Presence own(Minecraft mc, String version, String state) {
+		java.util.UUID id = mc.getUser().getProfileId();
+		String head = id == null ? null : String.format(HEAD_URL, id.toString().replace("-", ""));
+		return new Presence(version, state, LARGE_IMAGE, LARGE_IMAGE_TEXT, head, mc.getUser().getName());
 	}
 
 	/**
@@ -194,20 +191,7 @@ public final class RPCManager {
 
 	/** Throws when Discord is not there, which is the ordinary outcome. */
 	private static void connect() throws Exception {
-		IPCClient fresh = new IPCClient(APPLICATION_ID);
-		fresh.setListener(new IPCListener() {
-			@Override
-			public void onClose(IPCClient ipc, JSONObject json) {
-				drop();
-			}
-
-			@Override
-			public void onDisconnect(IPCClient ipc, Throwable cause) {
-				drop();
-			}
-		});
-		fresh.connect();
-
+		DiscordPipe fresh = DiscordPipe.open(APPLICATION_ID);
 		// A fresh pipe remembers nothing, so neither do we: the next round sends
 		// the current state even though it has not changed.
 		sent = null;
@@ -216,52 +200,44 @@ public final class RPCManager {
 	}
 
 	private static void push() {
-		String state = desired;
-		if (key(DETAILS, state).equals(sent)) return;
+		Presence p = desired;
+		if (p == null || p.toString().equals(sent)) return;
 		if (System.currentTimeMillis() - lastSendMs < MIN_GAP_MS) return;
-		update(DETAILS, state);
+		update(p);
 	}
 
 	private static void drop() {
-		IPCClient old = client;
+		DiscordPipe old = client;
 		client = null;
 		sent = null;
-		if (old == null) return;
-		try {
-			old.close();
-		} catch (Throwable ignored) {
-			// Closing a pipe Discord already closed throws; there is nothing left
-			// to do about it either way.
-		}
+		if (old != null) old.close();
 	}
 
-	private static String key(String details, String state) {
-		return details + ' ' + state;
-	}
 
-	/**
-	 * The presence, plus the button the library cannot build.
-	 *
-	 * DiscordIPC predates Discord's `buttons` field and its builder has no way
-	 * to set one. Everything else about the payload it produces is right, so
-	 * rather than hand-rolling the whole activity JSON, this lets the library
-	 * build it and adds the one key it has never heard of. `secrets` goes: it
-	 * is an empty object here anyway, and Discord treats an activity with
-	 * join/spectate secrets as one that cannot carry buttons.
-	 */
-	private static final class Linked extends RichPresence {
-		Linked(String details, String state) {
-			super(state, details, start, null, LARGE_IMAGE, LARGE_IMAGE_TEXT, null, null,
-				null, 0, 0, null, null, null, false);
-		}
 
-		@Override
-		public JSONObject toJson() {
-			JSONObject json = super.toJson();
-			json.remove("secrets");
-			return json.put("buttons", new JSONArray()
-				.put(new JSONObject().put("label", BUTTON_LABEL).put("url", BUTTON_URL)));
+	/** Discord's activity object: the two lines, the elapsed time, the pictures and the button to mangoclient.com. */
+	private static JsonObject activity(Presence p) {
+		JsonObject a = new JsonObject();
+		a.addProperty("details", p.details());
+		a.addProperty("state", p.state());
+		JsonObject time = new JsonObject();
+		time.addProperty("start", start);
+		a.add("timestamps", time);
+		JsonObject assets = new JsonObject();
+		assets.addProperty("large_image", p.large());
+		assets.addProperty("large_text", p.largeText());
+		if (p.small() != null) {
+			assets.addProperty("small_image", p.small());
+			assets.addProperty("small_text", p.smallText());
 		}
+		a.add("assets", assets);
+		JsonObject button = new JsonObject();
+		button.addProperty("label", BUTTON_LABEL);
+		button.addProperty("url", BUTTON_URL);
+		JsonArray buttons = new JsonArray();
+		buttons.add(button);
+		a.add("buttons", buttons);
+		return a;
 	}
 
 	private static void sleep(long ms) {

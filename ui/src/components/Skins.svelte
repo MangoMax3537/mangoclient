@@ -83,8 +83,12 @@
   $effect(() => {
     const u = uuid;
     let dead = false;
-    getApi().cosmeticsGet({ uuid: u || null }).then((c) => { if (!dead) cos = c; }, () => {});
-    return () => { dead = true; };
+    const load = () => { getApi().cosmeticsGet({ uuid: u || null }).then((c) => { if (!dead) cos = c; }, () => {}); };
+    load();
+    // a cape, wings or hat put on in the game's MangoConfig menu becomes the launcher's pick (crates/app/src/cosmetics.rs adopt):
+    // read it again when the window comes back from the game
+    window.addEventListener('focus', load);
+    return () => { dead = true; window.removeEventListener('focus', load); };
   });
   /** Exclusive items are not shown at all unless this account may wear them. */
   const cosItems = (slot: CosmeticSlot) => COSMETICS.filter((i) => i.slot === slot && cos?.available.includes(`${slot}:${i.id}`));

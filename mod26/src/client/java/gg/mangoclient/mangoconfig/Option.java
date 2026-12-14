@@ -152,7 +152,19 @@ public abstract class Option {
 
 		public int get() {
 			int v = getter != null ? getter.getAsInt() : value;
-			return Math.max(min, Math.min(max, v));
+			return Math.max(min, Math.min(max(), v));
+		}
+
+		/** The highest value now: fixed, or what the game allows at the moment (the GUI scale depends on the window). */
+		public int max() {
+			return maxNow != null ? Math.max(min, Math.min(max, maxNow.getAsInt())) : max;
+		}
+
+		private IntSupplier maxNow;
+
+		public Range maxBy(IntSupplier now) {
+			this.maxNow = now;
+			return this;
 		}
 
 		/** Snaps the slider to multiples of this, for values that only exist in steps. */
@@ -163,9 +175,13 @@ public abstract class Option {
 
 		private int step = 1;
 
+		public int stepSize() {
+			return step;
+		}
+
 		public void set(int v) {
 			int snapped = step > 1 ? min + Math.round((v - min) / (float) step) * step : v;
-			int clamped = Math.max(min, Math.min(max, snapped));
+			int clamped = Math.max(min, Math.min(max(), snapped));
 			if (setter != null) setter.accept(clamped);
 			else value = clamped;
 		}

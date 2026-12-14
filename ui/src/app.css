@@ -303,3 +303,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent-fill); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Rows inside a notched menu (context menus, dropdown lists, the profile switcher) carry the same notched shape, so their hover and
+   selected highlight matches the menu around them. */
+.ctx button, .menu-list button, .pop[role='listbox'] > li[role='option'] {
+  --row-n: var(--notch-s);
+  clip-path: polygon(0 0, calc(100% - var(--row-n)) 0, 100% var(--row-n), 100% 100%, var(--row-n) 100%, 0 calc(100% - var(--row-n)));
+}
+
+/* spinners turn from script (lib/spinner.ts): WebKitGTK does not repaint a CSS rotation inside a clip-path */
+.spin { animation: none !important; display: inline-flex; }

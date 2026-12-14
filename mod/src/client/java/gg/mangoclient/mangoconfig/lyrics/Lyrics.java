@@ -91,8 +91,11 @@ public final class Lyrics {
 
 	// --- music source --------------------------------------------------------
 
+	/** The system's own "what is playing" (Windows media, MPRIS on Linux, the Spotify and Music apps on macOS), named for the system. */
+	static final String SYSTEM = WindowsMediaSource.supported() ? "Windows media" : MacMediaSource.supported() ? "macOS media" : "Linux media (MPRIS)";
+
 	public static final Option.Choice source = new Option.Choice("lyricsSource", "Source", 0,
-		"Auto", "Windows media", "Spotify account");
+		"Auto", SYSTEM, "Spotify account");
 	public static final Option.Bool anyPlayer = new Option.Bool("lyricsAnyPlayer", "Any player, not just Spotify", false);
 
 	static {
@@ -118,8 +121,9 @@ public final class Lyrics {
 		uppercase.hint = "Every line in capitals.";
 		offset.hint = "Lyrics early? Go negative. Late? Positive.";
 		spreadPlain.hint = "When a song has no timed lyrics, spread the plain text over it.";
-		source.hint = "Auto: your Spotify account if signed in, otherwise Windows.";
-		anyPlayer.hint = "Windows media: also YouTube in the browser, Apple Music, ...";
+		source.hint = "Auto: your Spotify account if signed in, otherwise what the system says is playing.";
+		anyPlayer.hint = WindowsMediaSource.supported() ? "Windows media: also YouTube in the browser, Apple Music, ..."
+			: MacMediaSource.supported() ? "macOS media: also the Music app." : "Linux media: also browsers, VLC and any other MPRIS player.";
 	}
 
 	/** Everything written to the config file. */
@@ -141,7 +145,7 @@ public final class Lyrics {
 		.bind(() -> spotify().signedIn() || spotify().signingIn(), v -> {
 			if (v) {
 				spotify().beginSignIn(Lyrics::openBrowser);
-				if (source.is("Windows media")) source.next();
+				if (source.is(SYSTEM)) source.next();
 			} else {
 				spotify().signOut();
 			}
@@ -151,14 +155,14 @@ public final class Lyrics {
 	public static List<ModEntry> entries() {
 		spotifyAccount.hint = "Sign in once in your browser; works on any OS.";
 		List<ModEntry> list = new ArrayList<>(List.of(
-			ModEntry.of("Sky Lyrics", "Synced lyrics as giant holograms in the sky.",
+			ModEntry.of("Sky Lyrics", "Song lyrics in the sky",
 				enabled, placement, layout, sideGap, skyDirection, faceMe, billboard, distance, direction, height, followSmoothing, behindBlocks, screenY,
 				size, linesBefore, linesAfter, lineSpacing, otherOpacity, otherScale, hideWhenPaused, breakNotes,
 				hideWithChat),
-			ModEntry.of("Lyric Style", "Font, colours, karaoke highlight and animation.",
+			ModEntry.of("Lyric Style", "Look of the lyrics",
 				karaoke, karaokeMode, font, theme, textColour, highlightColour, shadow, outline, glow,
 				backplate, backplateOpacity, animation, uppercase, bounce),
-			ModEntry.of("Now Playing", "The song, its lyrics and the timing.",
+			ModEntry.of("Song & Lyrics", "Song, lyrics and timing",
 				songTitle,
 				new Option.Readout("Song", () -> {
 					Track t = track;
@@ -166,10 +170,10 @@ public final class Lyrics {
 				}),
 				new Option.Readout("Lyrics", () -> lyricStatus),
 				offset, spreadPlain),
-			ModEntry.of("Music Source", "Where MangoClient finds out what you're playing.",
+			ModEntry.of("Music Source", "Where the song comes from",
 				spotifyAccount, source, anyPlayer,
 				new Option.Readout("Status", () -> activeSource() == null ? "Off" : activeSource().status())),
-			ModEntry.of("Custom Sky", "Skyboxes: galaxies, auroras, synthwave, or your own.",
+			ModEntry.of("Custom Sky", "Custom skyboxes",
 				SkyBox.enabled, SkyBox.sky, SkyBox.showAt, SkyBox.opacity, SkyBox.darkenAtNight, SkyBox.sunMoon,
 				SkyBox.spin, SkyBox.matchFog, SkyBox.albumTint, SkyBox.onlyWithMusic)));
 		// The little player in the corner lives on the Mods page too; it is shown here as well.
@@ -187,7 +191,7 @@ public final class Lyrics {
 
 	// --- state ---------------------------------------------------------------
 
-	private static WindowsMediaSource windows;
+	private static MusicSource windows;
 	private static SpotifySource spotify;
 	private static final LyricsProvider provider = new LyricsProvider();
 
@@ -203,9 +207,12 @@ public final class Lyrics {
 		return spotify;
 	}
 
-	private static WindowsMediaSource windows() {
+	/** The system's media source (named windows from when there was only Windows'). */
+	private static MusicSource windows() {
 		if (windows == null) {
-			windows = new WindowsMediaSource(() -> anyPlayer.value);
+			if (WindowsMediaSource.supported()) windows = new WindowsMediaSource(() -> anyPlayer.value);
+			else if (MacMediaSource.supported()) windows = new MacMediaSource(() -> anyPlayer.value);
+			else windows = new LinuxMediaSource(() -> anyPlayer.value);
 			lastAnyPlayer = anyPlayer.value;
 		}
 		return windows;
@@ -215,7 +222,7 @@ public final class Lyrics {
 	static MusicSource activeSource() {
 		if (!wanted()) return null;
 		boolean spotifyFirst = source.is("Spotify account")
-			|| (source.is("Auto") && (spotify().signedIn() || !WindowsMediaSource.supported()));
+			|| (source.is("Auto") && spotify().signedIn());
 		return spotifyFirst ? spotify() : windows();
 	}
 

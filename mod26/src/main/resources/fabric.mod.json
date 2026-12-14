@@ -5,7 +5,8 @@
 	"name": "MangoConfig",
 	"description": "MangoClient's in-game HUD and settings layer: armour, coordinates, keystrokes and more, all customisable.",
 	"authors": [
-		"mangomax"
+		"mangomax",
+		"xyzhenrik"
 	],
 	"contact": {
 		"homepage": "https://github.com/MangoMax3537/mangoclient",

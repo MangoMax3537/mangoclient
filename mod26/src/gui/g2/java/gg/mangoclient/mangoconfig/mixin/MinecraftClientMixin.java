@@ -29,6 +29,8 @@ public class MinecraftClientMixin {
 		RPCManager.onClientTick(mc);
 		Ping.onClientTick(mc);
 		MangoConfig.audit(mc);
+		gg.mangoclient.mangoconfig.WebMenuScreen.onClientTick(mc);
+		gg.mangoclient.mangoconfig.Freelook.tick(mc);
 	}
 
 	// A window resize recomputes the scale from the setting; an open

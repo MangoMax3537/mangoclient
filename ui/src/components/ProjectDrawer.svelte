@@ -29,8 +29,10 @@
     onclose: () => void;
     /** Which tab opens first. */
     tab?: 'about' | 'versions';
+    /** Opens the creator's profile (the author line is a link then). */
+    onauthor?: (author: string) => void;
   }
-  let { hit, scope, installed, busy, progress, oninstall, onclose, tab: startTab = 'about' }: Props = $props();
+  let { hit, scope, installed, busy, progress, oninstall, onclose, tab: startTab = 'about', onauthor }: Props = $props();
   let tab = $state<'about' | 'versions'>(untrack(() => startTab));
   const detailLoad = createLoadState<ProjectDetail>({ isEmpty: () => false });
   const versLoad = createLoadState<ProjectVersion[]>({ isEmpty: () => false });
@@ -91,7 +93,7 @@
   <div class="top">
     <Tile kind="mod" id={hit.projectId} src={h.iconUrl ?? hit.iconUrl} size={72} radius={10} />
     <div class="meta">
-      {#if h.author}<div class="hint">{t('discover.by', { author: h.author })}</div>{/if}
+      {#if h.author}{#if onauthor}<button class="hint au" type="button" aria-label={t('author.show', { author: h.author })} onclick={() => onauthor(h.author)}>{t('discover.by', { author: h.author })}</button>{:else}<div class="hint">{t('discover.by', { author: h.author })}</div>{/if}{/if}
       {#if h.description}<p class="d">{h.description}</p>{/if}
       {#if h.dateModified}<div class="stats mono">
         <span><DownloadSimpleIcon weight="bold" size={14} aria-hidden="true" />{fmtCompact(h.downloads, lang())}</span>
@@ -164,6 +166,8 @@
 
 <style>
   .top { display: flex; gap: 14px; }
+  .au { justify-self: start; text-align: left; transition: color var(--dur) var(--ease); }
+  .au:hover { color: var(--mango); text-decoration: underline; text-underline-offset: 2px; }
   .meta { display: grid; gap: 4px; min-width: 0; }
   .d { margin: 0; color: var(--paper-dim); }
   .stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--paper-dim); }

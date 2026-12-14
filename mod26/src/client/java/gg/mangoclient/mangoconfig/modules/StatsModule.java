@@ -21,7 +21,7 @@ public class StatsModule extends TextModule {
 	private final Option.Choice layout = new Option.Choice("layout", "Layout", 0, "Stacked", "One line");
 
 	public StatsModule() {
-		super("stats", "Health & hunger", "Health, hunger and armour as numbers.", false, 0.5f, 0.68f);
+		super("stats", "Health & hunger", "Health and hunger as numbers", false, 0.5f, 0.68f);
 		options.add(health);
 		options.add(hunger);
 		options.add(saturation);

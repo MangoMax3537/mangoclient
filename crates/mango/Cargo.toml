@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 mango-net = { path = "../net" }
 mango-core = { path = "../core" }
+mango-archive = { path = "../archive" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -19,6 +20,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 
 [dev-dependencies]
 tempfile.workspace = true
+tar.workspace = true
+flate2.workspace = true
 
 [lints]
 workspace = true

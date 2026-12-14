@@ -246,11 +246,16 @@ public final class Compat {
 				for (java.lang.reflect.Field f : DrawContext.class.getDeclaredFields()) {
 					if (f.getType() == net.minecraft.client.gui.render.state.GuiRenderState.class) stateField = f;
 					else if (f.getType().getEnclosingClass() == DrawContext.class) {
+						// two methods look alike (no argument, a ScreenRect back): peekLast and pop, in an order Java does not promise.
+						// Taking pop by mistake popped the stack on every drawn shape ("Scissor stack underflow", seen with Exordium):
+						// they are told apart on an empty stack, where pop throws and peekLast answers null.
+						java.lang.reflect.Constructor<?> make = null;
+						for (java.lang.reflect.Constructor<?> c : f.getType().getDeclaredConstructors()) if (c.getParameterCount() == 0) make = c;
 						for (java.lang.reflect.Method m : f.getType().getDeclaredMethods()) {
-							if (m.getParameterCount() == 0 && m.getReturnType() == net.minecraft.client.gui.ScreenRect.class) {
-								scissorField = f;
-								peekLast = m;
-							}
+							if (m.getParameterCount() != 0 || m.getReturnType() != net.minecraft.client.gui.ScreenRect.class) continue;
+							if (make != null && !peeks(make, m)) continue;
+							scissorField = f;
+							peekLast = m;
 						}
 					}
 				}
@@ -259,6 +264,17 @@ public final class Compat {
 				peekLast.setAccessible(true);
 			} catch (RuntimeException e) {
 				throw new IllegalStateException("MangoConfig: DrawContext internals not found", e);
+			}
+		}
+
+		/** Whether {@code m}, called on a new empty stack, answers (peekLast) rather than throwing (pop). */
+		private static boolean peeks(java.lang.reflect.Constructor<?> make, java.lang.reflect.Method m) {
+			try {
+				make.setAccessible(true);
+				m.setAccessible(true);
+				return m.invoke(make.newInstance()) == null;
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				return false;
 			}
 		}
 
@@ -277,5 +293,48 @@ public final class Compat {
 				throw new IllegalStateException(e);
 			}
 		}
+	}
+
+	/** Whether DrawContext.enableScissor maps its rectangle through the current matrix (it does from 1.21.6). */
+	public static boolean scissorFollowsMatrix() {
+		return true;
+	}
+
+	/**
+	 * Signs the game in as another account (MangoConfig's account switcher; the launcher hands over its short-lived session, see
+	 * AccountSwitch): the session, its API service, chat signing keys, social manager and profile, as the game sets them at start.
+	 * Only outside a world.
+	 */
+	public static boolean switchSession(String name, java.util.UUID uuid, String token, boolean offline) {
+		net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+		if (mc.world != null) return false;
+		gg.mangoclient.mangoconfig.mixin.MinecraftClientAccessor a = (gg.mangoclient.mangoconfig.mixin.MinecraftClientAccessor) mc;
+		net.minecraft.client.session.Session session = new net.minecraft.client.session.Session(name, uuid, token, java.util.Optional.empty(), java.util.Optional.empty());
+		com.mojang.authlib.minecraft.UserApiService api = offline ? com.mojang.authlib.minecraft.UserApiService.OFFLINE
+			: new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getNetworkProxy()).createUserApiService(token);
+		a.mangoconfig$setSession(session);
+		a.mangoconfig$setUserApiService(api);
+		a.mangoconfig$setUserPropertiesFuture(java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+			try {
+				return api.fetchProperties();
+			} catch (Exception e) {
+				return com.mojang.authlib.minecraft.UserApiService.OFFLINE_PROPERTIES;
+			}
+		}, net.minecraft.util.Util.getDownloadWorkerExecutor()));
+		a.mangoconfig$setGameProfileFuture(java.util.concurrent.CompletableFuture.supplyAsync(
+			() -> a.mangoconfig$apiServices().sessionService().fetchProfile(uuid, true), net.minecraft.util.Util.getDownloadWorkerExecutor()));
+		a.mangoconfig$setSocialInteractionsManager(new net.minecraft.client.network.SocialInteractionsManager(mc, api));
+		a.mangoconfig$setProfileKeys(net.minecraft.client.session.ProfileKeys.create(api, session, mc.runDirectory.toPath()));
+		return true;
+	}
+
+	/** The signed-in player's UUID (null when not known). */
+	public static java.util.UUID sessionUuid() {
+		return net.minecraft.client.MinecraftClient.getInstance().getSession().getUuidOrNull();
+	}
+
+	/** Whether the server sent a favicon (Discord shows it then). */
+	public static boolean hasServerIcon(net.minecraft.client.network.ServerInfo info) {
+		return info != null && info.getFavicon() != null;
 	}
 }

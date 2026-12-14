@@ -16,7 +16,7 @@ public class ClockModule extends HudModule {
 	private final Option.Bool seconds = new Option.Bool("seconds", "Show seconds", false);
 
 	public ClockModule() {
-		super("clock", "Clock", "The real-world time.", false, 0.90f, 0.02f);
+		super("clock", "Clock", "Real time in the HUD", false, 0.90f, 0.02f);
 		options.add(seconds);
 	}
 

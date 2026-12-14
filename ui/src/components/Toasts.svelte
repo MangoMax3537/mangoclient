@@ -12,7 +12,7 @@
       {#if x.kind === 'ok'}<CheckCircleIcon weight="bold" size={18} aria-hidden="true" />
       {:else if x.kind === 'error'}<WarningCircleIcon weight="bold" size={18} aria-hidden="true" />
       {:else}<InfoIcon weight="bold" size={18} aria-hidden="true" />{/if}
-      <span>{x.text}</span>
+      <span>{x.text}{#if x.count}<b class="cnt mono"> ({x.count})</b>{/if}</span>
       <button class="btn ghost" type="button" aria-label={t('common.dismiss')} onclick={() => dismissToast(x.id)}><XIcon weight="bold" size={14} aria-hidden="true" /></button>
     </div>
   {/each}
@@ -29,4 +29,5 @@
   .toast.error :global(svg) { color: var(--tomato); }
   .toast .btn { width: 28px; height: 28px; padding: 0; justify-content: center; }
   @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .cnt { font-weight: 600; opacity: 0.8; }
 </style>

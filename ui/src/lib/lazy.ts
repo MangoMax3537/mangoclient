@@ -39,6 +39,7 @@ export const dialogs = {
   diagnosticsDialog: memo(() => import('../components/DiagnosticsDialog.svelte')),
   crashPanel: memo(() => import('../components/CrashPanel.svelte')),
   projectDrawer: memo(() => import('../components/ProjectDrawer.svelte')),
+  authorDrawer: memo(() => import('../components/AuthorDrawer.svelte')),
   instancePicker: memo(() => import('../components/InstancePicker.svelte')),
   dependencyDialog: memo(() => import('../components/DependencyDialog.svelte')),
   modpackDialog: memo(() => import('../components/ModpackDialog.svelte')),

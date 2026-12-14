@@ -22,4 +22,9 @@ public final class KeyCodes {
 	public static int migrate(int stored, int fallback) {
 		return KeyTable.toGlfw(stored, fallback);
 	}
+
+	/** A key event's code as a GLFW key code (what Chromium's input expects, see ChromiumView). */
+	public static int toGlfw(int key) {
+		return key;
+	}
 }

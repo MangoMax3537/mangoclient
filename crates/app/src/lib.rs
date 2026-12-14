@@ -18,6 +18,7 @@ pub mod dispatch;
 mod error;
 mod events;
 mod export;
+mod game_bridge;
 mod host;
 mod icon_images;
 pub mod image_protocol;
@@ -90,12 +91,12 @@ pub use host::{
 pub use import::{CurseForgeInstance, ImportKind, ImportPlan};
 pub use java_cmds::{JavaInfo, JavaSourceName};
 pub use models::{
-    BatchResult, ContentItem, ContentMeta, ContentType, InstallPlan, InstallPlanItem,
-    InstallTarget, LogEntry, LogKind, LogText, LogUpload, ModpackPlan, PlanConflict, PlanRole,
-    ProjectDetail, ProjectHit, ProjectVersion, Screenshot, ScreenshotAction, SearchParams,
-    SearchResult, ServerEntry, ServerPlayers, ServerStatus, StatsDay, StatsProfile, StatsSummary,
-    StorageKey, StorageUsage, TargetReason, TargetState, ToggleResult, UninstallResult, UpdateInfo,
-    UpdateStatus, UpdateStep, VersionRange,
+    AuthorProfile, BatchResult, ContentItem, ContentMeta, ContentType, InstallPlan,
+    InstallPlanItem, InstallTarget, LogEntry, LogKind, LogText, LogUpload, ModpackPlan,
+    PlanConflict, PlanRole, ProjectDetail, ProjectHit, ProjectVersion, Screenshot,
+    ScreenshotAction, SearchParams, SearchResult, ServerEntry, ServerPlayers, ServerStatus,
+    StatsDay, StatsProfile, StatsSummary, StorageKey, StorageUsage, TargetReason, TargetState,
+    ToggleResult, UninstallResult, UpdateInfo, UpdateStatus, UpdateStep, VersionRange,
 };
 pub use outfile::FileExport;
 pub use path_grants::DEFAULT_GRANT_TTL;

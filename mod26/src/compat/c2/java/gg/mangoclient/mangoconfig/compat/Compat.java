@@ -320,4 +320,66 @@ public final class Compat {
 			}
 		}
 	}
+
+	/** Typed characters for a screen of our own that takes text (the web menu): from 26.3 SDL only sends them while asked to. */
+	public static void textInput(Object owner, boolean on) {
+		if (on) Minecraft.getInstance().textInputManager().startTextInput(owner);
+		else Minecraft.getInstance().textInputManager().stopTextInput(owner);
+	}
+
+	/** Minecraft's own friends button on the title screen (26.3+), which MangoConfig draws as one of its own. */
+	public static boolean isFriends(Object widget) {
+		return widget instanceof net.minecraft.client.gui.components.FriendsButton;
+	}
+
+	/** Its count of incoming friend requests (private in the game; 0 when it cannot be read). */
+	public static int friendRequests(Object widget) {
+		try {
+			java.lang.reflect.Field f = net.minecraft.client.gui.components.FriendsButton.class.getDeclaredField("incomingRequestCount");
+			f.setAccessible(true);
+			return f.getInt(widget);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** Opens Minecraft's friends overlay over {@code parent} (as its title-screen button does, after the online-options check). */
+	public static void openFriends(net.minecraft.client.gui.screens.Screen parent) {
+		Minecraft mc = Minecraft.getInstance();
+		net.minecraft.client.gui.screens.options.OnlineOptionsScreen.confirmFriendsListEnabled(mc,
+			() -> Mc.setScreen(mc, new net.minecraft.client.gui.screens.friends.FriendsOverlayScreen(parent)), parent);
+	}
+
+	/**
+	 * Signs the game in as another account (MangoConfig's account switcher; the launcher hands over its short-lived session, see
+	 * AccountSwitch): the user, its API service, chat signing keys and profile, as the game sets them at start. Outside a world.
+	 * The friends list stays the starting account's until the game restarts.
+	 */
+	public static boolean switchSession(String name, java.util.UUID uuid, String token, boolean offline) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null) return false;
+		gg.mangoclient.mangoconfig.mixin.MinecraftAccessor a = (gg.mangoclient.mangoconfig.mixin.MinecraftAccessor) mc;
+		net.minecraft.client.User user = new net.minecraft.client.User(name, uuid, token, java.util.Optional.empty(), java.util.Optional.empty());
+		com.mojang.authlib.minecraft.UserApiService api = offline ? com.mojang.authlib.minecraft.UserApiService.OFFLINE
+			: com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(a.mangoconfig$proxy(), false).createUserApiService(token);
+		a.mangoconfig$setUser(user);
+		a.mangoconfig$setUserApiService(api);
+		a.mangoconfig$setUserPropertiesFuture(java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+			try {
+				return api.fetchProperties();
+			} catch (Exception e) {
+				return com.mojang.authlib.minecraft.UserApiService.OFFLINE_PROPERTIES;
+			}
+		}, net.minecraft.util.Util.nonCriticalIoPool()));
+		a.mangoconfig$setProfileFuture(java.util.concurrent.CompletableFuture.supplyAsync(
+			() -> a.mangoconfig$services().sessionService().fetchProfile(uuid, true), net.minecraft.util.Util.nonCriticalIoPool()));
+		a.mangoconfig$setProfileKeyPairManager(net.minecraft.client.multiplayer.ProfileKeyPairManager.create(api, user, mc.gameDirectory.toPath()));
+		return true;
+	}
+
+
+	/** Draws a widget (26.4 dropped the mouse arguments). */
+	public static void extractWidget(net.minecraft.client.gui.components.AbstractWidget w, net.minecraft.client.gui.GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+		w.extractRenderState(ctx, mx, my, delta);
+	}
 }

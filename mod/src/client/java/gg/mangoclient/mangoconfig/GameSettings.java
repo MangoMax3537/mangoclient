@@ -44,7 +44,8 @@ public final class GameSettings {
 		rows.add(new Option.Range("simDistance", "Simulation distance", 12, 5, 32, " chunks")
 			.bind(() -> o.getSimulationDistance().getValue(), v -> o.getSimulationDistance().setValue(v)));
 
-		rows.add(new Option.Range("maxFps", "Max framerate", 120, 10, 260, " fps")
+		// in tens, like vanilla's slider (260 is "unlimited")
+		rows.add(new Option.Range("maxFps", "Max framerate", 120, 10, 260, " fps").step(10)
 			.bind(() -> o.getMaxFps().getValue(), v -> o.getMaxFps().setValue(v)));
 
 		rows.add(new Option.Range("gamma", "Brightness", 50, 0, 100, "%")
@@ -52,6 +53,8 @@ public final class GameSettings {
 
 		rows.add(new Option.Range("guiScale", "GUI scale", 0, 0, 4, "")
 			.bind(() -> o.getGuiScale().getValue(), v -> o.getGuiScale().setValue(v))
+			// the largest scale the window allows now (vanilla refuses more, the slider jumped back)
+			.maxBy(() -> net.minecraft.client.MinecraftClient.getInstance().getWindow().calculateScaleFactor(0, net.minecraft.client.MinecraftClient.getInstance().forcesUnicodeFont()))
 			.hint("0 means automatic."));
 
 		rows.add(new Option.Bool("vsync", "VSync", true)

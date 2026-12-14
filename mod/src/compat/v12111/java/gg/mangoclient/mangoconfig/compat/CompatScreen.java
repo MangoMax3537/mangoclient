@@ -38,8 +38,14 @@ public abstract class CompatScreen extends Screen {
 		return false;
 	}
 
+	/** Any mouse button pressed over the screen (0 left, 1 right, 2 middle, 3 and 4 the side buttons); true when it was taken. */
+	protected boolean onMouseButton(int button) {
+		return false;
+	}
+
 	@Override
 	public boolean mouseClicked(Click click, boolean doubled) {
+		if (onMouseButton(click.button())) return true;
 		return onMouseDown(click.x(), click.y()) || super.mouseClicked(click, doubled);
 	}
 

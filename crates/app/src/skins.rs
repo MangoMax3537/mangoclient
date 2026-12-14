@@ -321,6 +321,37 @@ fn view(e: &IndexEntry) -> LibrarySkin {
     }
 }
 
+/// The library for the in-game Cosmetics page (game_bridge): each skin with its PNG, newest first.
+pub(crate) fn library_with_png(paths: &Paths) -> Vec<(LibrarySkin, Vec<u8>)> {
+    let dir = library_dir(paths);
+    let mut out: Vec<(LibrarySkin, Vec<u8>)> = load_index(paths)
+        .iter()
+        .filter_map(|e| {
+            std::fs::read(dir.join(format!("{}.png", e.id)))
+                .ok()
+                .map(|png| (view(e), png))
+        })
+        .collect();
+    out.sort_by_key(|(s, _)| std::cmp::Reverse(s.added_at));
+    out
+}
+
+/// Saves a skin the game sends (game_bridge) into the library, checked like an upload.
+pub(crate) fn library_add_from_game(
+    paths: &Paths,
+    name: Option<String>,
+    slim: bool,
+    bytes: &[u8],
+) -> Res<LibrarySkin> {
+    validate_skin_png(bytes)?;
+    let variant = if slim {
+        SkinVariantName::Slim
+    } else {
+        SkinVariantName::Classic
+    };
+    library_add(paths, name, variant, bytes)
+}
+
 /// Entries whose PNG still exists; a corrupt index is set aside and treated
 /// as empty so the library keeps working.
 fn load_index(paths: &Paths) -> Vec<IndexEntry> {

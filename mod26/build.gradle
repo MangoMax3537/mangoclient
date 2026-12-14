@@ -57,9 +57,12 @@ sourceSets {
 			srcDir "src/compat/${compat}/java"
 			srcDir "src/hooks/${hooks}/java"
 			srcDir "src/compat/keys/${keys}/java"
+			// java-cef (CinemaMod's fork, BSD), the Java side of the Chromium the menu can use; shared with mod/
+			srcDir "../mod/src/jcef/java"
 		}
 		resources {
 			srcDir "src/fx/${fx}/resources"
+			srcDir "../mod/src/jcef/resources"
 		}
 	}
 }
@@ -70,19 +73,9 @@ repositories {
 		name = 'TerraformersMC'
 		url = 'https://maven.terraformersmc.com/releases/'
 	}
-	// The only home DiscordIPC has; see the dependency below.
-	maven {
-		name = 'JitPack'
-		url = 'https://jitpack.io'
-	}
 }
 
-// Discord Rich Presence. jagrosh never cut a tag or a release, so there is no
-// `v0.4` to depend on and nothing on Maven Central either - JitPack can only
-// build a commit, and this is master's head, pinned so the build stays the
-// same tomorrow.
-def discordIpc = 'com.github.jagrosh:DiscordIPC:a8d6631cc90b25f1ede2178b99ad19d016f002a0'
-def junixsocket = '2.6.2'
+// Discord Rich Presence talks to Discord itself (DiscordPipe: the JDK's Unix sockets and named pipes), so it needs nothing here.
 
 dependencies {
 	minecraft "com.mojang:minecraft:${mcVer}"
@@ -94,24 +87,22 @@ dependencies {
 	// No Fabric API on purpose: the launcher drops this jar into every instance
 	// it starts, so the one thing it must not do is fail to load because a
 	// profile happens not to carry the API. One mixin covers what it needs.
-
-	// slf4j is excluded on purpose: Minecraft already carries it, and a second
-	// copy on the classpath is how a logging framework stops logging.
-	implementation(discordIpc) {
-		exclude group: 'org.slf4j'
-	}
-
-	// Nested into the jar, because that jar is dropped into instances we do not
-	// control: whatever DiscordIPC needs has to travel with it, or the first
-	// thing the player sees is a NoClassDefFoundError. Each one is listed by
-	// hand - `include` does not follow transitives - and non-transitively, so
-	// slf4j cannot come back in through junixsocket.
-	include(discordIpc) { transitive = false }
-	include('org.json:json:20251224') { transitive = false }
-	include("com.kohlschutter.junixsocket:junixsocket-common:${junixsocket}") { transitive = false }
-	include("com.kohlschutter.junixsocket:junixsocket-native-common:${junixsocket}") { transitive = false }
 }
 
+
+// The web pages (title screen, and the in-game menu built by `npm run build:ingame` in ui/) live in mod/; both trees ship them.
+// The launcher look for vanilla's screens (src/compat/c2 mixins), where it is built and tested: 26.3.
+def extraMixins = compat == 'c2' ? ',\n\t\t"WidgetSkinMixin",\n\t\t"MinecraftAccessor",\n\t\t"ScreenScopeMixin",\n\t\t"MenuTextMixin",\n\t\t"MenuWidthMixin",\n\t\t"OptionListMixin",\n\t\t"OptionRowMixin",\n\t\t"OptionHeaderMixin",\n\t\t"CycleButtonAccessor",\n\t\t"SliderAccessor",\n\t\t"OptionsSubScreenAccessor",\n\t\t"SetScreenMixin"' : ''
+
+processClientResources {
+	inputs.property 'extraMixins', extraMixins
+	filesMatching('mangoconfig.client.mixins.json') {
+		expand 'extraMixins': extraMixins
+	}
+	from('../mod/src/main/resources') {
+		include 'assets/mangoconfig/web/**'
+	}
+}
 
 processResources {
 	inputs.property 'version', project.mod_version

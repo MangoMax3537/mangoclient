@@ -280,6 +280,7 @@ pub struct ConfigView {
     pub backup_keep: u32,
     /// Linux AppImage: keep a menu entry and icon in the user's applications.
     pub desktop_integration: bool,
+    pub chromium_menu: bool,
 }
 
 impl From<&Config> for ConfigView {
@@ -306,6 +307,7 @@ impl From<&Config> for ConfigView {
             sidebar_open: c.sidebar_open,
             auto_snapshot: c.auto_snapshot,
             desktop_integration: c.desktop_integration,
+            chromium_menu: c.chromium_menu,
             backup_keep: c.backup_keep,
         }
     }

@@ -320,4 +320,45 @@ public final class Compat {
 			}
 		}
 	}
+
+	/** Typed characters for a screen of our own that takes text (the web menu): from 26.3 SDL only sends them while asked to. */
+	public static void textInput(Object owner, boolean on) {
+		if (on) Minecraft.getInstance().textInputManager().startTextInput(owner);
+		else Minecraft.getInstance().textInputManager().stopTextInput(owner);
+	}
+
+	/** Minecraft's own friends button on the title screen (26.3+), which MangoConfig draws as one of its own. */
+	public static boolean isFriends(Object widget) {
+		return widget instanceof net.minecraft.client.gui.components.FriendsButton;
+	}
+
+	/** Its count of incoming friend requests (private in the game; 0 when it cannot be read). */
+	public static int friendRequests(Object widget) {
+		try {
+			java.lang.reflect.Field f = net.minecraft.client.gui.components.FriendsButton.class.getDeclaredField("incomingRequestCount");
+			f.setAccessible(true);
+			return f.getInt(widget);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** Opens Minecraft's friends overlay over {@code parent} (as its title-screen button does, after the online-options check). */
+	public static void openFriends(net.minecraft.client.gui.screens.Screen parent) {
+		Minecraft mc = Minecraft.getInstance();
+		net.minecraft.client.gui.screens.options.OnlineOptionsScreen.confirmFriendsListEnabled(mc,
+			// over vanilla's title screen: this build is not tested against 26.4's background drawing (one blur per frame)
+			() -> Mc.setScreen(mc, new net.minecraft.client.gui.screens.friends.FriendsOverlayScreen(mc, new net.minecraft.client.gui.screens.TitleScreen())), parent);
+	}
+
+	/** The in-game account switcher is built and tested for 26.3 only. */
+	public static boolean switchSession(String name, java.util.UUID uuid, String token, boolean offline) {
+		return false;
+	}
+
+
+	/** Draws a widget (26.4 dropped the mouse arguments). */
+	public static void extractWidget(net.minecraft.client.gui.components.AbstractWidget w, net.minecraft.client.gui.GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+		w.extractRenderState(ctx);
+	}
 }

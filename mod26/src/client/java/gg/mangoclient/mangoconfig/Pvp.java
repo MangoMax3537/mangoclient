@@ -25,7 +25,7 @@ public final class Pvp {
 	static {
 		lowerShield.hint = "Blocking holds the shield lower, keeping the view clear.";
 		noExplosions.hint = "Crystals, TNT and wind charges stop filling the screen.";
-		noTotemAnimation.hint = "Skips the totem flash across the screen.";
+		noTotemAnimation.hint = "No totem flash";
 	}
 
 	/** Everything that must be written to the config file. */

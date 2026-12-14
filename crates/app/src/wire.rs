@@ -90,6 +90,9 @@ pub struct ConfigPatch {
     /// Linux AppImage: keep a menu entry and icon in the user's applications.
     #[ts(optional)]
     pub desktop_integration: Option<bool>,
+    /// MangoConfig's in-game menu as the launcher's page (fetches Chromium once).
+    #[ts(optional)]
+    pub chromium_menu: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -182,6 +185,7 @@ mod tests {
             auto_snapshot: Some(true),
             backup_keep: Some(5),
             desktop_integration: Some(true),
+            chromium_menu: Some(true),
         };
         let ours = keys(serde_json::to_value(patch).unwrap_or(Value::Null));
         // `theme` is accepted by the core but not part of the UI contract.
@@ -213,11 +217,12 @@ mod tests {
             "sidebarOpen",
             "autoSnapshot",
             "backupKeep",
+            "chromiumMenu",
             "desktopIntegration",
         ] {
             assert!(ours.contains(k), "missing {k}");
         }
-        assert_eq!(ours.len(), 22);
+        assert_eq!(ours.len(), 23);
     }
 
     #[test]

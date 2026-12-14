@@ -98,6 +98,17 @@ args! {
         name: Option<String>,
     }
     ProjectDetailArgs { project_id: String }
+    /// `source` is where the project came from (`modrinth`); `name` the creator as the project lists them.
+    AuthorProfileArgs { source: String, name: String }
+    /// What the launcher window shows behind it right now (`wallpaper` + id, `custom` + profile id, `panorama`, `none`): MangoConfig's
+    /// in-game menu shows the same one.
+    IngameBackgroundArgs {
+        kind: String,
+        #[ts(optional = nullable)]
+        id: Option<String>,
+        #[ts(optional = nullable)]
+        profile_id: Option<String>,
+    }
     ProjectVersionsArgs {
         project_id: String,
         #[ts(optional = nullable)]
@@ -376,6 +387,10 @@ table! {
     "search_projects": SearchArgs => SearchResult = |s, a| s.search_projects(a.params).await;
     "project_detail": ProjectDetailArgs => ProjectDetail =
         |s, a| s.project_detail(a.project_id).await;
+    "author_profile": AuthorProfileArgs => AuthorProfile =
+        |s, a| s.author_profile(a.source, a.name).await;
+    "ingame_background": IngameBackgroundArgs => () =
+        |s, a| s.ingame_background(a.kind, a.id, a.profile_id).await;
     "project_versions": ProjectVersionsArgs => Vec<ProjectVersion> =
         |s, a| s.project_versions(a.project_id, a.profile_id).await;
     "install_targets": InstallTargetsArgs => Vec<InstallTarget> =

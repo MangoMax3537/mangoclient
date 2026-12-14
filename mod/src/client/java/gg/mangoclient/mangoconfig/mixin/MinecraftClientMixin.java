@@ -4,6 +4,7 @@ import gg.mangoclient.mangoconfig.MangoConfig;
 import gg.mangoclient.mangoconfig.MangoTitleScreen;
 import gg.mangoclient.mangoconfig.Ping;
 import gg.mangoclient.mangoconfig.RPCManager;
+import gg.mangoclient.mangoconfig.WebMenuScreen;
 import gg.mangoclient.mangoconfig.Visuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -37,6 +38,8 @@ public class MinecraftClientMixin {
 		RPCManager.onClientTick(mc);
 		Ping.onClientTick(mc);
 		MangoConfig.audit(mc);
+		WebMenuScreen.onClientTick(mc);
+		gg.mangoclient.mangoconfig.Freelook.tick(mc);
 	}
 
 	// A window resize recomputes the scale from the setting; an open
@@ -54,8 +57,14 @@ public class MinecraftClientMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen mangoconfig$homeScreen(Screen screen) {
 		if (!gg.mangoclient.mangoconfig.ClientTheme.titleScreen.get()) return screen;
-		if (screen instanceof TitleScreen || (screen == null && world == null)) return new MangoTitleScreen();
+		if (screen instanceof TitleScreen || (screen == null && world == null)) return new gg.mangoclient.mangoconfig.MangoTitleScreen(); // the Java one: Minecraft's font (the page could only have ours)
 		return screen;
+	}
+
+	// The HTML title screen's Ultralight goes down with the game, on the render thread it lives on.
+	@Inject(method = "close", at = @At("HEAD"))
+	private void mangoconfig$closeWeb(CallbackInfo ci) {
+		gg.mangoclient.mangoconfig.WebTitleScreen.shutdown();
 	}
 
 	@Inject(method = "setScreen", at = @At("RETURN"))

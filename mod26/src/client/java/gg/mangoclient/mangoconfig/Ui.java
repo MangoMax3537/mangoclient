@@ -57,12 +57,18 @@ public final class Ui {
 	/** Text and knobs that sit on an accent fill. */
 	public static int ON_ACCENT;
 	public static int TRACK;
-	public static final int OK = 0xFF3DDC84;
-	public static final int DANGER = 0xFFFF5C5C;
-	public static final int WARN = 0xFFFFC24B;
+	public static final int OK = 0xFF86B86B; // --leaf
+	public static final int DANGER = 0xFFED665C; // --tomato
+	public static final int WARN = 0xFFFFAD32; // --mango
 
-	/** Corner radius of windows and cards, in GUI pixels. */
-	public static float R = 7f;
+	/** Corners are square, like the launcher's (its --r-* tokens are all 0). Kept for the few shapes that still ask for one. */
+	public static float R = 0f;
+	/**
+	 * The launcher's notch: windows, cards, menus and the primary button lose their top-right and bottom-left corner to a 45 degree
+	 * cut. {@link #N} is the launcher's --notch-m, {@link #NS} its --notch-s, in GUI pixels.
+	 */
+	public static final float N = 4f;
+	public static final float NS = 2.5f;
 
 	/** Multiplies the alpha of everything drawn, for screens that fade in. */
 	public static float alpha = 1f;
@@ -71,27 +77,37 @@ public final class Ui {
 		refresh();
 	}
 
-	/** Rebuilds the tokens from the theme settings; screens call this at the top of each frame. */
+	/**
+	 * The launcher's colour tokens (ui/src/app.css), as ARGB. Only the background dim is the player's; everything else is fixed, so the
+	 * game and the launcher are one product.
+	 */
 	public static void refresh() {
-		int panelA = Math.round(ClientTheme.panelOpacity.get() * 2.55f);
-		SCRIM = withAlpha(0xFF050608, Math.round(ClientTheme.backgroundDim.get() * 2.55f));
-		PANEL = withAlpha(0xFF111216, panelA);
-		SIDEBAR = withAlpha(0xFF0C0D10, Math.min(255, panelA + 6));
-		CARD = 0xFF191A1F;
-		CARD_HOVER = 0xFF202228;
-		FIELD = 0xFF0D0E11;
-		BORDER = 0x1AFFFFFF;
-		BORDER_HI = 0x33FFFFFF;
-		TRACK = 0xFF2A2C33;
-		R = ClientTheme.radius.get();
-
-		ACCENT = ClientTheme.accentNow();
-		ACCENT_HOVER = mix(ACCENT, 0xFFFFFFFF, 0.18f);
-		float[] hsv = toHsv(ACCENT);
-		ACCENT_DEEP = hsv((hsv[0] - 0.025f + 1f) % 1f, Math.min(1f, hsv[1] * 1.08f), hsv[2] * 0.82f);
-		ACCENT_QUIET = withAlpha(ACCENT, 0x2E);
-		ON_ACCENT = luminance(ACCENT) > 0.55f ? 0xFF14110C : 0xFFFFFFFF;
+		SCRIM = withAlpha(0xFF050607, Math.round(ClientTheme.backgroundDim.get() * 2.55f));
+		PANEL = 0xF5111316; // --ink-1
+		SIDEBAR = 0xF50B0C0E; // --ink-0
+		CARD = 0xFF16181C; // --ink-2
+		CARD_HOVER = 0xFF1C1F24; // --ink-3
+		FIELD = 0xFF111316; // --ink-1
+		BORDER = 0xFF2F333B; // --line
+		BORDER_HI = 0xFF9A978E; // --paper-mute (a field under the cursor)
+		TRACK = 0xFF262A31; // --ink-4
+		TEXT = 0xFFF4F1EA; // --paper
+		TEXT_2 = 0xFFB8B4A9; // --paper-dim
+		TEXT_3 = 0xFF9A978E; // --paper-mute
+		ACCENT = ClientTheme.DEFAULT_ACCENT;
+		ACCENT_HOVER = 0xFFFFBD57;
+		ACCENT_DEEP = ACCENT;
+		ACCENT_QUIET = withAlpha(ACCENT, 0x24);
+		ON_ACCENT = 0xFF1A1100;
 	}
+
+	/** --ink-3 and --ink-4: a grey button at rest and under the cursor. */
+	public static final int BUTTON = 0xFF1C1F24;
+	public static final int BUTTON_HOVER = 0xFF262A31;
+	/** The wordmark's colour, the launcher's --brand-gold. */
+	public static final int BRAND_GOLD = 0xFFFBA103;
+	/** --line-soft: rules between rows. */
+	public static final int LINE_SOFT = 0xFF1F2328;
 
 	// --- colour maths ----------------------------------------------------------
 
@@ -141,8 +157,14 @@ public final class Ui {
 	public static float px() {
 		Minecraft mc = Minecraft.getInstance();
 		int scaled = mc.getWindow().getGuiScaledWidth();
-		return scaled <= 0 ? 1f : mc.getWindow().getWidth() / (float) scaled;
+		return (scaled <= 0 ? 1f : mc.getWindow().getWidth() / (float) scaled) * zoom;
 	}
+
+	/**
+	 * A screen drawn smaller than the GUI scale (the MangoClient menu, see MangoConfigScreen.ZOOM) sets this while it draws, under a
+	 * matching scale on the matrix: real pixels per drawing unit are then the GUI scale times this, so shapes stay pixel-exact.
+	 */
+	public static float zoom = 1f;
 
 	// --- batching ---------------------------------------------------------------
 
@@ -281,13 +303,12 @@ public final class Ui {
 		return c;
 	}
 
-	/** A rounded rectangle, anti-aliased. Coordinates are GUI pixels and may be fractional. */
-	public static void round(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float r, int argb) {
-		roundGradient(ctx, x, y, w, h, r, argb, argb);
+	/** A rounded rectangle, anti-aliased (only circles still use it). */
+	private static void rounded(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float r, int argb) {
+		roundedGradient(ctx, x, y, w, h, r, argb, argb);
 	}
 
-	/** A rounded rectangle with a vertical gradient from {@code top} to {@code bottom}. */
-	public static void roundGradient(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float r, int top, int bottom) {
+	private static void roundedGradient(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float r, int top, int bottom) {
 		if (w <= 0 || h <= 0) return;
 		top = a(top);
 		bottom = a(bottom);
@@ -332,12 +353,101 @@ public final class Ui {
 		endPhysical(ctx);
 	}
 
+	// --- notched shapes (the launcher's look) -----------------------------------------------------
+
+	/**
+	 * A box whose top-right and bottom-left corners are cut at 45 degrees by {@code n} GUI pixels ({@code n} = 0: a plain square box),
+	 * the launcher's `.notch`. Drawn per real pixel; the diagonal's edge pixels are half covered, so the cut is smooth.
+	 */
+	public static void round(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float n, int argb) {
+		roundGradient(ctx, x, y, w, h, n, argb, argb);
+	}
+
+	/** {@link #round} with a vertical gradient from {@code top} to {@code bottom}. */
+	public static void roundGradient(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float n, int top, int bottom) {
+		if (w <= 0 || h <= 0) return;
+		top = a(top);
+		bottom = a(bottom);
+		if ((top >>> 24) == 0 && (bottom >>> 24) == 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round((x + w) * s) - X;
+		int H = Math.round((y + h) * s) - Y;
+		int nn = Math.max(0, Math.min(Math.round(n * s), Math.min(W, H) / 2));
+		boolean flat = top == bottom;
+		if (nn == 0) {
+			if (flat) quad(X, Y, X + W, Y + H, top);
+			else quad(X, Y, X + W, Y + H, top, bottom);
+		} else {
+			if (H - 2 * nn > 0) {
+				if (flat) quad(X, Y + nn, X + W, Y + H - nn, top);
+				else quad(X, Y + nn, X + W, Y + H - nn, colourAt(top, bottom, nn, H), colourAt(top, bottom, H - nn, H));
+			}
+			for (int i = 0; i < nn; i++) {
+				// top rows: the right end is cut; the pixel the diagonal crosses is half covered
+				int ct = flat ? top : colourAt(top, bottom, i, H);
+				int r = W - nn + i;
+				quad(X, Y + i, X + r, Y + i + 1, ct);
+				quad(X + r, Y + i, X + r + 1, Y + i + 1, times(ct, 0.5f));
+				// bottom rows: the left end is cut
+				int row = H - 1 - i;
+				int cb = flat ? top : colourAt(top, bottom, row, H);
+				int l = nn - i;
+				quad(X + l, Y + row, X + W, Y + row + 1, cb);
+				quad(X + l - 1, Y + row, X + l, Y + row + 1, times(cb, 0.5f));
+			}
+		}
+		flushQuads(ctx);
+		endPhysical(ctx);
+	}
+
+	/** The outline of a {@link #round} box, {@code thickness} GUI pixels (never thinner than one real pixel), drawn along the cuts too. */
+	public static void roundBorder(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float n, float thickness, int argb) {
+		if (w <= 0 || h <= 0) return;
+		argb = a(argb);
+		if ((argb >>> 24) == 0) return;
+		float s = beginPhysical(ctx);
+		int X = Math.round(x * s);
+		int Y = Math.round(y * s);
+		int W = Math.round((x + w) * s) - X;
+		int H = Math.round((y + h) * s) - Y;
+		int t = Math.max(1, Math.round(thickness * s));
+		int nn = Math.max(0, Math.min(Math.round(n * s), Math.min(W, H) / 2));
+		float diag = t * 1.4142f; // the band along a 45 degree cut is t * sqrt(2) wide in a row
+		for (int i = 0; i < H; i++) {
+			// outer span of the row
+			int L = 0, R = W;
+			if (i < nn) R = W - nn + i + 1;
+			if (H - 1 - i < nn) L = nn - (H - 1 - i) - 1;
+			// inner span (the fill area): none on the top and bottom bands
+			if (i < t || i >= H - t) {
+				quad(X + L, Y + i, X + R, Y + i + 1, argb);
+				continue;
+			}
+			float li = t, ri = W - t;
+			if (i < nn + t) ri = Math.min(ri, W - nn + i - diag + 1);
+			if (H - 1 - i < nn + t) li = Math.max(li, nn - (H - 1 - i) + diag - 1);
+			int Li = Math.max(L, Math.round(li));
+			int Ri = Math.min(R, Math.round(ri));
+			if (Ri <= Li) {
+				quad(X + L, Y + i, X + R, Y + i + 1, argb);
+			} else {
+				quad(X + L, Y + i, X + Li, Y + i + 1, argb);
+				quad(X + Ri, Y + i, X + R, Y + i + 1, argb);
+			}
+		}
+		flushQuads(ctx);
+		endPhysical(ctx);
+	}
+
 	private static int colourAt(int top, int bottom, int row, int height) {
 		return mix(top, bottom, height <= 1 ? 0f : row / (float) (height - 1));
 	}
 
-	/** A rounded outline; {@code thickness} is in GUI pixels, and never thinner than one real pixel. */
-	public static void roundBorder(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float r, float thickness, int argb) {
+	/** A rounded outline (unused by the launcher look, kept for circles' rings). */
+	@SuppressWarnings("unused")
+	private static void roundedBorder(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float r, float thickness, int argb) {
 		if (w <= 0 || h <= 0) return;
 		argb = a(argb);
 		if ((argb >>> 24) == 0) return;
@@ -384,7 +494,7 @@ public final class Ui {
 	}
 
 	public static void circle(GuiGraphicsExtractor ctx, float cx, float cy, float radius, int argb) {
-		round(ctx, cx - radius, cy - radius, radius * 2, radius * 2, radius, argb);
+		rounded(ctx, cx - radius, cy - radius, radius * 2, radius * 2, radius, argb);
 	}
 
 	/** A soft drop shadow under a rounded box: layers of fading rounded rectangles. */
@@ -466,7 +576,7 @@ public final class Ui {
 	public enum Weight {
 		REGULAR("ui"), SEMIBOLD("ui_semibold"), BOLD("ui_bold");
 
-		final Identifier font;
+		public final Identifier font;
 
 		Weight(String id) {
 			this.font = Identifier.fromNamespaceAndPath("mangoconfig", id);
@@ -572,10 +682,23 @@ public final class Ui {
 		if (!visible(c)) return;
 		Compat.push(ctx);
 		Compat.translate(ctx, x, y);
-		Compat.scale(ctx, scale, scale);
-		ctx.text(tr, styled(s, weight), 0, 0, c, false);
+		// Big headings come from the large cut of the display face (ui_bold_xl, rasterised at 21 px) scaled down, never from the
+		// 10 px one scaled up: blown-up glyphs are the blocky edges the menus used to have.
+		if (weight == Weight.BOLD && scale > 1.15f) {
+			float k = scale * BOLD_SIZE / XL_SIZE;
+			Compat.scale(ctx, k, k);
+			ctx.text(tr, Component.literal(s).setStyle(Compat.withFont(Style.EMPTY, XL)), 0, 0, c, false);
+		} else {
+			Compat.scale(ctx, scale, scale);
+			ctx.text(tr, styled(s, weight), 0, 0, c, false);
+		}
 		Compat.pop(ctx);
 	}
+
+	/** Pixel sizes of ui_bold.json and ui_bold_xl.json. */
+	private static final float BOLD_SIZE = 10f;
+	private static final float XL_SIZE = 21f;
+	private static final Identifier XL = Identifier.fromNamespaceAndPath("mangoconfig", "ui_bold_xl");
 
 	public static void centred(GuiGraphicsExtractor ctx, Font tr, String s, int cx, int y, int argb, Weight weight) {
 		text(ctx, tr, s, cx - width(tr, s, weight) / 2, y, argb, weight);
@@ -586,8 +709,14 @@ public final class Ui {
 	}
 
 	/** Text with a soft shadow under it, for text over the panorama or the world. */
+	/** Text over the panorama: a soft dark halo under it (no hard 1 px offset copy, that read as doubled text). */
 	public static void shadowed(GuiGraphicsExtractor ctx, Font tr, Component t, float x, float y, float scale, int argb, Weight weight) {
-		text(ctx, tr, t.getString(), x + 0.6f * scale, y + 0.8f * scale, scale, times(0xFF000000, ((argb >>> 24) & 0xFF) / 255f * 0.45f), weight);
+		int halo = times(0xFF000000, ((argb >>> 24) & 0xFF) / 255f * 0.18f);
+		float d = 0.5f * scale;
+		text(ctx, tr, t.getString(), x - d, y, scale, halo, weight);
+		text(ctx, tr, t.getString(), x + d, y, scale, halo, weight);
+		text(ctx, tr, t.getString(), x, y - d, scale, halo, weight);
+		text(ctx, tr, t.getString(), x, y + d, scale, halo, weight);
 		text(ctx, tr, t.getString(), x, y, scale, argb, weight);
 	}
 
@@ -614,69 +743,88 @@ public final class Ui {
 		int X = Math.round(x * s);
 		int Y = Math.round(y * s);
 		int S = Math.max(1, Math.round(size * s));
-		Compat.drawTextureTinted(ctx, id, X, Y, S, S, c);
+		Compat.drawTextureTinted(ctx, sized(id, S), X, Y, S, S, c);
 		endPhysical(ctx);
+	}
+
+	/** The icon sizes tools/generate-icons.js renders next to every 64 px icon, smallest first. */
+	private static final int[] ICON_SIZES = {16, 24, 32, 48};
+	private static final Map<Identifier, Identifier[]> SIZED = new HashMap<>();
+
+	/**
+	 * The variant of one of our icons that is drawn {@code px} real pixels wide: the smallest rendered size at least that large, so it
+	 * is only ever shrunk a little (with linear filtering, see the .mcmeta files). Other textures (the pixel mango, skins) as they are.
+	 */
+	private static Identifier sized(Identifier id, int px) {
+		String path = id.getPath();
+		if (!id.getNamespace().equals("mangoconfig") || !(path.startsWith("textures/ui/") || path.startsWith("textures/icons/"))
+			|| path.endsWith("_logo.png") || path.contains("loader_")) return id;
+		Identifier[] variants = SIZED.computeIfAbsent(id, k -> {
+			Identifier[] v = new Identifier[ICON_SIZES.length];
+			String base = path.substring(0, path.length() - ".png".length());
+			for (int i = 0; i < ICON_SIZES.length; i++) v[i] = Identifier.fromNamespaceAndPath("mangoconfig", base + "_s" + ICON_SIZES[i] + ".png");
+			return v;
+		});
+		for (int i = 0; i < ICON_SIZES.length; i++) if (ICON_SIZES[i] >= px) return variants[i];
+		return id;
 	}
 
 	// --- controls ---------------------------------------------------------------
 
-	/** A pill switch; {@code p} is how far on it is (0..1, eased), so the knob glides. */
+	/**
+	 * The launcher's switch (Toggle.svelte): a square --ink-4 track with a --line border and a square --paper-dim thumb; on, the track
+	 * is the accent and the thumb --on-fill. {@code p} is how far on it is (0..1, eased), so the thumb glides.
+	 */
 	public static void toggle(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float p, float hover) {
-		int track = mix(mix(TRACK, 0xFF34363E, hover), ACCENT, p);
-		round(ctx, x, y, w, h, h / 2f, track);
+		int track = mix(TRACK, ACCENT, p);
+		round(ctx, x, y, w, h, 0f, track);
+		roundBorder(ctx, x, y, w, h, 0f, 0.5f, mix(mix(BORDER, BORDER_HI, hover), ACCENT, p));
 		float k = h - 4f;
 		float kx = x + 2f + (w - h) * p;
-		circle(ctx, kx + k / 2f + 0.2f, y + 2f + k / 2f + 0.4f, k / 2f, 0x40000000);
-		circle(ctx, kx + k / 2f, y + 2f + k / 2f, k / 2f, mix(0xFFD9DBE0, 0xFFFFFFFF, p));
+		round(ctx, kx, y + 2f, k, k, 0f, mix(TEXT_2, ON_ACCENT, p));
 	}
 
-	/** A slider: a rounded track filled up to {@code f}, and a round knob. */
+	/** A slider: a square --ink-4 track filled with the accent up to {@code f}, and a square --paper thumb. */
 	public static void slider(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float f, float hover) {
 		f = Math.max(0f, Math.min(1f, f));
-		float th = 4f;
+		float th = 3f;
 		float ty = y + (h - th) / 2f;
-		round(ctx, x, ty, w, th, th / 2f, TRACK);
-		if (f > 0f) roundGradient(ctx, x, ty, Math.max(th, w * f), th, th / 2f, ACCENT_HOVER, ACCENT);
-		float kr = 4.5f + hover * 0.8f;
-		float kx = x + w * f;
-		if (hover > 0f) circle(ctx, kx, y + h / 2f, kr + 3f * hover, withAlpha(ACCENT, Math.round(0x40 * hover)));
-		circle(ctx, kx, y + h / 2f + 0.4f, kr, 0x50000000);
-		circle(ctx, kx, y + h / 2f, kr, 0xFFFFFFFF);
-		circle(ctx, kx, y + h / 2f, kr - 2f, ACCENT);
+		round(ctx, x, ty, w, th, 0f, TRACK);
+		if (f > 0f) round(ctx, x, ty, w * f, th, 0f, ACCENT);
+		float k = 7f + hover;
+		float kx = x + w * f - k / 2f;
+		round(ctx, kx, y + (h - k) / 2f, k, k, 0f, mix(TEXT_2, TEXT, hover));
 	}
 
-	/** A text field or dropdown face. */
+	/** A text field or dropdown face: --ink-1 with a --line border, --paper-mute under the cursor, the accent while typing. */
 	public static void field(GuiGraphicsExtractor ctx, float x, float y, float w, float h, boolean focused, float hover) {
-		round(ctx, x, y, w, h, Math.min(R, h / 2f), FIELD);
-		roundBorder(ctx, x, y, w, h, Math.min(R, h / 2f), focused ? 1f : 0.5f,
-			focused ? ACCENT : mix(BORDER, BORDER_HI, hover));
+		round(ctx, x, y, w, h, 0f, FIELD);
+		roundBorder(ctx, x, y, w, h, 0f, focused ? 1f : 0.5f, focused ? ACCENT : mix(BORDER, BORDER_HI, hover));
 	}
 
-	/** A quiet button: a raised surface that lights up under the cursor. */
+	/** The launcher's `.btn`: a square --ink-3 button with a --line border, --ink-4 under the cursor. */
 	public static void button(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float hover) {
-		round(ctx, x, y, w, h, Math.min(R, h / 2f), mix(0xFF1D1F25, 0xFF282A32, hover));
-		roundBorder(ctx, x, y, w, h, Math.min(R, h / 2f), 0.5f, mix(BORDER, BORDER_HI, hover));
+		round(ctx, x, y, w, h, 0f, mix(BUTTON, BUTTON_HOVER, hover));
+		roundBorder(ctx, x, y, w, h, 0f, 0.5f, BORDER);
 	}
 
-	/** The one primary action: an accent gradient. */
+	/** The launcher's `.btn.accent`: the one primary action, notched and filled with the accent. */
 	public static void accentButton(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float hover) {
-		float r = Math.min(R, h / 2f);
-		if (hover > 0f) glow(ctx, x, y, w, h, r, ACCENT, hover * 0.8f);
-		roundGradient(ctx, x, y, w, h, r, mix(ACCENT_HOVER, 0xFFFFFFFF, hover * 0.1f), mix(ACCENT, ACCENT_DEEP, 1f - hover * 0.5f));
+		round(ctx, x, y, w, h, NS, mix(ACCENT, ACCENT_HOVER, hover));
 	}
 
 	public static void scrollbar(GuiGraphicsExtractor ctx, float x, float top, float bottom, float barY, float barH, float hover) {
-		float w = 3f + hover;
-		round(ctx, x, barY, w, barH, w / 2f, withAlpha(0xFFFFFFFF, Math.round(0x30 + 0x40 * hover)));
+		float w = 3f;
+		round(ctx, x, barY, w, barH, 0f, mix(BORDER, BORDER_HI, hover));
 	}
 
-	/** A floating label (tooltip, hint plate). */
+	/** A floating plate (hint, small popover): --ink-2, notched, with a --line border. */
 	public static void plate(GuiGraphicsExtractor ctx, float x, float y, float w, float h) {
-		shadow(ctx, x, y, w, h, 5f, 0.6f);
-		box(ctx, x, y, w, h, 5f, 0xF2141519, BORDER_HI);
+		shadow(ctx, x, y, w, h, NS, 0.6f);
+		box(ctx, x, y, w, h, NS, 0xFF16181C, BORDER);
 	}
 
-	/** A tooltip at the mouse, kept on screen; long text wraps to a second and third line. */
+	/** A tooltip at the mouse, kept on screen: the launcher's, a square --paper plate with --ink-0 text; long text wraps (3 lines). */
 	public static void tooltip(GuiGraphicsExtractor ctx, Font tr, String s, int mx, int my, int screenW, int screenH) {
 		List<String> lines = wrap(tr, s, 200, 3, Weight.REGULAR);
 		int w = 0;
@@ -685,29 +833,32 @@ public final class Ui {
 		int h = 8 + lines.size() * 10;
 		int x = Math.min(mx + 10, screenW - w - 4);
 		int y = Math.max(4, Math.min(my - h - 6, screenH - h - 4));
-		plate(ctx, x, y, w, h);
-		for (int i = 0; i < lines.size(); i++) text(ctx, tr, lines.get(i), x + 6, y + 5 + i * 10, TEXT_2);
+		round(ctx, x, y, w, h, 0f, TEXT);
+		for (int i = 0; i < lines.size(); i++) text(ctx, tr, lines.get(i), x + 6, y + 5 + i * 10, 0xFF0B0C0E);
 	}
 
-	/** A segmented control; returns nothing, hit-test with {@link #segmentWidth}. */
+	/**
+	 * The launcher's segmented control (Seg.svelte): a notched --ink-1 frame with a --line border, segments split by --line-soft, the
+	 * chosen one --ink-4 with a 2 px accent bar at its foot that slides between segments. Hit-test with {@link #segmentWidth}.
+	 */
 	public static void segments(GuiGraphicsExtractor ctx, Font tr, float x, float y, float h, String[] labels,
 			float chosenPos, int hovered) {
 		float total = segmentsWidth(tr, labels);
-		round(ctx, x, y, total, h, Math.min(R, h / 2f), FIELD);
-		roundBorder(ctx, x, y, total, h, Math.min(R, h / 2f), 0.5f, BORDER);
-		// The highlight slides between segments.
+		box(ctx, x, y, total, h, NS, FIELD, BORDER);
 		int lo = (int) Math.floor(chosenPos);
 		int hi = Math.min(labels.length - 1, lo + 1);
 		float t = chosenPos - lo;
-		float sx = x + 2 + offset(tr, labels, lo) * (1 - t) + offset(tr, labels, hi) * t;
+		float sx = x + offset(tr, labels, lo) * (1 - t) + offset(tr, labels, hi) * t;
 		float sw = segmentWidth(tr, labels[lo]) * (1 - t) + segmentWidth(tr, labels[hi]) * t;
-		round(ctx, sx, y + 2, sw - 4, h - 4, Math.min(R - 1, (h - 4) / 2f), ACCENT_QUIET);
+		round(ctx, sx + 0.5f, y + 0.5f, sw - 1f, h - 1f, 0f, TRACK);
+		round(ctx, sx + 4f, y + h - 1.5f, sw - 8f, 1f, 0f, ACCENT);
 		float cx = x;
 		for (int i = 0; i < labels.length; i++) {
 			int w = segmentWidth(tr, labels[i]);
+			if (i > 0) vline(ctx, cx, y + 1, h - 2, LINE_SOFT);
 			boolean on = Math.round(chosenPos) == i;
-			int colour = on ? ACCENT : i == hovered ? TEXT : TEXT_3;
-			centred(ctx, tr, labels[i], Math.round(cx + w / 2f), Math.round(y + (h - 8) / 2f), colour, Weight.SEMIBOLD);
+			int colour = on ? TEXT : i == hovered ? TEXT : TEXT_2;
+			centred(ctx, tr, labels[i], Math.round(cx + w / 2f), Math.round(y + (h - 8) / 2f), colour, Weight.REGULAR);
 			cx += w;
 		}
 	}
@@ -719,7 +870,7 @@ public final class Ui {
 	}
 
 	public static int segmentWidth(Font tr, String label) {
-		return width(tr, label, Weight.SEMIBOLD) + 16;
+		return width(tr, label, Weight.REGULAR) + 18;
 	}
 
 	public static int segmentsWidth(Font tr, String[] labels) {

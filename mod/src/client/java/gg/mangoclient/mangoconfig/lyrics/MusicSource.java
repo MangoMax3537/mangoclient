@@ -14,4 +14,15 @@ public interface MusicSource {
 
 	/** One short line for the settings screen: connected, waiting, the error, ... */
 	String status();
+
+	/** Starts again (a setting it was started with changed). */
+	default void restart() {
+		stop();
+		start();
+	}
+
+	/** Called every frame while wanted: starts it again when it stopped by itself. */
+	default void keepAlive() {
+		if (!running()) start();
+	}
 }

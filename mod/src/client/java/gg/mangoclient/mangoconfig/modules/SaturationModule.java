@@ -17,7 +17,7 @@ public class SaturationModule extends TextModule {
 	private final Option.Bool food = new Option.Bool("food", "Show food level", false);
 
 	public SaturationModule() {
-		super("saturation", "Saturation", "The hidden saturation behind the hunger bar.", false, 0.5f, 0.9f);
+		super("saturation", "Saturation", "Saturation in the HUD", false, 0.5f, 0.9f);
 		options.add(label);
 		options.add(food);
 	}

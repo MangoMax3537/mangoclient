@@ -48,6 +48,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   e('app', 'accounts', 'accounts', 'nav.accounts', ['account', 'accounts', 'konto', 'konten', 'login', 'anmelden', 'microsoft', 'offline', 'skin'], 'settings.accounts.hint'),
   e('app', 'game', 'ram', 'settings.ram', ['ram', 'memory', 'speicher', 'arbeitsspeicher', 'heap', 'xmx', 'gb', 'gigabyte'], 'settings.ramHint'),
   e('app', 'game', 'javaArgs', 'settings.javaArgs', ['java', 'jvm', 'args', 'arguments', 'argumente', 'flags', 'runtime', 'parameter', 'xx'], 'settings.javaArgsHint'),
+  e('app', 'game', 'chromiumMenu', 'settings.chromiumMenu', ['mangoconfig', 'menü', 'menu', 'ingame', 'chromium', 'cosmetics', 'launcher'], 'settings.chromiumMenuHint'),
   e('app', 'game', 'fullscreen', 'settings.fullscreen', ['fullscreen', 'vollbild', 'fenster', 'window', 'resolution', 'auflösung', 'bildschirm', 'display'], 'settings.fullscreenHint'),
   e('app', 'game', 'windowSize', 'settings.windowSize', ['resolution', 'auflösung', 'size', 'größe', 'width', 'height', 'breite', 'höhe', 'fenster', 'window', 'pixel'], 'settings.windowSizeHint'),
   e('app', 'backups', 'autoSnapshot', 'settings.autoSnapshot', ['backup', 'snapshot', 'sicherung', 'restore', 'wiederherstellen', 'rollback', 'zurück'], 'settings.autoSnapshotHint'),

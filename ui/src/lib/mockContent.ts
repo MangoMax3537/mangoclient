@@ -6,7 +6,7 @@ import {
   accepts, catalogFor, compat, hash, metaOf, packMeta, rowOfSlug, sizeOf, typeOfSlug, UPDATE_NEW_DEPS,
 } from './mockCatalog';
 import type {
-  ApiEvents, ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget, LogEntry, ProfileView, ProjectDetail, ProjectHit,
+  ApiEvents, ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget, LogEntry, ProfileView, AuthorProfile, ProjectDetail, ProjectHit,
   ProjectType, ProjectVersion, Screenshot, ServerEntry, ServerStatus, StatsSummary, StorageKey, StorageUsage, UpdateInfo, UpdateStatus,
 } from './types';
 
@@ -24,7 +24,7 @@ export interface MockCtx {
 
 export type Part2 = Pick<Api,
   'contentList' | 'contentMeta' | 'contentToggle' | 'contentUninstall' | 'contentCheckUpdates' | 'contentOpenFolder' | 'searchProjects'
-  | 'projectDetail' | 'projectVersions' | 'installTargets' | 'installPlan' | 'installApply' | 'installApplyMany' | 'modpackPlan' | 'modpackInstall'
+  | 'projectDetail' | 'authorProfile' | 'ingameBackground' | 'projectVersions' | 'installTargets' | 'installPlan' | 'installApply' | 'installApplyMany' | 'modpackPlan' | 'modpackInstall'
   | 'serversList' | 'serversPingAll' | 'serversPing' | 'serversAdd' | 'serversUpdate' | 'serversRemove' | 'serversStar' | 'screenshotsList'
   | 'screenshotAction' | 'logsList' | 'logsRead' | 'logsUpload' | 'logsDelete' | 'statsSummary' | 'storageUsage' | 'storageClear'
   | 'updateStatus' | 'updateCheck' | 'updateInstall'>;
@@ -347,6 +347,16 @@ export function createContentApi(ctx: MockCtx): Part2 {
       const page = hits.slice(offset, offset + (params.limit ?? 20));
       for (const h of page) h.installedIn = ctx.profiles().filter((p) => listFor(p.id).some((i) => i.projectId === h.slug)).map((p) => p.id);
       return { hits: page, total, offset };
+    },
+    async ingameBackground(): Promise<void> {},
+    async authorProfile({ source, name }): Promise<AuthorProfile> {
+      await sleep(160);
+      const ids = ['sodium', 'lithium', 'iris', 'modmenu', 'fabric-api'];
+      const projects = ids.map((id) => ({ ...toHit(id, now), author: name })).sort((a, b) => b.downloads - a.downloads);
+      return {
+        source, id: `u-${name}`, name, avatarUrl: null, bio: 'Mock creator. Makes mods for fun.', url: `https://modrinth.com/user/${name}`,
+        downloads: projects.reduce((s, p) => s + p.downloads, 0), projects,
+      };
     },
     async projectDetail({ projectId }): Promise<ProjectDetail> {
       await sleep(180);

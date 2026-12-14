@@ -27,7 +27,7 @@ public final class BundledAssets {
 	private static final String[] LISTED = {"post_effect", "shaders/post", "font"};
 
 	/** The font definitions in the jar; fonts are found by listing assets/<ns>/font. */
-	private static final String[] FONTS = {"mango", "client", "client_display", "ui", "ui_semibold", "ui_bold"};
+	private static final String[] FONTS = {"mango", "client", "client_display", "ui", "ui_semibold", "ui_bold", "ui_bold_xl"};
 
 	private static Map<String, Map<Identifier, Resource>> listed;
 

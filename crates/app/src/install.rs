@@ -7,9 +7,9 @@ use crate::content::{has_foreign_provider, valid_project_ref, InstallReporter, P
 use crate::error::{AppError, Res};
 use crate::events::{Event, LaunchLogEvent, LogLevelName};
 use crate::models::{
-    BatchResult, ContentItem, ContentType, InstallPlan, InstallPlanItem, InstallTarget,
-    ModpackPlan, PlanConflict, PlanRole, ProjectDetail, ProjectVersion, SearchParams, SearchResult,
-    TargetReason, TargetState, UpdateStep,
+    AuthorProfile, BatchResult, ContentItem, ContentType, InstallPlan, InstallPlanItem,
+    InstallTarget, ModpackPlan, PlanConflict, PlanRole, ProjectDetail, ProjectVersion,
+    SearchParams, SearchResult, TargetReason, TargetState, UpdateStep,
 };
 use crate::service::{lock, now_ms, AppService};
 use crate::source::{
@@ -180,6 +180,40 @@ impl AppService {
         let mut detail = src.detail(&project_id, &installed).await?;
         detail.body = proxy_body_images(&detail.body, |u| self.check_icon_host(u).is_ok());
         Ok(detail)
+    }
+
+    /// The background the launcher window shows now, for the in-game menu (see game_bridge). Checked: a wallpaper id, a profile id.
+    pub async fn ingame_background(
+        &self,
+        kind: String,
+        id: Option<String>,
+        profile_id: Option<String>,
+    ) -> Res<()> {
+        let ok = match kind.as_str() {
+            "wallpaper" => id.as_deref().is_some_and(mango_core::is_wallpaper_id),
+            "custom" => profile_id
+                .as_deref()
+                .is_some_and(mango_core::paths::is_canonical_uuid),
+            "panorama" | "none" | "auto" => true,
+            _ => false,
+        };
+        if !ok {
+            return Err(AppError::validation("Unknown background"));
+        }
+        crate::game_bridge::set_launcher_background(kind, id, profile_id);
+        Ok(())
+    }
+
+    /// A creator's profile and projects, from the source the project came from (Modrinth today).
+    pub async fn author_profile(&self, source: String, name: String) -> Res<AuthorProfile> {
+        match source.as_str() {
+            "modrinth" => {
+                self.source()
+                    .author_profile(&name, &self.installed_index())
+                    .await
+            }
+            _ => Err(AppError::validation("Unknown source")),
+        }
     }
 
     pub async fn project_versions(

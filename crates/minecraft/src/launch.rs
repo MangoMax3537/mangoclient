@@ -108,6 +108,8 @@ pub struct LaunchInput {
     pub preset: Preset,
     pub global_java_args: String,
     pub profile_java_args: String,
+    /// JVM arguments the launcher adds itself, one per entry (kept whole: a path in one may contain spaces).
+    pub extra_jvm_args: Vec<String>,
     pub fullscreen: bool,
     /// 0 means the default (1280).
     pub width: u32,
@@ -343,6 +345,7 @@ pub fn build_launch_command(input: &LaunchInput) -> LaunchCommand {
     for extra in [&input.global_java_args, &input.profile_java_args] {
         jvm.extend(extra.split_whitespace().map(String::from));
     }
+    jvm.extend(input.extra_jvm_args.iter().cloned());
 
     let mut game: Vec<String> = match version
         .get("arguments")
@@ -431,6 +434,7 @@ mod tests {
             preset: Preset::Balanced,
             global_java_args: "-Dg=1  -Dh=2".into(),
             profile_java_args: " -Dp=3 ".into(),
+            extra_jvm_args: Vec::new(),
             fullscreen: false,
             width: 0,
             height: 0,
@@ -504,6 +508,17 @@ mod tests {
         );
         assert_eq!(&a[enc + 11..enc + 14], ["-Dg=1", "-Dh=2", "-Dp=3"]);
         assert_eq!(a[enc + 14], "net.minecraft.Main");
+    }
+
+    #[test]
+    fn launcher_jvm_args_stay_whole() {
+        let mut i = input(modern());
+        i.extra_jvm_args = vec!["-Dmangoconfig.cef=/home/a b/chromium".into()];
+        let cmd = build_launch_command(&i);
+        let a = &cmd.args;
+        let p = a.iter().position(|x| x == "-Dp=3").unwrap();
+        assert_eq!(a[p + 1], "-Dmangoconfig.cef=/home/a b/chromium");
+        assert_eq!(a[p + 2], "net.minecraft.Main");
     }
 
     #[test]

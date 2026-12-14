@@ -456,6 +456,7 @@ pub async fn run(paths: &Paths, args: Args) -> Res<()> {
         preset: Preset::from_name(&config.performance_preset),
         global_java_args: config.java_args.clone(),
         profile_java_args: profile.java_args.clone(),
+        extra_jvm_args: Vec::new(),
         fullscreen: config.fullscreen,
         width: config.width,
         height: config.height,

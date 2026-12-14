@@ -18,7 +18,7 @@ public class MemoryModule extends TextModule {
 	private final Option.Bool warn = new Option.Bool("warn", "Colour when nearly full", true);
 
 	public MemoryModule() {
-		super("memory", "Memory", "How much RAM the game is using.", false, 0.01f, 0.18f);
+		super("memory", "Memory", "RAM use in the HUD", false, 0.01f, 0.18f);
 		options.add(percent);
 		options.add(total);
 		options.add(warn);

@@ -17,7 +17,7 @@ public class PotionsModule extends HudModule {
 	private final Option.Range warnAt = new Option.Range("warn", "Warn below", 10, 0, 60, " s");
 
 	public PotionsModule() {
-		super("potions", "Effects", "Active status effects.", false, 0.86f, 0.18f);
+		super("potions", "Effects", "Active effects in the HUD", false, 0.86f, 0.18f);
 		options.add(showDuration);
 		options.add(warnAt);
 	}

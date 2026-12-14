@@ -155,6 +155,60 @@ pub(crate) fn write_to_instance(paths: &Paths, profile: &Profile, loadout: &Load
     }
 }
 
+/// The loadout an instance's MangoConfig settings hold (what was worn in that game), `None` when they have none.
+pub(crate) fn read_from_instance(paths: &Paths, profile: &Profile) -> Option<Loadout> {
+    if !matches!(profile.loader, Loader::Fabric | Loader::Quilt) {
+        return None;
+    }
+    let path = paths
+        .instance_dir(&profile.id)
+        .ok()?
+        .join("config")
+        .join("mangoconfig.json");
+    let root: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let mods = root.get("mods")?;
+    let get = |k: &str| mods.get(k).and_then(Value::as_str).map(str::to_string);
+    Some(Loadout {
+        cape: get("cosmeticCape")?,
+        wings: get("cosmeticWings").unwrap_or_default(),
+        hat: get("cosmeticHat").unwrap_or_default(),
+    })
+}
+
+/// A loadout chosen in the game (its MangoConfig menu) becomes the launcher's: saved and written into every Fabric / Quilt instance, so
+/// the next launch does not put the old one back. Ids the catalogue does not know keep the launcher's. True when anything changed.
+pub(crate) fn adopt(paths: &Paths, profiles: &[Profile], from_game: &Loadout) -> bool {
+    let now = load(paths);
+    let pick = |slot: &str, game: &str, old: &str| {
+        if game.is_empty() || need_of(slot, game).is_some() {
+            game.to_string()
+        } else {
+            old.to_string()
+        }
+    };
+    let next = Loadout {
+        cape: pick("cape", &from_game.cape, &now.cape),
+        wings: pick("wings", &from_game.wings, &now.wings),
+        hat: pick("hat", &from_game.hat, &now.hat),
+    };
+    if next == now {
+        return false;
+    }
+    match serde_json::to_vec_pretty(&next) {
+        Ok(bytes) => {
+            if let Err(e) = write_atomic(&file(paths), &bytes) {
+                tracing::warn!("cosmetics from the game not saved: {e}");
+                return false;
+            }
+        }
+        Err(_) => return false,
+    }
+    for p in profiles {
+        write_to_instance(paths, p, &next);
+    }
+    true
+}
+
 /// Rank lookups are cached: the list changes rarely.
 const RANK_TTL: Duration = Duration::from_secs(10 * 60);
 
@@ -318,5 +372,31 @@ mod tests {
         std::fs::write(&cfg, b"{}").unwrap();
         write_to_instance(&paths, &p, &l);
         assert_eq!(std::fs::read(&cfg).unwrap(), b"{}");
+    }
+
+    #[test]
+    fn a_pick_made_in_the_game_becomes_the_launchers() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::new(tmp.path());
+        let mut p = Profile::new("3f1c2a7e-5b1d-4c0a-9d51-0a6f5e2b7c11".into(), 0);
+        p.loader = Loader::Fabric;
+        let profiles = vec![p.clone()];
+        let worn = Loadout {
+            cape: "ember".into(),
+            wings: "".into(),
+            hat: "unknown-hat".into(),
+        };
+        assert!(adopt(&paths, &profiles, &worn));
+        let l = load(&paths);
+        assert_eq!(l.cape, "ember");
+        // an id the catalogue does not know keeps the launcher's (here none)
+        assert_eq!(l.hat, "");
+        // the instance has it too, and reads back the same
+        assert_eq!(
+            read_from_instance(&paths, &p).map(|x| x.cape).as_deref(),
+            Some("ember")
+        );
+        // the same pick again changes nothing
+        assert!(!adopt(&paths, &profiles, &l));
     }
 }

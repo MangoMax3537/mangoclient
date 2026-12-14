@@ -67,6 +67,24 @@ pub struct ProjectDetail {
     pub issues_url: Option<String>,
 }
 
+/// A creator's profile as the side panel shows it: who they are and what they made, from the source the project came from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthorProfile {
+    /// Where the profile is from: `modrinth` (later `curseforge`).
+    pub source: String,
+    pub id: String,
+    pub name: String,
+    /// Avatar through the image protocol; `None` when the creator has none.
+    pub avatar_url: Option<String>,
+    pub bio: String,
+    /// Their public page, for "open on Modrinth".
+    pub url: String,
+    pub downloads: u64,
+    /// Their projects, most downloaded first.
+    pub projects: Vec<ProjectHit>,
+}
+
 /// One update of `install_apply_many`: a project and the build to install (`None` = the best one).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

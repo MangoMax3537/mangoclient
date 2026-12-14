@@ -7,7 +7,7 @@
 use crate::content::{hit_from_search, loader_accepts, public_icon, valid_project_ref};
 use crate::error::{AppError, Res};
 use crate::models::{
-    ContentMeta, ContentType, ProjectDetail, ProjectHit, SearchParams, SearchResult,
+    AuthorProfile, ContentMeta, ContentType, ProjectDetail, ProjectHit, SearchParams, SearchResult,
 };
 use mango_core::{Loader, ModType};
 use mango_modrinth as modrinth;
@@ -292,7 +292,102 @@ impl ModrinthSource {
     }
 }
 
+/// A Modrinth project as a [`ProjectHit`] (detail and the creator's project list share it).
+fn project_hit(
+    project: &modrinth::Project,
+    author: String,
+    installed: &InstalledIndex,
+) -> ProjectHit {
+    let x = &project.extra;
+    let str_of = |k: &str| x.get(k).and_then(Value::as_str).map(str::to_string);
+    let strings = |k: &str| -> Vec<String> {
+        x.get(k)
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    ProjectHit {
+        project_id: project.id.clone(),
+        slug: project.slug.clone(),
+        title: project.title.clone(),
+        author,
+        description: str_of("description").unwrap_or_default(),
+        kind: project.project_type.clone(),
+        icon_url: project.icon_url.as_deref().and_then(public_icon),
+        downloads: x.get("downloads").and_then(Value::as_u64).unwrap_or(0),
+        follows: x.get("followers").and_then(Value::as_u64).unwrap_or(0),
+        categories: strings("categories"),
+        game_versions: strings("game_versions"),
+        loaders: strings("loaders"),
+        date_modified: str_of("updated").unwrap_or_default(),
+        installed_in: installed.get(&project.id).cloned().unwrap_or_default(),
+        client_side: str_of("client_side"),
+        server_side: str_of("server_side"),
+    }
+}
+
+/// A Modrinth username as the API takes it.
+fn valid_username(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 39
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
 impl ModrinthSource {
+    /// A creator's profile (`/user/<name>`) with their projects (`/user/<id>/projects`), most downloaded first.
+    pub(crate) async fn author_profile(
+        &self,
+        name: &str,
+        installed: &InstalledIndex,
+    ) -> Res<AuthorProfile> {
+        if !valid_username(name) {
+            return Err(AppError::validation("Invalid creator name"));
+        }
+        let base = self.client.base();
+        let user: Value = mango_net::get_json(&format!("{base}/user/{name}"), &self.fetch).await?;
+        let s = |k: &str| {
+            user.get(k)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
+        let id = s("id");
+        if !valid_project_ref(&id) {
+            return Err(AppError::new("modrinth.not_found", "Creator not found"));
+        }
+        let username = s("username");
+        let projects: Vec<modrinth::Project> =
+            mango_net::get_json(&format!("{base}/user/{id}/projects"), &self.fetch)
+                .await
+                .unwrap_or_default();
+        let mut hits: Vec<ProjectHit> = projects
+            .iter()
+            .filter(|p| mr_kind(&p.project_type).is_some())
+            .map(|p| project_hit(p, username.clone(), installed))
+            .collect();
+        hits.sort_by_key(|h| std::cmp::Reverse(h.downloads));
+        let downloads = hits.iter().map(|h| h.downloads).sum();
+        Ok(AuthorProfile {
+            source: "modrinth".into(),
+            id,
+            url: format!("https://modrinth.com/user/{username}"),
+            name: username,
+            avatar_url: user
+                .get("avatar_url")
+                .and_then(Value::as_str)
+                .and_then(public_icon),
+            bio: s("bio"),
+            downloads,
+            projects: hits,
+        })
+    }
+
     pub(crate) async fn search(
         &self,
         params: &SearchParams,
@@ -346,37 +441,9 @@ impl ModrinthSource {
         }
         let project = self.client.project(id).await?;
         let x = &project.extra;
-        let str_of = |k: &str| x.get(k).and_then(Value::as_str).map(str::to_string);
-        let strings = |k: &str| -> Vec<String> {
-            x.get(k)
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .filter_map(Value::as_str)
-                        .map(str::to_string)
-                        .collect()
-                })
-                .unwrap_or_default()
-        };
         let author = self.author(&project.id).await;
-        let hit = ProjectHit {
-            project_id: project.id.clone(),
-            slug: project.slug.clone(),
-            title: project.title.clone(),
-            author,
-            description: str_of("description").unwrap_or_default(),
-            kind: project.project_type.clone(),
-            icon_url: project.icon_url.as_deref().and_then(public_icon),
-            downloads: x.get("downloads").and_then(Value::as_u64).unwrap_or(0),
-            follows: x.get("followers").and_then(Value::as_u64).unwrap_or(0),
-            categories: strings("categories"),
-            game_versions: strings("game_versions"),
-            loaders: strings("loaders"),
-            date_modified: str_of("updated").unwrap_or_default(),
-            installed_in: installed.get(&project.id).cloned().unwrap_or_default(),
-            client_side: str_of("client_side"),
-            server_side: str_of("server_side"),
-        };
+        let hit = project_hit(&project, author, installed);
+        let str_of = |k: &str| x.get(k).and_then(Value::as_str).map(str::to_string);
         let gallery = x
             .get("gallery")
             .and_then(Value::as_array)

@@ -21,7 +21,7 @@ public class NowPlayingModule extends HudModule {
 	private final Option.Bool times = new Option.Bool("times", "Times", true);
 
 	public NowPlayingModule() {
-		super("nowplaying", "Now Playing", "The song on Spotify with a progress bar.", false, 0.01f, 0.01f);
+		super("nowplaying", "Now Playing", "Current song in the HUD", false, 0.01f, 0.01f);
 		options.add(barColour);
 		options.add(artist);
 		options.add(times);

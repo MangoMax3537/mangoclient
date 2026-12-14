@@ -10,7 +10,7 @@ public class FpsModule extends HudModule {
 	private final Option.Bool label = new Option.Bool("label", "Show \"FPS\"", true);
 
 	public FpsModule() {
-		super("fps", "FPS", "Frames per second.", true, 0.01f, 0.02f);
+		super("fps", "FPS", "FPS in the HUD", true, 0.01f, 0.02f);
 		options.add(label);
 	}
 

@@ -12,7 +12,7 @@ public class BiomeModule extends TextModule {
 	private final Option.Bool dimension = new Option.Bool("dimension", "Show the dimension", false);
 
 	public BiomeModule() {
-		super("biome", "Biome", "The biome you are standing in.", false, 0.86f, 0.10f);
+		super("biome", "Biome", "Biome in the HUD", false, 0.86f, 0.10f);
 		options.add(dimension);
 	}
 

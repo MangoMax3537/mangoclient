@@ -15,7 +15,7 @@ public class ServerModule extends TextModule {
 	private final Option.Bool players = new Option.Bool("players", "Player count", true);
 
 	public ServerModule() {
-		super("server", "Server", "The server you are on.", false, 0.01f, 0.22f);
+		super("server", "Server", "Server address in the HUD", false, 0.01f, 0.22f);
 		options.add(shows);
 		options.add(players);
 	}

@@ -1,6 +1,6 @@
 package gg.mangoclient.mangoconfig.mixin;
 
-import gg.mangoclient.mangoconfig.MangoTitleScreen;
+import gg.mangoclient.mangoconfig.WebTitleScreen;
 import gg.mangoclient.mangoconfig.Visuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,7 +20,7 @@ public class ScreenHookMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen mangoconfig$homeScreen(Screen screen) {
 		if (!gg.mangoclient.mangoconfig.ClientTheme.titleScreen.get()) return screen;
-		if (screen instanceof TitleScreen || (screen == null && Minecraft.getInstance().level == null)) return new MangoTitleScreen();
+		if (screen instanceof TitleScreen || (screen == null && Minecraft.getInstance().level == null)) return new gg.mangoclient.mangoconfig.MangoTitleScreen(); // the Java one: Minecraft's font (the page could only have ours)
 		return screen;
 	}
 

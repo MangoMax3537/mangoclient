@@ -162,6 +162,11 @@
               <input id="jargs" class="field mono" bind:value={args} oninput={onArgs} spellcheck="false" autocomplete="off" />
             </SettingRow>
           {/if}
+          {#if show('chromiumMenu')}
+            <SettingRow id="chromiumMenu" asLabel label={t('settings.chromiumMenu')} hint={t('settings.chromiumMenuHint')}>
+              <Toggle checked={cfg.chromiumMenu} onchange={(on) => actions.setConfig({ chromiumMenu: on })} />
+            </SettingRow>
+          {/if}
           {#if show('fullscreen')}
             <SettingRow id="fullscreen" asLabel label={t('settings.fullscreen')} hint={t('settings.fullscreenHint')}>
               <Toggle checked={cfg.fullscreen} onchange={(on) => actions.setConfig({ fullscreen: on })} />

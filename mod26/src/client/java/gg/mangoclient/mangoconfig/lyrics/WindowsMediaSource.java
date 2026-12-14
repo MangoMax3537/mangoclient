@@ -105,6 +105,7 @@ public final class WindowsMediaSource implements MusicSource {
 	}
 
 	/** The any-player switch is passed in at launch, so changing it restarts the watcher. */
+	@Override
 	public void restart() {
 		stop();
 		nextRestart = 0;
@@ -204,6 +205,7 @@ public final class WindowsMediaSource implements MusicSource {
 	}
 
 	/** Called every frame: restarts a watcher that died, after its back-off. */
+	@Override
 	public void keepAlive() {
 		if (wanted && !running()) start();
 	}

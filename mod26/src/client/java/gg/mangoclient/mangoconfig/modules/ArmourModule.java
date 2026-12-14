@@ -31,7 +31,7 @@ public class ArmourModule extends HudModule {
 	private final Option.Bool warnLow = new Option.Bool("warnLow", "Colour low durability", true);
 
 	public ArmourModule() {
-		super("armour", "Armour", "Worn armour and what is left of it.", true, 0.01f, 0.35f);
+		super("armour", "Armour", "Armour in the HUD", true, 0.01f, 0.35f);
 		options.add(direction);
 		options.add(showHeld);
 		options.add(showDurability);

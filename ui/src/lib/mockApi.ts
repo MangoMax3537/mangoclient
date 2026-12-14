@@ -154,7 +154,7 @@ export function createMockApi(opts: MockOptions = {}): MockApi {
     keepLauncherOpen: true, hideOnLaunch: false, showSnapshots: false, mangoConfig: true, performanceMods: true,
     concurrentDownloads: 8, performancePreset: 'balanced', selectedProfile: null, selectedAccount: null,
     firstRunDone: !opts.firstRun, telemetry: true, sidebarOpen: true,
-    autoSnapshot: false, backupKeep: 5, desktopIntegration: true,
+    autoSnapshot: false, backupKeep: 5, desktopIntegration: true, chromiumMenu: true,
   };
   let profiles = opts.noProfiles ? [] : seedProfiles(now);
   let accounts = seedAccounts(now, opts);

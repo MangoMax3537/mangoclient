@@ -9,7 +9,7 @@ import { SERVER_SORTS, joinPlan, type ServerSort } from './serverList';
 import { listenDropped } from './drop';
 import { DEFAULT_LANG, hasKey, plural, translate, type Key, type Lang, type PluralKey, type Vars } from './i18n';
 import type {
-  AppState, BlockIconsStatus, Config, ConfigPatch, ProfilePatch, PanoramaSet, InstallProgressEvent, LaunchProgressEvent, LaunchState, LogLevel, ProfileView, ProjectType, PublicAccount,
+  AppState, BlockIconsStatus, Config, ConfigPatch, ProfilePatch, PanoramaSet, InstallProgressEvent, LaunchProgressEvent, LaunchState, LogLevel, ProfileView, ProjectHit, ProjectType, PublicAccount,
   RamLimitsView, ServerEntry, ServerStatus, UpdateInfo, UpdateStatus,
 } from './types';
 
@@ -58,6 +58,8 @@ export const nav = $state({
   profileId: null as string | null, profileTab: 'overview' as ProfileTab,
   /** Discover scope: the profile content is installed into (null = no scope), and the initial project type. */
   discoverProfile: null as string | null, discoverType: 'mod' as ProjectType,
+  /** A project to open in Discover's side panel once it shows (from a creator's profile elsewhere). */
+  discoverHit: null as ProjectHit | null,
   /** Instance whose icon / background picker is open (mounted once in App). */
   iconPicker: null as string | null, backgroundPicker: null as string | null,
   /** The Mods tab picks this up once as its search text (crash cause "related mods" link there). */
@@ -204,18 +206,28 @@ export const runs = $state<InstallRun[]>([]);
 let runId = 0;
 
 /* ---- toasts ---- */
-export interface Toast { id: number; text: string; kind: 'info' | 'ok' | 'error'; /** One follow-up button (opens a panel, navigates ...). */ action?: { label: string; run: () => void } }
+export interface Toast { id: number; text: string; kind: 'info' | 'ok' | 'error'; /** One follow-up button (opens a panel, navigates ...). */ action?: { label: string; run: () => void }; /** How often this same message came while it was showing: shown as (2), (3) ... */ count?: number }
 export const toasts = $state<Toast[]>([]);
 let toastId = 0;
+const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 /** The launcher shows no info or success notifications (the UI itself shows what happened: a switched toggle, a new version, a filled
  *  list). Only errors are reported, so a failure never goes unnoticed. */
 export function toast(text: string, kind: Toast['kind'] = 'info', ms = 4500, action?: Toast['action']): void {
   if (kind !== 'error') return;
+  // the same message again does not stack: the one showing counts up and stays for another full time
+  const same = toasts.find((x) => x.text === text && x.kind === kind);
+  if (same) {
+    same.count = (same.count ?? 1) + 1;
+    clearTimeout(toastTimers.get(same.id));
+    toastTimers.set(same.id, setTimeout(() => dismissToast(same.id), ms));
+    return;
+  }
   const id = ++toastId;
   toasts.push(action ? { id, text, kind, action } : { id, text, kind });
-  setTimeout(() => dismissToast(id), ms);
+  toastTimers.set(id, setTimeout(() => dismissToast(id), ms));
 }
 export function dismissToast(id: number): void {
+  clearTimeout(toastTimers.get(id)); toastTimers.delete(id);
   const i = toasts.findIndex((x) => x.id === id);
   if (i >= 0) toasts.splice(i, 1);
 }

@@ -27,6 +27,21 @@ public abstract class CompatScreen extends Screen {
 		super.extractRenderState(ctx, mouseX, mouseY, delta);
 	}
 
+	/**
+	 * Drawn as another screen's background (26.3's friends overlay draws the title screen under itself, then blurs once): the
+	 * panorama only, as the game allows one blur per frame.
+	 */
+	@Override
+	public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		Screen current = Mc.screen(mc);
+		if (current != null && current != this && mc.level == null) {
+			extractPanorama(ctx, delta);
+			return;
+		}
+		super.extractBackground(ctx, mouseX, mouseY, delta);
+	}
+
 	@Override
 	public final void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
 		extractScreen(ctx, mouseX, mouseY, delta);
@@ -52,8 +67,14 @@ public abstract class CompatScreen extends Screen {
 		return false;
 	}
 
+	/** Any mouse button pressed over the screen (0 left, 1 right, 2 middle, 3 and 4 the side buttons); true when it was taken. */
+	protected boolean onMouseButton(int button) {
+		return false;
+	}
+
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		if (onMouseButton(click.button())) return true;
 		return onMouseDown(click.x(), click.y()) || super.mouseClicked(click, doubled);
 	}
 

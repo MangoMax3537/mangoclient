@@ -17,7 +17,7 @@ public class SessionModule extends TextModule {
 	private long joinedAt = LAUNCHED_AT;
 
 	public SessionModule() {
-		super("session", "Session", "How long you have been playing.", false, 0.01f, 0.30f);
+		super("session", "Session", "Session time in the HUD", false, 0.01f, 0.30f);
 		options.add(from);
 		options.add(label);
 	}

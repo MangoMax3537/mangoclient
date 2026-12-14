@@ -311,4 +311,33 @@ public final class Compat {
 			}
 		}
 	}
+
+	/** Typed characters for a screen of our own that takes text (the web menu): from 26.3 SDL only sends them while asked to. */
+	public static void textInput(Object owner, boolean on) {
+		// up to 26.2 (GLFW) typed characters always arrive
+	}
+
+	/** Minecraft's own friends button on the title screen (26.3+); none before. */
+	public static boolean isFriends(Object widget) {
+		return false;
+	}
+
+	public static int friendRequests(Object widget) {
+		return 0;
+	}
+
+	/** No friends overlay before 26.3. */
+	public static void openFriends(net.minecraft.client.gui.screens.Screen parent) {
+	}
+
+	/** The in-game account switcher is built and tested for 26.3 only. */
+	public static boolean switchSession(String name, java.util.UUID uuid, String token, boolean offline) {
+		return false;
+	}
+
+
+	/** Draws a widget (26.4 dropped the mouse arguments). */
+	public static void extractWidget(net.minecraft.client.gui.components.AbstractWidget w, net.minecraft.client.gui.GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+		w.extractRenderState(ctx, mx, my, delta);
+	}
 }

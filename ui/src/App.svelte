@@ -6,6 +6,8 @@
   import Rail from './components/Rail.svelte';
   import Tour from './components/Tour.svelte';
   import AppBackground from './components/AppBackground.svelte';
+  import { bgNow } from './lib/bgNow.svelte';
+  import { wallpapers } from './lib/wallpapers';
   import { engineProfile } from './lib/bgMode';
   import Home from './components/Home.svelte';
   import Library from './components/Library.svelte';
@@ -18,7 +20,7 @@
   import { dialogs, screens, skeletons } from './lib/lazy';
   import { pf, watchDrops } from './lib/portability.svelte';
   import { startConsoleBridge } from './lib/consoleWindow';
-  import { checkModUpdatesOnStart, actions, app, auth, errorText, flow, init, nav, platform, selectedProfile, servers, t, toast, ui, updates, lang } from './lib/stores.svelte';
+  import { checkModUpdatesOnStart, getApi, actions, app, auth, errorText, flow, init, nav, platform, selectedProfile, servers, t, toast, ui, updates, lang } from './lib/stores.svelte';
   import { inTauri, kind } from './lib/api';
   import { installShortcuts } from './lib/shortcutActions';
   import { installNativeMenuGuard } from './lib/contextMenu.svelte';
@@ -75,6 +77,19 @@
   const bgProfile = $derived(engineProfile(nav.view, nav.profileId, app.profiles, selectedProfile()));
   const bgMode = $derived(nav.view === 'home' && bgProfile ? 'hero' : 'full');
   $effect(() => { document.documentElement.lang = app.config?.language ?? 'de'; });
+  // MangoConfig's in-game menu shows the background this window shows, and changes with it (see crates/app/src/game_bridge.rs)
+  $effect(() => {
+    const r = bgNow.res;
+    if (!r) return;
+    let msg: { kind: string; id?: string | null; profileId?: string | null };
+    if (r.kind === 'image' && r.source === 'wallpaper') msg = { kind: 'wallpaper', id: wallpapers.find((w) => w.url === r.url)?.id ?? null };
+    else if (r.kind === 'image') msg = { kind: 'custom', profileId: /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-bg/.exec(r.url)?.[1] ?? null };
+    else if (r.kind === 'panorama') msg = { kind: 'panorama' };
+    else if (r.kind === 'plain') msg = { kind: 'none' };
+    else msg = { kind: 'auto' };
+    if ((msg.kind === 'wallpaper' && !msg.id) || (msg.kind === 'custom' && !msg.profileId)) msg = { kind: 'auto' };
+    void getApi().ingameBackground(msg).catch(() => {});
+  });
 </script>
 
 {#snippet skel()}<Lazy load={skeletons.view} props={{ view: nav.view }} />{/snippet}

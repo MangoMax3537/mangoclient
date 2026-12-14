@@ -12,7 +12,7 @@ public class CpsModule extends HudModule {
 	private final Option.Bool label = new Option.Bool("label", "Show \"CPS\"", true);
 
 	public CpsModule() {
-		super("cps", "Clicks", "Clicks per second.", false, 0.01f, 0.10f);
+		super("cps", "Clicks", "CPS in the HUD", false, 0.01f, 0.10f);
 		options.add(rightButton);
 		options.add(label);
 	}

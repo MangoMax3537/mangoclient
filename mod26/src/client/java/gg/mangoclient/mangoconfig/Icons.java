@@ -74,6 +74,7 @@ public final class Icons {
 
 		// Standalone mod cards, by name
 		put("Zoom", "zoom");
+		put("Freelook", "freelook");
 		put("Crosshair", "crosshair");
 		put("No Hurt Cam", "no_hurt_cam");
 		put("Fullbright", "fullbright");
@@ -99,6 +100,7 @@ public final class Icons {
 		put("Sky Lyrics", "sky_lyrics");
 		put("Lyric Style", "lyric_style");
 		put("Now Playing", "now_playing");
+		put("Song & Lyrics", "now_playing");
 		put("Music Source", "music_source");
 		put("Custom Sky", "custom_sky");
 

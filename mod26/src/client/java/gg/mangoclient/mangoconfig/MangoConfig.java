@@ -84,15 +84,17 @@ public class MangoConfig implements ClientModInitializer {
 			// Standalone mods and the HUD have a page each; PvP keeps everything
 			// a fighter reaches for in one place.
 			List<ModEntry> mods = new ArrayList<>();
-			mods.add(ModEntry.of("Zoom", "Hold a key to zoom; scroll to change the amount.",
+			mods.add(ModEntry.of("Zoom", "Zoom on a key, scroll for strength",
 				Mods.zoom, Mods.zoomKey, Mods.zoomLevel));
-			mods.add(ModEntry.of("Crosshair", "Replaces vanilla's crosshair with your own.",
+			mods.add(ModEntry.of("Freelook", "Look around without turning",
+				Mods.freelook, Mods.freelookKey, Mods.freelookToggle));
+			mods.add(ModEntry.of("Crosshair", "Your own crosshair",
 				Mods.crosshair, Mods.crosshairStyle, Mods.crosshairWidth, Mods.crosshairHeight,
 				Mods.crosshairGap, Mods.crosshairThickness, Mods.crosshairColour, Mods.crosshairOutline,
 				Mods.crosshairHideThirdPerson));
-			mods.add(ModEntry.of("Fullbright", "150000% light while preserving your normal brightness.",
+			mods.add(ModEntry.of("Fullbright", "Full light everywhere",
 				GameSettings.fullbright()));
-			mods.add(ModEntry.of("Mango Badge", "A mango next to everyone on MangoClient.",
+			mods.add(ModEntry.of("Mango Badge", "Mango next to MangoClient players",
 				Mods.mangoBadge));
 			CATEGORIES.add(new Category("mods", "Mods", "Everything the client adds, one switch each.")
 				.withEntries(mods));
@@ -104,28 +106,28 @@ public class MangoConfig implements ClientModInitializer {
 				.withEntries(visuals()));
 			CATEGORIES.add(new Category("pvp", "PvP", "Client-side tweaks for the fight.")
 				.withEntries(List.of(
-					ModEntry.of("Lower Shield", "Blocks with the shield held lower on screen.",
+					ModEntry.of("Lower Shield", "Shield sits lower on screen",
 						Pvp.lowerShield, Pvp.lowerShieldAmount),
-					ModEntry.of("No Explosions", "Hides crystal, TNT and wind charge explosions.",
+					ModEntry.of("No Explosions", "No explosion effects",
 						Pvp.noExplosions),
-					ModEntry.of("No Totem Pop", "Skips the totem flash across the screen.",
+					ModEntry.of("No Totem Pop", "No totem flash",
 						Pvp.noTotemAnimation),
-					ModEntry.of("No Hurt Cam", "Keeps the view still when something hits you.",
+					ModEntry.of("No Hurt Cam", "No camera shake on hits",
 						Mods.noHurtCam))));
 			CATEGORIES.add(new Category("overlays", "Overlays", "Parts of the vanilla HUD you can drop.")
 				.withEntries(List.of(
-					ModEntry.of("Hide Scoreboard", "Drops the scoreboard on the right.", Mods.hideScoreboard),
-					ModEntry.of("Hide Boss Bar", "Drops the boss bar at the top.", Mods.hideBossBar),
-					ModEntry.of("Hide Effects", "Drops vanilla's effect icons.", Mods.hideEffectIcons),
-					ModEntry.of("Hide Portal", "Drops the purple haze in a portal.", Mods.hidePortalOverlay),
-					ModEntry.of("Hide Nausea", "Drops the nausea wobble.", Mods.hideNausea),
-					ModEntry.of("Hide Item Name", "Drops the item name popup.", Mods.hideItemName),
-					ModEntry.of("Low Fire", "Keeps the flames out of your view while burning.",
+					ModEntry.of("Hide Scoreboard", "No scoreboard", Mods.hideScoreboard),
+					ModEntry.of("Hide Boss Bar", "No boss bar", Mods.hideBossBar),
+					ModEntry.of("Hide Effects", "No effect icons", Mods.hideEffectIcons),
+					ModEntry.of("Hide Portal", "No portal haze", Mods.hidePortalOverlay),
+					ModEntry.of("Hide Nausea", "No nausea wobble", Mods.hideNausea),
+					ModEntry.of("Hide Item Name", "No item name popup", Mods.hideItemName),
+					ModEntry.of("Low Fire", "Lower fire overlay",
 						Mods.lowFire, Mods.fireHeight),
-					ModEntry.of("Hide Pumpkin", "Clear view with a pumpkin on your head.", Mods.hidePumpkin),
-					ModEntry.of("Hide Frost", "Drops the powder snow frost.", Mods.hidePowderSnow),
-					ModEntry.of("Hide Vignette", "Drops the dark screen edges.", Mods.hideVignette),
-					ModEntry.of("Hide Underwater", "Drops the blue tint under water.", Mods.hideUnderwater))));
+					ModEntry.of("Hide Pumpkin", "No pumpkin overlay", Mods.hidePumpkin),
+					ModEntry.of("Hide Frost", "No frost overlay", Mods.hidePowderSnow),
+					ModEntry.of("Hide Vignette", "No dark screen edges", Mods.hideVignette),
+					ModEntry.of("Hide Underwater", "No underwater tint", Mods.hideUnderwater))));
 			CATEGORIES.add(new Category("lyrics", "Music", "Spotify lyrics across the sky, and a sky to match.")
 				.withEntries(gg.mangoclient.mangoconfig.lyrics.Lyrics.entries()));
 			CATEGORIES.add(new Category("video", "Video", "Minecraft's own video settings.")
@@ -138,16 +140,7 @@ public class MangoConfig implements ClientModInitializer {
 					.bind(() -> config.hudEnabled, v -> { config.hudEnabled = v; save(); }))
 				.withOption(Mods.openKey)
 				.withOption(ClientTheme.titleScreen)
-				.withOption(new Option.Section("Theme"))
-				.withOption(ClientTheme.accent)
-				.withOption(ClientTheme.chroma)
-				.withOption(ClientTheme.chromaSpeed)
-				.withOption(ClientTheme.panelOpacity)
 				.withOption(ClientTheme.backgroundDim)
-				.withOption(ClientTheme.radius)
-				.withOption(new Option.Section("Cards"))
-				.withOption(ClientTheme.cardSize)
-				.withOption(ClientTheme.cardDescriptions)
 				.withOption(new Option.Section("Motion and sound"))
 				.withOption(ClientTheme.animations)
 				.withOption(ClientTheme.animationSpeed)
@@ -177,32 +170,32 @@ public class MangoConfig implements ClientModInitializer {
 				v -> o.chatWidth().set(v / 100.0));
 
 		return List.of(
-			ModEntry.of("Block Overlay", "Your own colour on the block outline.",
+			ModEntry.of("Block Overlay", "Custom block outline",
 				Visuals.blockOverlay, Visuals.outlineColour, Visuals.outlineOpacity),
-			ModEntry.of("Brightness", "Brighter than vanilla allows, at a level you pick.",
+			ModEntry.of("Brightness", "Brighter than vanilla",
 				Visuals.brightness, Visuals.brightnessLevel),
-			ModEntry.of("Colour Saturation", "Richer or more washed-out colours.",
+			ModEntry.of("Colour Saturation", "Stronger or paler colours",
 				Visuals.saturation, Visuals.saturationLevel),
-			ModEntry.of("Custom Chat", "Smooth chat and the look of the chat box.",
+			ModEntry.of("Custom Chat", "Smooth, styled chat",
 				Visuals.smoothChat, Visuals.smoothChatTime, chatBackground, chatSpacing, chatWidth),
-			ModEntry.of("Custom F3", "Background, colour and shadow of the debug screen.",
+			ModEntry.of("Custom F3", "Styled debug screen",
 				Visuals.customF3, Visuals.f3Background, Visuals.f3TextColour, Visuals.f3Shadow),
-			ModEntry.of("Custom Fog", "Push the fog back or clear it out.",
+			ModEntry.of("Custom Fog", "Less or no fog",
 				Visuals.customFog, Visuals.noWorldFog, Visuals.fogDistance, Visuals.noLiquidFog),
-			ModEntry.of("Item View", "Size and position of the item in your hand.",
+			ModEntry.of("Item View", "Held item size and position",
 				Visuals.itemView, Visuals.itemScale, Visuals.itemX, Visuals.itemY, Visuals.itemZ,
 				Visuals.noSwitchAnimation),
-			ModEntry.of("Particles", "Fewer particles, bigger hit bursts, no clutter.",
+			ModEntry.of("Particles", "Fewer, cleaner particles",
 				Visuals.particles, Visuals.particleAmount, Visuals.hitParticles, Visuals.hideBlockParticles,
 				Visuals.hideRainSplashes, Visuals.hidePotionSwirls),
-			ModEntry.of("Weather & Time", "Your own weather and time of day, only for you.",
+			ModEntry.of("Weather & Time", "Your own weather and time",
 				Visuals.weatherTime, Visuals.weather, Visuals.fixedTime, Visuals.timeHour),
-			ModEntry.of("Hitboxes", "Colour and lines of the F3+B hitboxes.",
+			ModEntry.of("Hitboxes", "Styled F3+B hitboxes",
 				Visuals.hitboxes, Visuals.hitboxColour, Visuals.hitboxEye, Visuals.hitboxLook),
-			ModEntry.of("Tab & Scoreboard", "See-through tab list and scoreboard, text shadow on or off.",
+			ModEntry.of("Tab & Scoreboard", "See-through tab list and scoreboard",
 				Visuals.tabScoreboard, Visuals.tabBackground, Visuals.tabEntries, Visuals.scoreboardBackground,
 				Visuals.tabShadow, Visuals.scoreboardShadow),
-			ModEntry.of("UI Scale", "Inventories at a different size from the rest of the GUI.",
+			ModEntry.of("UI Scale", "Separate inventory scale",
 				Visuals.uiScale, Visuals.inventoryScale));
 	}
 
@@ -295,8 +288,12 @@ public class MangoConfig implements ClientModInitializer {
 	private static void pollOpenKey(Minecraft mc) {
 		if (config == null) return;
 		boolean down = Compat.isKeyPressed(mc.getWindow(), Mods.openKey.value);
-		if (down && !openKeyWasDown && Mc.screen(mc) == null) {
-			Mc.setScreen(mc, new MangoConfigScreen());
+		if (down && !openKeyWasDown) {
+			// the key opens the menu in the world, over the title screen and over the pause menu, and closes it again
+			net.minecraft.client.gui.screens.Screen cur = Mc.screen(mc);
+			if (cur == null) Mc.setScreen(mc, WebMenuScreen.open());
+			else if (cur instanceof WebMenuScreen || cur instanceof MangoConfigScreen) cur.onClose();
+			else if (cur instanceof MangoTitleScreen || cur instanceof net.minecraft.client.gui.screens.PauseScreen) Mc.setScreen(mc, WebMenuScreen.open(cur));
 		}
 		openKeyWasDown = down;
 	}

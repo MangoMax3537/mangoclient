@@ -39,6 +39,8 @@ export const COMMANDS = {
   contentOpenFolder: 'content_open_folder',
   searchProjects: 'search_projects',
   projectDetail: 'project_detail',
+  authorProfile: 'author_profile',
+  ingameBackground: 'ingame_background',
   projectVersions: 'project_versions',
   installTargets: 'install_targets',
   installPlan: 'install_plan',

@@ -182,12 +182,14 @@ public final class Cosmetics {
 		}
 		MangoConfig.save();
 		syncSoon();
+		AccountSwitch.reportLoadout(mine());
 	}
 
 	public static void clear(Slot slot) {
 		option(slot).set(0);
 		MangoConfig.save();
 		syncSoon();
+		AccountSwitch.reportLoadout(mine());
 	}
 
 	// --- who wears what ---------------------------------------------------------

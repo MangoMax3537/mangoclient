@@ -23,8 +23,10 @@
     wingsUrl?: string | null;
     wingsGlow?: boolean;
     hat?: { model: HatModel; url: string } | null;
+    /** Wings beat (MangoConfig's "Animate Wings"); still when false. */
+    wingsFlap?: boolean;
   }
-  let { skinUrl, capeUrl = null, slim, pose = 'idle', capeAnim = true, label, mode = $bindable('loading'), path = $bindable(null), wingsUrl = null, wingsGlow = false, hat = null }: Props = $props();
+  let { skinUrl, capeUrl = null, slim, pose = 'idle', capeAnim = true, label, mode = $bindable('loading'), path = $bindable(null), wingsUrl = null, wingsGlow = false, hat = null, wingsFlap = true }: Props = $props();
 
   let glCanvas: HTMLCanvasElement | undefined = $state();
   let front: HTMLCanvasElement | undefined = $state();
@@ -109,6 +111,7 @@
   $effect(() => { renderer?.setPose(pose); });
   $effect(() => { renderer?.setCapeAnim(capeAnim); });
   /** Back to the start angle (the toolbar button next to the box). */
+  $effect(() => { const f = wingsFlap; if (renderer) renderer.flap = f; });
   export function resetView(): void { renderer?.resetView(); }
   // leaving GL: free the context
   $effect(() => { if (!useGl && renderer) { renderer.destroy(); renderer = null; } });

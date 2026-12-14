@@ -1265,6 +1265,7 @@ fn launch_arguments_carry_the_instance_window() {
             preset: Preset::from_name("balanced"),
             global_java_args: String::new(),
             profile_java_args: String::new(),
+            extra_jvm_args: Vec::new(),
             fullscreen: full,
             width: w,
             height: h,

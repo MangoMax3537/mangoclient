@@ -180,6 +180,31 @@ fn remove_own_jars(dir: &Path, except: Option<&str>) -> usize {
 }
 
 /// Put MangoConfig into the instance or take it out. Never fails.
+/// The JVM argument that gives MangoConfig Chromium for its in-game menu: only when MangoConfig is in the instance, the Chromium
+/// build is in the data folder ([`Paths::chromium`]) and nobody set the property by hand. Never fails a launch: None otherwise.
+pub fn chromium_arg(
+    paths: &Paths,
+    outcome: &Outcome,
+    profile_args: &str,
+    global_args: &str,
+) -> Option<String> {
+    if !matches!(outcome, Outcome::Current | Outcome::Installed) {
+        return None;
+    }
+    let set_by_hand = |args: &str| {
+        args.split_whitespace()
+            .any(|a| a.starts_with("-Dmangoconfig.cef="))
+    };
+    if set_by_hand(profile_args) || set_by_hand(global_args) {
+        return None;
+    }
+    let dir = paths.chromium();
+    if !dir.join(Paths::chromium_marker()).exists() {
+        return None;
+    }
+    Some(format!("-Dmangoconfig.cef={}", dir.display()))
+}
+
 pub fn ensure(paths: &Paths, profile: &Profile, config: &Config, bundle_dir: &Path) -> Outcome {
     ensure_with_log(paths, profile, config, bundle_dir, &|_| {})
 }
@@ -520,5 +545,35 @@ mod tests {
         let v = serde_json::to_value(&i).unwrap();
         assert!(v.get("gameVersions").is_some() && v.get("globalEnabled").is_some());
         assert!(!info(&f.paths, None, &config(false), &f.bundle).enabled);
+    }
+
+    #[test]
+    fn chromium_arg_only_with_chromium_and_mangoconfig() {
+        let f = fx();
+        // no Chromium in the data folder
+        assert_eq!(chromium_arg(&f.paths, &Outcome::Installed, "", ""), None);
+        let dir = f.paths.chromium();
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(Paths::chromium_marker()), "x").unwrap();
+        let want = Some(format!("-Dmangoconfig.cef={}", dir.display()));
+        assert_eq!(chromium_arg(&f.paths, &Outcome::Installed, "", ""), want);
+        assert_eq!(
+            chromium_arg(&f.paths, &Outcome::Current, "-Xss2m", ""),
+            want
+        );
+        // MangoConfig not in the instance
+        assert_eq!(
+            chromium_arg(&f.paths, &Outcome::Disabled { removed: 0 }, "", ""),
+            None
+        );
+        // set by hand wins
+        assert_eq!(
+            chromium_arg(&f.paths, &Outcome::Installed, "-Dmangoconfig.cef=/x", ""),
+            None
+        );
+        assert_eq!(
+            chromium_arg(&f.paths, &Outcome::Installed, "", "-Dmangoconfig.cef=/y"),
+            None
+        );
     }
 }

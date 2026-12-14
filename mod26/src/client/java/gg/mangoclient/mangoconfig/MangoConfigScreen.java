@@ -178,6 +178,27 @@ public class MangoConfigScreen extends UiScreen {
 	protected void extractScreen(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
 		// Vanilla's menu background (and blur) first; see CompatScreen.
 		super.extractScreen(ctx, mouseX, mouseY, delta);
+		// Then the menu, a size smaller than the GUI scale: everything is laid out on a canvas 1/ZOOM as large and drawn scaled.
+		int realW = this.width, realH = this.height;
+		this.width = Math.round(realW / ZOOM);
+		this.height = Math.round(realH / ZOOM);
+		Ui.zoom = ZOOM;
+		Compat.push(ctx);
+		Compat.scale(ctx, ZOOM, ZOOM);
+		try {
+			draw(ctx, Math.round(mouseX / ZOOM), Math.round(mouseY / ZOOM), delta);
+		} finally {
+			Compat.pop(ctx);
+			Ui.zoom = 1f;
+			this.width = realW;
+			this.height = realH;
+		}
+	}
+
+	/** How much smaller than the GUI scale the menu is drawn (input coordinates are divided by it). */
+	static final float ZOOM = 0.85f;
+
+	private void draw(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
 		tickFrame();
 		layout();
 		hits.clear();
@@ -204,8 +225,8 @@ public class MangoConfigScreen extends UiScreen {
 		Compat.scale(ctx, grow, grow);
 		Compat.translate(ctx, -this.width / 2f, -this.height / 2f);
 
-		Ui.shadow(ctx, px, py, pw, ph, Ui.R + 2, 1f);
-		Ui.round(ctx, px, py, pw, ph, Ui.R + 2, Ui.PANEL);
+		Ui.shadow(ctx, px, py, pw, ph, Ui.N, 1f);
+		Ui.round(ctx, px, py, pw, ph, Ui.N, Ui.PANEL);
 		drawSidebar(ctx, mouseX, mouseY);
 		drawHeader(ctx, mouseX, mouseY);
 
@@ -225,7 +246,7 @@ public class MangoConfigScreen extends UiScreen {
 		ctx.disableScissor();
 		drawScrollbar(ctx, mouseX, mouseY);
 
-		Ui.roundBorder(ctx, px, py, pw, ph, Ui.R + 2, 0.5f, Ui.BORDER_HI);
+		Ui.roundBorder(ctx, px, py, pw, ph, Ui.N, 0.5f, Ui.BORDER);
 		Compat.pop(ctx);
 
 		if (popover != null) popover.extractRenderState(ctx, mouseX, mouseY);
@@ -245,35 +266,31 @@ public class MangoConfigScreen extends UiScreen {
 
 	// --- side bar -----------------------------------------------------------
 
-	private static String version() {
-		return FabricLoader.getInstance().getModContainer("mangoconfig")
-			.map(m -> m.getMetadata().getVersion().getFriendlyString().split("\\+")[0]).orElse("");
-	}
-
 	private void drawSidebar(GuiGraphicsExtractor ctx, int mx, int my) {
 		float x = px;
 		float y = py;
+		// The launcher's rail: --ink-0 behind the pages, a --line rule to its right.
 		ctx.enableScissor(Math.round(px), Math.round(py), Math.round(px + SIDEBAR), Math.round(py + ph));
-		Ui.round(ctx, px, py, SIDEBAR + 20, ph, Ui.R + 2, 0x40000000);
+		Ui.round(ctx, px, py, SIDEBAR + 20, ph, Ui.N, Ui.SIDEBAR);
 		ctx.disableScissor();
 		Ui.vline(ctx, px + SIDEBAR, py, ph, Ui.BORDER);
 
-		// Brand.
-		Ui.texture(ctx, Icons.LOGO, x + 12, y + 13, 20, 0xFFFFFFFF);
-		Ui.text(ctx, this.font, "MangoClient", x + 37, y + 13, Ui.TEXT, Weight.BOLD);
-		Ui.text(ctx, this.font, "v" + version(), x + 37, y + 24.5f, 0.72f, Ui.TEXT_3, Weight.REGULAR);
+		// Brand: the pixel mango and the wordmark in --brand-gold, as in the launcher's title bar.
+		Ui.texture(ctx, Icons.LOGO, x + 12, y + 14, 16, 0xFFFFFFFF);
+		Ui.text(ctx, this.font, "MangoClient", x + 33, y + 18, Ui.BRAND_GOLD, Weight.BOLD);
 
 		// Pages. The items give up height rather than scroll.
 		List<Category> all = categories();
 		float top = y + 46;
-		float bottomRoom = 62;
+		float bottomRoom = 36;
 		float itemH = Math.max(14, Math.min(22, (ph - 46 - bottomRoom) / Math.max(1, all.size())));
 		if (navPos < 0) navPos = category;
 		navPos = approach(navPos, category, 14f);
 		if (!searching()) {
+			// the chosen page: --ink-3, notched, and the 3 px accent bar at the rail's edge (it glides between pages)
 			float hy = top + navPos * itemH;
-			Ui.round(ctx, x + 8, hy, SIDEBAR - 16, itemH - 2, Math.min(Ui.R, (itemH - 2) / 2f), Ui.ACCENT_QUIET);
-			Ui.round(ctx, x + 8, hy + 4, 2.5f, itemH - 10, 1.25f, Ui.ACCENT);
+			Ui.round(ctx, x + 8, hy, SIDEBAR - 16, itemH - 2, Ui.NS, Ui.CARD_HOVER);
+			Ui.round(ctx, x, hy + 3, 1.5f, itemH - 8, 0f, Ui.ACCENT);
 		}
 		for (int i = 0; i < all.size(); i++) {
 			Category cat = all.get(i);
@@ -281,29 +298,18 @@ public class MangoConfigScreen extends UiScreen {
 			boolean active = i == category && !searching();
 			boolean hot = hot(mx, my, x + 8, iy, SIDEBAR - 16, itemH - 2, false);
 			float h = Ui.ease(anim(Map.entry("nav", i), hot && !active, 10f));
-			if (h > 0f) Ui.round(ctx, x + 8, iy, SIDEBAR - 16, itemH - 2, Math.min(Ui.R, (itemH - 2) / 2f),
-				Ui.withAlpha(0xFFFFFFFF, Math.round(0x0C * h)));
+			if (h > 0f) Ui.round(ctx, x + 8, iy, SIDEBAR - 16, itemH - 2, Ui.NS,
+				Ui.withAlpha(Ui.CARD_HOVER, Math.round(0xFF * h)));
 			float textY = iy + (itemH - 2 - 8) / 2f;
-			int fg = active ? Ui.TEXT : Ui.mix(Ui.TEXT_2, Ui.TEXT, h);
-			Ui.icon(ctx, cat.id, x + 17, iy + (itemH - 2 - 11) / 2f, 11, active ? Ui.ACCENT : Ui.mix(Ui.TEXT_3, Ui.TEXT_2, h));
-			Ui.text(ctx, this.font, Ui.trim(this.font, cat.name, (int) (SIDEBAR - 52), Weight.SEMIBOLD),
-				Math.round(x + 34), Math.round(textY), fg, Weight.SEMIBOLD);
+			int fg = active ? Ui.ACCENT : Ui.mix(Ui.TEXT_2, Ui.TEXT, h);
+			Ui.icon(ctx, cat.id, x + 16, iy + (itemH - 2 - 11) / 2f, 11, fg);
+			Ui.text(ctx, this.font, Ui.trim(this.font, cat.name, (int) (SIDEBAR - 52), Weight.REGULAR),
+				Math.round(x + 33), Math.round(textY), fg, Weight.REGULAR);
 			final int index = i;
 			hit(x + 8, iy, SIDEBAR - 16, itemH - 2, false, () -> openCategory(index));
 		}
 
-		// Edit HUD, then who is playing.
-		float by = py + ph - 56;
-		boolean editHot = hot(mx, my, x + 10, by, SIDEBAR - 20, 20, false);
-		float eh = Ui.ease(anim("editHud", editHot, 10f));
-		Ui.accentButton(ctx, x + 10, by - eh, SIDEBAR - 20, 20, eh);
-		String edit = "Edit HUD";
-		float ew = 10 + 5 + Ui.width(this.font, edit, Weight.SEMIBOLD);
-		float ex = x + 10 + (SIDEBAR - 20 - ew) / 2f;
-		Ui.icon(ctx, "move", ex, by - eh + 5, 10, Ui.ON_ACCENT);
-		Ui.text(ctx, this.font, edit, Math.round(ex + 15), Math.round(by - eh + 6), Ui.ON_ACCENT, Weight.SEMIBOLD);
-		hit(x + 10, by, SIDEBAR - 20, 20, false, () -> Mc.setScreen(Minecraft.getInstance(), new HudEditorScreen(this)));
-
+		// Who is playing (Edit HUD is on the HUD page).
 		Minecraft mc = Minecraft.getInstance();
 		float fy = py + ph - 28;
 		Ui.hline(ctx, x + 10, fy - 5, SIDEBAR - 20, Ui.BORDER);
@@ -315,10 +321,8 @@ public class MangoConfigScreen extends UiScreen {
 			}
 		}
 		String name = mc.getUser().getName();
-		Ui.text(ctx, this.font, Ui.trim(this.font, name, (int) (SIDEBAR - 46), Weight.SEMIBOLD),
-			Math.round(x + 32), Math.round(fy + 1), Ui.TEXT, Weight.SEMIBOLD);
-		Ui.circle(ctx, x + 34.5f, fy + 14, 2f, Ui.OK);
-		Ui.text(ctx, this.font, "Online", x + 39, fy + 11.5f, 0.72f, Ui.TEXT_3, Weight.REGULAR);
+		Ui.text(ctx, this.font, Ui.trim(this.font, name, (int) (SIDEBAR - 46), Weight.REGULAR),
+			Math.round(x + 32), Math.round(fy + 5), Ui.TEXT, Weight.REGULAR);
 	}
 
 	private void openCategory(int index) {
@@ -349,9 +353,23 @@ public class MangoConfigScreen extends UiScreen {
 
 		float[] s = searchRect();
 		float titleRoom = s[0] - x - 10;
+		float slotRight = s[0];
+		// The HUD page's one action, the launcher's notched accent button, right of the title.
+		if (!searching() && "hud".equals(current().id)) {
+			String edit = "Edit HUD";
+			float ew = 10 + 10 + 6 + Ui.width(this.font, edit, Weight.BOLD) + 10;
+			float ex = s[0] - 8 - ew;
+			boolean editHot = hot(mx, my, ex, s[1], ew, s[3], false);
+			Ui.accentButton(ctx, ex, s[1], ew, s[3], Ui.ease(anim("editHud", editHot, 10f)));
+			Ui.icon(ctx, "move", ex + 10, s[1] + (s[3] - 10) / 2f, 10, Ui.ON_ACCENT);
+			Ui.text(ctx, this.font, edit, Math.round(ex + 26), Math.round(s[1] + (s[3] - 8) / 2f), Ui.ON_ACCENT, Weight.BOLD);
+			hit(ex, s[1], ew, s[3], false, () -> Mc.setScreen(Minecraft.getInstance(), new HudEditorScreen(this)));
+			slotRight = ex;
+			titleRoom = ex - x - 10;
+		}
 		if (gridShowing()) {
 			float fw = Ui.segmentsWidth(this.font, FILTERS);
-			float fx = s[0] - 8 - fw;
+			float fx = slotRight - 8 - fw;
 			if (fx - x > 120) {
 				titleRoom = fx - x - 10;
 				filterPos = approach(filterPos, filter, 16f);
@@ -372,12 +390,10 @@ public class MangoConfigScreen extends UiScreen {
 			}
 		}
 
+		// the page's name in the display face, nothing under it (the launcher's page heads)
 		String title = searching() ? "Search" : current().name;
-		String sub = searching() ? matchLine() : current().description;
-		Ui.text(ctx, this.font, Ui.trim(this.font, title, (int) (titleRoom / 1.3f), Weight.BOLD),
-			x, py + 12, 1.3f, Ui.TEXT, Weight.BOLD);
-		Ui.text(ctx, this.font, Ui.trim(this.font, sub, (int) (titleRoom / 0.8f)),
-			x, py + 27.5f, 0.8f, Ui.TEXT_3, Weight.REGULAR);
+		Ui.text(ctx, this.font, Ui.trim(this.font, title, (int) (titleRoom / 1.4f), Weight.BOLD),
+			x, py + (HEAD - 11.2f) / 2f, 1.4f, Ui.TEXT, Weight.BOLD);
 
 		drawSearch(ctx, mx, my, s);
 	}
@@ -395,7 +411,7 @@ public class MangoConfigScreen extends UiScreen {
 		int tx = Math.round(s[0] + 19);
 		int ty = Math.round(s[1] + 5);
 		if (query.length() == 0 && !searchFocused) {
-			Ui.text(ctx, this.font, Ui.trim(this.font, "Search mods…", (int) s[2] - 24), tx, ty, Ui.TEXT_3);
+			Ui.text(ctx, this.font, Ui.trim(this.font, "Search", (int) s[2] - 24), tx, ty, Ui.TEXT_3);
 		} else {
 			String text = query.toString();
 			String shown = text;
@@ -431,7 +447,7 @@ public class MangoConfigScreen extends UiScreen {
 		// Its face.
 		float onA = Ui.ease(anim(Map.entry(entry, "on"), on, 8f));
 		float ix = x + 28;
-		Ui.round(ctx, ix, py + 12, 24, 24, Math.min(Ui.R, 8), Ui.mix(0xFF24262C, Ui.ACCENT_QUIET, onA));
+		Ui.box(ctx, ix, py + 12, 24, 24, 0f, Ui.CARD_HOVER, Ui.BORDER);
 		if (entry.icon != null) Ui.modIcon(ctx, entry.icon, ix + 5, py + 17, 14, Ui.mix(Ui.TEXT_2, Ui.ACCENT, onA));
 		else Ui.centred(ctx, this.font, entry.name.substring(0, 1), Math.round(ix + 12), Math.round(py + 20), Ui.ACCENT, Weight.BOLD);
 
@@ -462,22 +478,15 @@ public class MangoConfigScreen extends UiScreen {
 
 		float nx = ix + 32;
 		int room = (int) (textRight - nx);
-		Ui.text(ctx, this.font, Ui.trim(this.font, entry.name, (int) (room / 1.15f), Weight.BOLD),
-			nx, py + 12.5f, 1.15f, Ui.TEXT, Weight.BOLD);
-		Ui.text(ctx, this.font, Ui.trim(this.font, entry.description, (int) (room / 0.8f)),
-			nx, py + 26.5f, 0.8f, Ui.TEXT_3, Weight.REGULAR);
+		Ui.text(ctx, this.font, Ui.trim(this.font, entry.name, (int) (room / 1.4f), Weight.BOLD),
+			nx, py + (HEAD - 11.2f) / 2f, 1.4f, Ui.TEXT, Weight.BOLD);
 	}
 
 	// --- the grid -------------------------------------------------------------
 
 	/** Card width floor and height for the chosen card size. */
 	private float[] cardMetrics() {
-		boolean desc = ClientTheme.cardDescriptions.get();
-		return switch (ClientTheme.cardSize.get()) {
-			case 0 -> new float[]{96, desc ? 80 : 68};
-			case 2 -> new float[]{134, desc ? 104 : 86};
-			default -> new float[]{112, desc ? 90 : 74};
-		};
+		return new float[]{120, 52};
 	}
 
 	private void drawGrid(GuiGraphicsExtractor ctx, int mx, int my) {
@@ -507,17 +516,18 @@ public class MangoConfigScreen extends UiScreen {
 		}
 	}
 
+	/**
+	 * A mod card, the launcher's notched `.nb` box: --ink-2 with a --line border, --ink-3 under the cursor. The icon top left (accent
+	 * while on), the gear top right when there are settings, the name bottom left and the launcher's switch bottom right. No state label:
+	 * the switch says it.
+	 */
 	private void drawCard(GuiGraphicsExtractor ctx, ModEntry entry, float x, float y, float w, float h, int mx, int my) {
 		boolean on = entry.enabled();
 		boolean hot = hot(mx, my, x, y, w, h, true);
 		float hov = Ui.ease(anim(Map.entry(entry, "hover"), hot, 9f));
 		float onA = Ui.ease(anim(Map.entry(entry, "on"), on, 8f));
-		float lift = hov * 1.5f;
-		float cy = y - lift;
-		float r = Ui.R;
 
-		// The card itself first: hits are tested newest first, so the gear and
-		// the pill, recorded after, win where they overlap it.
+		// The card itself first: hits are tested newest first, so the gear and the switch, recorded after, win where they overlap it.
 		hit(x, y, w, h, true, () -> {
 			if (entry.hasSettings()) openDetail(entry);
 			else {
@@ -526,70 +536,35 @@ public class MangoConfigScreen extends UiScreen {
 			}
 		});
 
-		Ui.shadow(ctx, x, cy, w, h, r, 0.35f + 0.35f * hov);
-		Ui.roundGradient(ctx, x, cy, w, h, r, Ui.mix(0xFF1C1D23, 0xFF24262D, hov), Ui.mix(Ui.CARD, Ui.CARD_HOVER, hov));
-		Ui.roundBorder(ctx, x, cy, w, h, r, 0.5f,
-			Ui.mix(Ui.mix(Ui.BORDER, Ui.BORDER_HI, hov), Ui.withAlpha(Ui.ACCENT, 0x70), onA * 0.8f));
+		Ui.box(ctx, x, y, w, h, Ui.N, Ui.mix(Ui.CARD, Ui.CARD_HOVER, hov), Ui.BORDER);
 
-		boolean large = ClientTheme.cardSize.get() == 2;
-		float plate = large ? 28 : 24;
-		float ix = x + 9;
-		float iy = cy + 9;
-		Ui.round(ctx, ix, iy, plate, plate, Math.min(r, 8), Ui.mix(0xFF26282F, Ui.ACCENT_QUIET, onA));
-		float isz = large ? 16 : 14;
-		if (entry.icon != null) {
-			Ui.modIcon(ctx, entry.icon, ix + (plate - isz) / 2f, iy + (plate - isz) / 2f, isz, Ui.mix(Ui.TEXT_2, Ui.ACCENT, onA));
-		} else {
-			Ui.centred(ctx, this.font, entry.name.substring(0, 1), Math.round(ix + plate / 2f),
-				Math.round(iy + (plate - 8) / 2f), Ui.mix(Ui.TEXT_2, Ui.ACCENT, onA), Weight.BOLD);
-		}
+		float pad = 9;
+		float isz = 14;
+		if (entry.icon != null) Ui.modIcon(ctx, entry.icon, x + pad, y + pad, isz, Ui.mix(Ui.mix(Ui.TEXT_2, Ui.TEXT, hov), Ui.ACCENT, onA));
 
 		// The gear, top right, straight into the settings.
 		if (entry.hasSettings()) {
-			float gx = x + w - 9 - 16;
-			float gy = cy + 9;
-			boolean gHot = hot(mx, my, gx, gy, 16, 16, true);
+			float gx = x + w - pad - 14;
+			float gy = y + pad - 2;
+			boolean gHot = hot(mx, my, gx, gy, 14, 14, true);
 			float gh = Ui.ease(anim(Map.entry(entry, "gear"), gHot, 10f));
-			if (hov > 0f) Ui.round(ctx, gx, gy, 16, 16, Math.min(r, 6), Ui.withAlpha(0xFFFFFFFF, Math.round((0x08 + 0x10 * gh) * hov)));
-			Ui.icon(ctx, "gear", gx + 3.5f, gy + 3.5f, 9, Ui.mix(Ui.TEXT_3, Ui.TEXT, Math.max(gh, hov * 0.4f)));
-			hit(gx, gy, 16, 16, true, () -> openDetail(entry));
+			if (gh > 0f) Ui.round(ctx, gx, gy, 14, 14, 0f, Ui.withAlpha(Ui.BUTTON_HOVER, Math.round(0xFF * gh)));
+			Ui.icon(ctx, "gear", gx + 2.5f, gy + 2.5f, 9, Ui.mix(Ui.TEXT_3, Ui.TEXT, Math.max(gh, hov * 0.5f)));
+			hit(gx, gy, 14, 14, true, () -> openDetail(entry));
 		}
 
-		float ny = iy + plate + 6;
-		Ui.text(ctx, this.font, Ui.trim(this.font, entry.name, (int) (w - 18), Weight.SEMIBOLD),
-			Math.round(x + 9), Math.round(ny), Ui.TEXT, Weight.SEMIBOLD);
-		if (ClientTheme.cardDescriptions.get()) {
-			float scale = 0.72f;
-			List<String> lines = Ui.wrap(this.font, entry.description, (int) ((w - 18) / scale), large ? 3 : 2, Weight.REGULAR);
-			for (int i = 0; i < lines.size(); i++) {
-				Ui.text(ctx, this.font, lines.get(i), x + 9, ny + 11.5f + i * 7.5f, scale, Ui.TEXT_3, Weight.REGULAR);
-			}
-		} else if (hot) {
-			tooltip = entry.description;
-		}
-
-		// The pill: Enabled or Disabled, and the switch.
-		float pyy = cy + h - 23;
-		float pw2 = w - 18;
-		boolean pHot = hot(mx, my, x + 9, pyy, pw2, 15, true);
-		float ph2 = Ui.ease(anim(Map.entry(entry, "pill"), pHot, 10f));
-		if (onA > 0.01f) {
-			Ui.roundGradient(ctx, x + 9, pyy, pw2, 15, Math.min(r, 7.5f),
-				Ui.withAlpha(Ui.mix(Ui.ACCENT_HOVER, 0xFFFFFFFF, ph2 * 0.12f), Math.round(255 * onA)),
-				Ui.withAlpha(Ui.ACCENT, Math.round(255 * onA)));
-		}
-		if (onA < 0.99f) {
-			int off = Ui.mix(0xFF26282F, 0xFF30323A, ph2);
-			Ui.round(ctx, x + 9, pyy, pw2, 15, Math.min(r, 7.5f), Ui.withAlpha(off, Math.round(255 * (1 - onA))));
-		}
-		String state = on ? "Enabled" : "Disabled";
-		int stateColour = on ? Ui.ON_ACCENT : Ui.mix(Ui.TEXT_3, Ui.TEXT_2, ph2);
-		Ui.centred(ctx, this.font, state, Math.round(x + 9 + pw2 / 2f), Math.round(pyy + 4), stateColour, Weight.SEMIBOLD);
-		hit(x + 9, pyy, pw2, 15, true, () -> {
+		// Name and switch on the bottom line.
+		float tw = 22, th = 12;
+		float tx = x + w - pad - tw;
+		float ty = y + h - pad - th;
+		Ui.text(ctx, this.font, Ui.trim(this.font, entry.name, (int) (tx - x - pad - 6), Weight.REGULAR),
+			Math.round(x + pad), Math.round(ty + (th - 8) / 2f), Ui.TEXT, Weight.REGULAR);
+		boolean tHot = hot(mx, my, tx - 3, ty - 3, tw + 6, th + 6, true);
+		Ui.toggle(ctx, tx, ty, tw, th, onA, Ui.ease(anim(Map.entry(entry, "switch"), tHot, 10f)));
+		hit(tx - 3, ty - 3, tw + 6, th + 6, true, () -> {
 			entry.toggle();
 			Ui.click();
 		});
-
 	}
 
 	private void openDetail(ModEntry entry) {
@@ -610,19 +585,38 @@ public class MangoConfigScreen extends UiScreen {
 	private static final List<Option> WARDROBE_OPTIONS = List.of(new Option.Section("Options"),
 		Cosmetics.enabled, Cosmetics.showOthers, Cosmetics.flap);
 
+	/** The 3D player beside the cards (vanilla's skin model with your real skin). */
+	private final SkinPreview preview = new SkinPreview();
+	private boolean turning;
+
 	private void drawWardrobe(GuiGraphicsExtractor ctx, int mx, int my) {
 		float x = contentX() + PAD;
 		float w = contentW() - PAD * 2 - 4;
 		float y = viewTop() + PAD - scrollPos;
 		float start = y;
 
-		y = drawLookBanner(ctx, x, y, w, mx, my) + 12;
+		// The player stands left of the cards and stays put while they scroll.
+		if (SkinPreview.supported() && w > 260) {
+			float pw = Math.min(120, w * 0.3f);
+			float ph = viewBottom() - viewTop() - PAD * 2;
+			float pyy = viewTop() + PAD;
+			Ui.box(ctx, x, pyy, pw, ph, Ui.N, Ui.CARD, Ui.BORDER);
+			// vanilla places the model in GUI pixels and ignores the matrix, so it gets real GUI coordinates (the zoom undone)
+			Compat.push(ctx);
+			Compat.scale(ctx, 1f / ZOOM, 1f / ZOOM);
+			preview.render(ctx, (x + 6) * ZOOM, (pyy + 6) * ZOOM, (pw - 12) * ZOOM, (ph - 12) * ZOOM,
+				Math.round(mx * ZOOM), Math.round(my * ZOOM));
+			Compat.pop(ctx);
+			hit(x, pyy, pw, ph, false, () -> turning = true);
+			x += pw + GAP * 2;
+			w -= pw + GAP * 2;
+		}
 
 		int cols = Math.max(3, (int) ((w + GAP) / (84 + GAP)));
 		float cw = (w - GAP * (cols - 1)) / cols;
 		float ch = cw + 20;
 		for (Cosmetics.Slot slot : Cosmetics.Slot.values()) {
-			Ui.text(ctx, this.font, slot.title.toUpperCase(java.util.Locale.ROOT), x + 2, y + 2, 0.75f, Ui.ACCENT, Weight.BOLD);
+			Ui.text(ctx, this.font, slot.title, x + 2, y + 1, 1.05f, Ui.TEXT, Weight.BOLD);
 			y += 14;
 			List<Cosmetics.Item> items = Cosmetics.items(slot);
 			// "None" first, then the catalogue.
@@ -645,57 +639,6 @@ public class MangoConfigScreen extends UiScreen {
 		contentH = y - start + PAD;
 	}
 
-	/** Who you are, what you wear, and whether everyone else can see it. */
-	private float drawLookBanner(GuiGraphicsExtractor ctx, float x, float y, float w, int mx, int my) {
-		float h = 42;
-		Ui.roundGradient(ctx, x, y, w, h, Ui.R, Ui.mix(Ui.CARD, Ui.ACCENT, 0.10f), Ui.CARD);
-		Ui.roundBorder(ctx, x, y, w, h, Ui.R, 0.5f, Ui.withAlpha(Ui.ACCENT, 0x50));
-		Minecraft mc = Minecraft.getInstance();
-		if (Ui.alpha > 0.6f && y + 11 >= viewTop()) {
-			try {
-				Compat.drawFace(ctx, mc, Math.round(x + 11), Math.round(y + 11), 20);
-			} catch (Throwable ignored) {
-				// No skin yet.
-			}
-		}
-		Cosmetics.Loadout look = Cosmetics.mine();
-		List<String> parts = new ArrayList<>();
-		for (Cosmetics.Slot slot : Cosmetics.Slot.values()) {
-			String id = look.get(slot);
-			for (Cosmetics.Item item : Cosmetics.items(slot)) {
-				if (item.id().equals(id)) {
-					parts.add(item.name() + (slot == Cosmetics.Slot.CAPE ? " Cape" : slot == Cosmetics.Slot.WINGS ? " Wings" : " Hat"));
-				}
-			}
-		}
-		String summary = parts.isEmpty() ? "Nothing on yet: pick something below." : String.join("  ·  ", parts);
-
-		Cosmetics.Status status = Cosmetics.status();
-		int dot = switch (status) {
-			case SYNCED -> Ui.OK;
-			case SYNCING -> Ui.ACCENT;
-			case FAILED -> Ui.DANGER;
-			case OFFLINE -> Ui.WARN;
-			default -> Ui.TEXT_3;
-		};
-		String state = look.empty() && status == Cosmetics.Status.LOCAL ? "" : status.text;
-		float sw = state.isEmpty() ? 0 : Ui.width(this.font, state, Weight.SEMIBOLD) * 0.78f + 22;
-		float tx = x + 40;
-		int room = (int) (x + w - 14 - sw - tx);
-		Ui.text(ctx, this.font, Ui.trim(this.font, "Your Look", room, Weight.BOLD), tx, y + 10, 1f, Ui.TEXT, Weight.BOLD);
-		Ui.text(ctx, this.font, Ui.trim(this.font, summary, (int) (room / 0.78f)), tx, y + 23, 0.78f, Ui.TEXT_3, Weight.REGULAR);
-		if (!state.isEmpty()) {
-			float sx = x + w - 10 - sw;
-			Ui.round(ctx, sx, y + 13, sw, 16, 8, Ui.withAlpha(dot, 0x22));
-			float pulse = status == Cosmetics.Status.SYNCING ? 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 160.0) : 1f;
-			Ui.circle(ctx, sx + 9, y + 21, 2.5f, Ui.withAlpha(dot, Math.round(255 * (0.4f + 0.6f * pulse))));
-			Ui.text(ctx, this.font, state, sx + 15, y + 18, 0.78f, Ui.mix(dot, Ui.TEXT, 0.35f), Weight.SEMIBOLD);
-			if (status == Cosmetics.Status.FAILED && !Cosmetics.detail().isEmpty()
-				&& hot(mx, my, sx, y + 13, sw, 16, true)) tooltip = Cosmetics.detail();
-		}
-		return y + h;
-	}
-
 	private void drawNoneCard(GuiGraphicsExtractor ctx, Cosmetics.Slot slot, float x, float y, float w, float h, int mx, int my) {
 		boolean on = Cosmetics.mine().get(slot).isEmpty();
 		boolean hot = hot(mx, my, x, y, w, h, true);
@@ -707,12 +650,12 @@ public class MangoConfigScreen extends UiScreen {
 				Ui.click();
 			}
 		});
-		float cy = y - hov * 1.5f;
+		float cy = y;
 		cardFrame(ctx, x, cy, w, h, hov, onA);
 		float isz = w - 12;
-		Ui.round(ctx, x + 6, cy + 6, isz, isz, Math.min(Ui.R, 6), 0xFF17181C);
+		Ui.round(ctx, x + 6, cy + 6, isz, isz, 0f, Ui.FIELD);
 		Ui.icon(ctx, "close", x + 6 + isz / 2f - 8, cy + 6 + isz / 2f - 8, 16, Ui.mix(Ui.TEXT_3, Ui.TEXT_2, hov));
-		Ui.centred(ctx, this.font, "None", Math.round(x + w / 2f), Math.round(cy + h - 13), on ? Ui.ACCENT : Ui.TEXT_2, Weight.SEMIBOLD);
+		Ui.centred(ctx, this.font, "None", Math.round(x + w / 2f), Math.round(cy + h - 13), on ? Ui.ACCENT : Ui.TEXT_2, Weight.REGULAR);
 	}
 
 	private void drawItemCard(GuiGraphicsExtractor ctx, Cosmetics.Item item, float x, float y, float w, float h, int mx, int my) {
@@ -728,33 +671,26 @@ public class MangoConfigScreen extends UiScreen {
 		});
 		if (hot) tooltip = locked && !on ? item.lockText() + " only" : on ? "Click to take it off" : null;
 
-		float cy = y - hov * 1.5f;
+		float cy = y;
 		cardFrame(ctx, x, cy, w, h, hov, onA);
 		float isz = w - 12;
-		Ui.round(ctx, x + 6, cy + 6, isz, isz, Math.min(Ui.R, 6), Ui.mix(0xFF17181C, Ui.ACCENT_QUIET, onA * 0.6f));
+		Ui.round(ctx, x + 6, cy + 6, isz, isz, 0f, Ui.FIELD);
 		float pad = isz * 0.08f;
 		Ui.texture(ctx, item.preview(), x + 6 + pad, cy + 6 + pad, isz - pad * 2, locked ? 0x59FFFFFF : 0xFFFFFFFF);
-		Ui.centred(ctx, this.font, Ui.trim(this.font, item.name(), (int) (w - 10), Weight.SEMIBOLD),
-			Math.round(x + w / 2f), Math.round(cy + h - 13), on ? Ui.ACCENT : locked ? Ui.TEXT_3 : Ui.TEXT, Weight.SEMIBOLD);
-
-		if (onA > 0.01f) {
-			float bx = x + w - 16;
-			float by = cy + 10;
-			Ui.circle(ctx, bx + 4, by + 4, 6f * onA, Ui.ACCENT);
-			Ui.icon(ctx, "check", bx, by, 8, Ui.withAlpha(Ui.ON_ACCENT, Math.round(255 * onA)));
-		}
+		Ui.centred(ctx, this.font, Ui.trim(this.font, item.name(), (int) (w - 10), Weight.REGULAR),
+			Math.round(x + w / 2f), Math.round(cy + h - 13), on ? Ui.ACCENT : locked ? Ui.TEXT_3 : Ui.TEXT, Weight.REGULAR);
 		if (!item.need().isEmpty()) {
 			String tag = item.lockText();
 			float tw = Ui.width(this.font, tag, Weight.BOLD) * 0.66f + 8;
-			Ui.round(ctx, x + 9, cy + 9, tw, 10, 5, locked ? 0xCC111214 : Ui.withAlpha(Ui.ACCENT, 0xDD));
+			Ui.round(ctx, x + 9, cy + 9, tw, 10, 0f, locked ? 0xEE0B0C0E : Ui.ACCENT);
 			Ui.text(ctx, this.font, tag, x + 13, cy + 11.5f, 0.66f, locked ? Ui.TEXT_2 : Ui.ON_ACCENT, Weight.BOLD);
 		}
 	}
 
 	private void cardFrame(GuiGraphicsExtractor ctx, float x, float y, float w, float h, float hov, float onA) {
-		Ui.shadow(ctx, x, y, w, h, Ui.R, 0.3f + 0.35f * hov);
-		Ui.roundGradient(ctx, x, y, w, h, Ui.R, Ui.mix(0xFF1C1D23, 0xFF24262D, hov), Ui.mix(Ui.CARD, Ui.CARD_HOVER, hov));
-		Ui.roundBorder(ctx, x, y, w, h, Ui.R, onA > 0.5f ? 1f : 0.5f, Ui.mix(Ui.mix(Ui.BORDER, Ui.BORDER_HI, hov), Ui.ACCENT, onA));
+		// the launcher's cosmetics card: notched, the accent outline on what you wear
+		Ui.round(ctx, x, y, w, h, Ui.N, Ui.mix(Ui.CARD, Ui.CARD_HOVER, hov));
+		Ui.roundBorder(ctx, x, y, w, h, Ui.N, onA > 0.5f ? 1f : 0.5f, Ui.mix(Ui.BORDER, Ui.ACCENT, onA));
 	}
 
 	// --- rows -------------------------------------------------------------------
@@ -766,7 +702,7 @@ public class MangoConfigScreen extends UiScreen {
 
 	private float rowHeight(Option option) {
 		if (option instanceof Option.Section) return SECTION_H;
-		return option.hint.isEmpty() ? ROW_H : HINT_ROW_H;
+		return ROW_H;
 	}
 
 	private void drawRows(GuiGraphicsExtractor ctx, int mx, int my) {
@@ -790,14 +726,15 @@ public class MangoConfigScreen extends UiScreen {
 
 	private void drawRow(GuiGraphicsExtractor ctx, Option option, float x, float y, float w, float h, int mx, int my, boolean first) {
 		if (option instanceof Option.Section) {
-			Ui.text(ctx, this.font, option.label.toUpperCase(java.util.Locale.ROOT), x + 2, y + (first ? 4 : 9), 0.75f,
-				Ui.ACCENT, Weight.BOLD);
+			// a group heading, like the launcher's settings groups: the display face, no capitals, no colour
+			Ui.text(ctx, this.font, option.label, x + 2, y + (first ? 4 : 10), 1.05f, Ui.TEXT, Weight.BOLD);
 			return;
 		}
+		// a settings row: no box, --ink-3 under the cursor, a --line-soft rule under it
 		boolean hot = hot(mx, my, x, y, w, h, true);
 		float hov = Ui.ease(anim(Map.entry(option, "row"), hot, 10f));
-		Ui.round(ctx, x, y, w, h, Ui.R, Ui.mix(Ui.CARD, Ui.CARD_HOVER, hov * 0.7f));
-		Ui.roundBorder(ctx, x, y, w, h, Ui.R, 0.5f, Ui.mix(Ui.BORDER, Ui.BORDER_HI, hov * 0.6f));
+		if (hov > 0f) Ui.round(ctx, x, y, w, h, 0f, Ui.withAlpha(Ui.CARD_HOVER, Math.round(0xFF * hov)));
+		Ui.hline(ctx, x, y + h, w, Ui.LINE_SOFT);
 
 		float right = x + w - 10;
 		float mid = y + h / 2f;
@@ -820,25 +757,19 @@ public class MangoConfigScreen extends UiScreen {
 		}
 
 		int labelRoom = (int) (controlLeft - x - 20);
-		if (option.hint.isEmpty()) {
-			Ui.text(ctx, this.font, Ui.trim(this.font, option.label, labelRoom), Math.round(x + 10),
-				Math.round(mid - 4), Ui.TEXT);
-		} else {
-			Ui.text(ctx, this.font, Ui.trim(this.font, option.label, labelRoom), Math.round(x + 10),
-				Math.round(y + 7), Ui.TEXT);
-			String hint = Ui.trim(this.font, option.hint, (int) (labelRoom / 0.78f));
-			Ui.text(ctx, this.font, hint, x + 10, y + 19.5f, 0.78f, Ui.TEXT_3, Weight.REGULAR);
-			if (!hint.equals(option.hint) && hot) tooltip = option.hint;
-		}
+		Ui.text(ctx, this.font, Ui.trim(this.font, option.label, labelRoom), Math.round(x + 10),
+			Math.round(mid - 4), Ui.TEXT);
+		// the hint only on demand, never as a line of text under every row
+		if (!option.hint.isEmpty() && hot && tooltip == null) tooltip = option.hint;
 	}
 
 	/** Draws the row's control flush right of {@code right}; returns its left edge. */
 	private float drawControl(GuiGraphicsExtractor ctx, Option option, float right, float mid, int mx, int my, float rowHov) {
 		if (option instanceof Option.Bool b) {
-			float w = 26;
+			float w = 24;
 			float x = right - w;
 			float p = Ui.ease(anim(Map.entry(b, "switch"), b.get(), 9f));
-			Ui.toggle(ctx, x, mid - 7, w, 14, p, rowHov);
+			Ui.toggle(ctx, x, mid - 6.5f, w, 13, p, rowHov);
 			// The whole row is the switch.
 			hit(contentX() + PAD, mid - 14, contentW() - PAD * 2, 28, true, () -> {
 				b.toggle();
@@ -869,9 +800,9 @@ public class MangoConfigScreen extends UiScreen {
 			float w = 36;
 			float x = right - w;
 			boolean cHot = hot(mx, my, x, mid - 8, w, 16, true);
-			Ui.round(ctx, x - 1, mid - 9, w + 2, 18, 6, cHot ? Ui.BORDER_HI : Ui.BORDER);
+			Ui.round(ctx, x - 1, mid - 9, w + 2, 18, 0f, cHot ? Ui.BORDER_HI : Ui.BORDER);
 			Ui.checker(ctx, Math.round(x + 1), Math.round(mid - 7), Math.round(w - 2), 14, 3);
-			Ui.round(ctx, x + 1, mid - 7, w - 2, 14, 5, c.get());
+			Ui.round(ctx, x + 1, mid - 7, w - 2, 14, 0f, c.get());
 			String hex = String.format("#%06X", c.get() & 0xFFFFFF);
 			int hw = Ui.width(this.font, hex);
 			Ui.text(ctx, this.font, hex, Math.round(x - 8 - hw), Math.round(mid - 4), Ui.TEXT_3);
@@ -926,14 +857,12 @@ public class MangoConfigScreen extends UiScreen {
 			float x = right - w;
 			boolean kHot = hot(mx, my, x, mid - 8, w, 16, true);
 			if (k.listening) {
-				float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 160.0);
-				Ui.glow(ctx, x, mid - 8, w, 16, 6, Ui.ACCENT, 0.5f + 0.5f * pulse);
 				Ui.field(ctx, x, mid - 8, w, 16, true, 1f);
 			} else {
 				Ui.button(ctx, x, mid - 8, w, 16, Ui.ease(anim(Map.entry(k, "key"), kHot, 10f)));
 			}
 			Ui.centred(ctx, this.font, shown, Math.round(x + w / 2f), Math.round(mid - 4),
-				k.listening ? Ui.ACCENT : Ui.TEXT, Weight.SEMIBOLD);
+				k.listening ? Ui.ACCENT : Ui.TEXT, Weight.REGULAR);
 			hit(x, mid - 8, w, 16, true, () -> {
 				startListening(k);
 				Ui.click();
@@ -1000,8 +929,9 @@ public class MangoConfigScreen extends UiScreen {
 		void frame(GuiGraphicsExtractor ctx) {
 			float t = since(since, 140f);
 			Ui.alpha = t;
-			Ui.shadow(ctx, x, y, w, h, Ui.R, 1f);
-			Ui.box(ctx, x, y, w, h, Ui.R, 0xFA16171B, Ui.BORDER_HI);
+			// the launcher's menus: notched --ink-2 with a --line border
+			Ui.shadow(ctx, x, y, w, h, Ui.NS, 1f);
+			Ui.box(ctx, x, y, w, h, Ui.NS, 0xFF16181C, Ui.BORDER);
 		}
 
 		abstract void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my);
@@ -1050,8 +980,7 @@ public class MangoConfigScreen extends UiScreen {
 				if (iy + ITEM < y || iy > y + h) continue;
 				boolean chosen = i == option.get();
 				boolean hot = inside(mx, my, x + 4, iy, w - 8, ITEM) && my >= y && my < y + h;
-				if (hot || chosen) Ui.round(ctx, x + 4, iy, w - 8, ITEM, Math.min(Ui.R - 1, 6),
-					chosen ? Ui.ACCENT_QUIET : 0x14FFFFFF);
+				if (hot || chosen) Ui.round(ctx, x + 4, iy, w - 8, ITEM, Ui.NS, Ui.BUTTON_HOVER);
 				Ui.text(ctx, font, Ui.trim(font, option.values[i], (int) (w - 30)), Math.round(x + 10),
 					Math.round(iy + 4), chosen ? Ui.ACCENT : hot ? Ui.TEXT : Ui.TEXT_2, chosen ? Weight.SEMIBOLD : Weight.REGULAR);
 				if (chosen) Ui.icon(ctx, "check", x + w - 18, iy + 3.5f, 9, Ui.ACCENT);
@@ -1154,14 +1083,14 @@ public class MangoConfigScreen extends UiScreen {
 			// Hue.
 			Ui.hueBar(ctx, sqX(), hueY(), sqW(), 8);
 			float kx = sqX() + hue * sqW();
-			Ui.round(ctx, kx - 2.5f, hueY() - 2, 5, 12, 2.5f, 0xFFFFFFFF);
-			Ui.round(ctx, kx - 1.5f, hueY() - 1, 3, 10, 1.5f, Ui.hsv(hue, 1, 1));
+			Ui.round(ctx, kx - 2.5f, hueY() - 2, 5, 12, 0f, 0xFFFFFFFF);
+			Ui.round(ctx, kx - 1.5f, hueY() - 1, 3, 10, 0f, Ui.hsv(hue, 1, 1));
 
 			// Opacity.
 			if (option.alpha) {
 				Ui.alphaBar(ctx, Math.round(sqX()), Math.round(alphaY()), Math.round(sqW()), 8, Ui.hsv(hue, sat, val));
 				float ax = sqX() + alphaValue() / 255f * sqW();
-				Ui.round(ctx, ax - 2.5f, alphaY() - 2, 5, 12, 2.5f, 0xFFFFFFFF);
+				Ui.round(ctx, ax - 2.5f, alphaY() - 2, 5, 12, 0f, 0xFFFFFFFF);
 			}
 
 			// Presets.
@@ -1169,8 +1098,8 @@ public class MangoConfigScreen extends UiScreen {
 			for (int i = 0; i < PRESETS.length; i++) {
 				float sx = sqX() + i * (sw + 3);
 				boolean hot = inside(mx, my, sx, presetY(), sw, sw);
-				Ui.round(ctx, sx, presetY(), sw, sw, 3, PRESETS[i]);
-				Ui.roundBorder(ctx, sx, presetY(), sw, sw, 3, hot ? 1f : 0.5f, hot ? 0xFFFFFFFF : Ui.BORDER_HI);
+				Ui.round(ctx, sx, presetY(), sw, sw, 0f, PRESETS[i]);
+				Ui.roundBorder(ctx, sx, presetY(), sw, sw, 0f, hot ? 1f : 0.5f, hot ? Ui.TEXT : Ui.BORDER);
 			}
 
 			// The value, and the way back.
@@ -1260,6 +1189,8 @@ public class MangoConfigScreen extends UiScreen {
 
 	@Override
 	protected boolean onMouseDown(double mx, double my) {
+		mx /= ZOOM;
+		my /= ZOOM;
 		if (popover != null) {
 			if (!popover.mouseDown(mx, my)) popover = null;
 			return true;
@@ -1286,6 +1217,14 @@ public class MangoConfigScreen extends UiScreen {
 
 	@Override
 	protected boolean onMouseDrag(double mx, double my, double dx, double dy) {
+		mx /= ZOOM;
+		my /= ZOOM;
+		dx /= ZOOM;
+		dy /= ZOOM;
+		if (turning) {
+			preview.drag(dx, dy);
+			return true;
+		}
 		if (popover != null) return popover.mouseDrag(mx, my);
 		if (dragging != null) {
 			mouseDragged0(mx);
@@ -1296,6 +1235,9 @@ public class MangoConfigScreen extends UiScreen {
 
 	@Override
 	protected boolean onMouseUp(double mx, double my) {
+		mx /= ZOOM;
+		my /= ZOOM;
+		turning = false;
 		if (popover != null) popover.mouseUp();
 		if (dragging != null) {
 			dragging = null;
@@ -1308,6 +1250,8 @@ public class MangoConfigScreen extends UiScreen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		if (popover != null) return popover.scroll(vertical);
+		mouseX /= ZOOM;
+		mouseY /= ZOOM;
 		if (mouseX >= contentX() && mouseX < px + pw && mouseY >= viewTop() && mouseY < viewBottom()) {
 			scroll = Math.max(0, Math.min(maxScroll(), scroll - (float) vertical * 24));
 			return true;

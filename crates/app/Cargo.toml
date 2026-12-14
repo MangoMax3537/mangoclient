@@ -33,6 +33,7 @@ flate2.workspace = true
 base64 = "0.22"
 async-trait = "0.1"
 zeroize = "1"
+getrandom = "0.2"
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 zip.workspace = true

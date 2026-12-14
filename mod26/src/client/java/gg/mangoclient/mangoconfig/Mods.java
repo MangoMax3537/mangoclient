@@ -27,6 +27,11 @@ public final class Mods {
 	public static final Option.Range zoomLevel = new Option.Range("zoomLevel", "Zoom amount", 4, 2, 10, "x");
 	public static final Option.Key zoomKey = new Option.Key("zoomKey", "Zoom key", InputConstants.KEY_C);
 
+	// --- freelook (see Freelook) ------------------------------------------------
+	public static final Option.Bool freelook = new Option.Bool("freelook", "Freelook", true);
+	public static final Option.Key freelookKey = new Option.Key("freelookKey", "Freelook key", InputConstants.KEY_LALT);
+	public static final Option.Bool freelookToggle = new Option.Bool("freelookToggle", "Toggle instead of hold", false);
+
 	/** Set once a frame from the HUD hook; the renderer mixin only reads it. */
 	public static volatile boolean zoomActive;
 	private static float renderedZoom = 1.0f;
@@ -99,8 +104,10 @@ public final class Mods {
 
 	static {
 		zoom.hint = "Hold the key to zoom in; scroll to change the amount.";
+		freelook.hint = "Hold the key to look around your player; you keep walking where you face.";
+		freelookToggle.hint = "Press once to look around, again to stop.";
 		mangoBadge.hint = "Off hides the mangos for you; others still see yours.";
-		noHurtCam.hint = "Keeps the view still when something hits you.";
+		noHurtCam.hint = "No camera shake on hits";
 		crosshair.hint = "Replaces vanilla's, and its attack indicator with it.";
 		crosshairWidth.hint = "The left and right arms; 0 drops them.";
 		crosshairHeight.hint = "The top and bottom arms; 0 drops them.";
@@ -127,6 +134,9 @@ public final class Mods {
 		list.add(zoom);
 		list.add(zoomKey);
 		list.add(zoomLevel);
+		list.add(freelook);
+		list.add(freelookKey);
+		list.add(freelookToggle);
 		list.add(noHurtCam);
 		list.add(mangoBadge);
 		list.add(crosshair);

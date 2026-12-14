@@ -13,7 +13,7 @@ use mango_app::{
     BatchResult, ConfigView, CosmeticsState, ContentItem, ContentMeta, ContentType, CrashReport, Event, EventSink, ExportFormat, FileDialog,
     CurseForgeInstance, FileExport, Host, ImportPlan, InstallPlan, InstallTarget, LaunchResult, LoaderVersion,
     LogEntry, LogText, LogUpload, LoginOutcome, LoginWindow, ModpackPlan, PanoramaSet, PolicyInput,
-    ProfileView, ProjectDetail, ProjectVersion, PublicAccount,
+    AuthorProfile, ProfileView, ProjectDetail, ProjectVersion, PublicAccount,
     Screenshot, ScreenshotAction, SearchParams, SearchResult, ServerEntry, ServerStatus,
     ServiceOptions, StatsSummary, StorageKey, StorageUsage, ToggleResult, UninstallResult,
     UpdateInfo, UpdateStatus, UpdateStep, VersionManifest, World,
@@ -281,6 +281,16 @@ async fn project_detail(
     project_id: String,
 ) -> Res<ProjectDetail> {
     svc.project_detail(project_id).await
+}
+
+#[tauri::command]
+async fn ingame_background(svc: Svc<'_>, kind: String, id: Option<String>, profile_id: Option<String>) -> Res<()> {
+    svc.ingame_background(kind, id, profile_id).await
+}
+
+#[tauri::command]
+async fn author_profile(svc: Svc<'_>, source: String, name: String) -> Res<AuthorProfile> {
+    svc.author_profile(source, name).await
 }
 
 #[tauri::command]
@@ -1193,6 +1203,8 @@ pub fn run() {
             modrinth_install_modpack,
             search_projects,
             project_detail,
+            author_profile,
+            ingame_background,
             project_versions,
             install_targets,
             install_plan,

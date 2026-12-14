@@ -136,7 +136,7 @@ public class HudEditorScreen extends UiScreen {
 		if (inside(mx, my, settingsRect())) {
 			Ui.click();
 			MangoConfig.save();
-			Mc.setScreen(mc, new MangoConfigScreen());
+			Mc.setScreen(mc, WebMenuScreen.open());
 			return true;
 		}
 

@@ -12,7 +12,7 @@
   import { wallpapers, DEFAULT_SCRIM } from '../lib/wallpapers';
   import { FULL_BLUR, FULL_DIM, HOME_PANE_DIM, flatten } from '../lib/bgMode';
   import { artUrl, floorCandidates, readLastWallpaper, rememberWallpaper } from '../lib/bgFloor';
-  import { loadPanorama, panoramas, ui } from '../lib/stores.svelte';
+  import { anyGameActive, loadPanorama, panoramas, ui } from '../lib/stores.svelte';
   import type { ProfileBackground } from '../lib/types';
   import { bgNow } from '../lib/bgNow.svelte';
 
@@ -70,7 +70,9 @@
   let fadeTimer: ReturnType<typeof setTimeout> | undefined;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   // document.hasFocus() is unreliable in WebKitGTK/Wayland (false while focused), so only real blur events count
-  const isPaused = (): boolean => document.hidden || blurred;
+  // while a game runs the game has the focus, but MangoConfig's in-game menu shows this same slide, so the show goes on then
+  const gameOn = $derived(anyGameActive());
+  const isPaused = (): boolean => !gameOn && (document.hidden || blurred);
 
   // what the instance itself shows (same resolution as its own hero)
   const own = $derived(resolveBackground(background, { mcVersion, profileId, panorama: panoramas[profileId], wallpapers, pool }));
@@ -208,6 +210,7 @@
       sched.stop(); clearTimeout(fadeTimer); clearTimeout(watchdog);
     };
   });
+  $effect(() => { void gameOn; timer?.setPaused(isPaused()); });
   // start / stop with the preference and the pool
   $effect(() => {
     if (!timer) return;

@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- MangoClient's title screen as a page, drawn by Ultralight over vanilla's panorama (WebTitleScreen). The look is the launcher's:
+     its colour tokens, square corners with the notch, Inter and Bricolage Grotesque, its .btn and .btn.accent. Clicks go back to the
+     game as console.log("mango:<key>"); %%...%% is filled in by the game before the page loads. -->
+<style>
+/* The launcher's fonts. Ultralight does not apply variable-font axes: Inter Variable (the launcher's file) is declared as one plain
+   weight so nothing is synthesised bold, and the display face is Bricolage Grotesque's static Bold cut, which carries the large
+   optical size the launcher's headings show (the variable file's default instance is the small text size). */
+@font-face { font-family: 'Inter Variable'; src: url(data:font/woff2;base64,%%FONT_UI%%) format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque Variable'; font-weight: 700 800; src: url(data:font/ttf;base64,%%FONT_DISPLAY%%) format('truetype'); }
+:root {
+  --ink-0: #0b0c0e; --ink-1: #111316; --ink-2: #16181c; --ink-3: #1c1f24; --ink-4: #262a31;
+  --line: #2f333b; --paper: #f4f1ea; --paper-dim: #b8b4a9; --paper-mute: #9a978e;
+  --mango: #ffad32; --mango-hover: #ffbd57; --on-fill: #1a1100; --tomato: #ed665c;
+  --notch-s: 6px; --dur: 140ms;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; }
+/* small windows: the whole page a little smaller (filled in by the game) */
+html { zoom: %%ZOOM%%; }
+body { font: 500 14px/1.45 'Inter Variable', sans-serif; color: var(--paper); user-select: none; -webkit-user-select: none; cursor: default; }
+/* One plain flow layout: no position: fixed, no transforms. Ultralight's CPU renderer gives those their own layers and does not
+   finish painting them, so the page is a column of three rows (top bar, the centre, the footer) over the launcher's hero scrim. */
+body { display: flex; flex-direction: column; background: linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0) 35%, rgba(5,6,7,0.55)); }
+.mid { flex: 1; display: flex; align-items: center; justify-content: center; }
+.column { width: 400px; display: flex; flex-direction: column; align-items: center; }
+.logo { width: 96px; height: 96px; image-rendering: pixelated; animation: float 4s ease-in-out infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .logo { animation: none; } }
+@keyframes float { 50% { transform: translateY(-4px); } }
+.word { color: var(--mango); font: 800 52px/1 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.03em; margin: 12px 0 32px; }
+.word b { color: var(--mango); font-weight: 700; }
+.list { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; gap: 10px; width: 100%; }
+.row .btn { flex: 1 1 0; min-width: 0; }
+/* the last row is exactly as wide as the column: the square buttons sit inside it, Options and Quit share the rest evenly */
+.row .btn.icon { flex: none; }
+
+.btn { height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(22, 24, 28, 0.55); color: var(--paper); font: 500 16px 'Inter Variable', sans-serif; white-space: nowrap;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: background var(--dur) ease-out, color var(--dur) ease-out; }
+/* translucent over the (blurred) panorama behind the page */
+.btn:hover { background: rgba(38, 42, 49, 0.72); }
+/* an icon: the white glyph image as a mask over the colour, so it follows hover and state like text does */
+.ic { width: 18px; height: 18px; flex: none; background: var(--paper-dim); -webkit-mask-size: 18px 18px; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; transition: background var(--dur) ease-out; }
+.btn:hover .ic { background: var(--paper); }
+/* the notch: two corners cut away by 45 degree gradient stops (Ultralight's painter stops at clip-path with calc()) */
+.btn.accent { --fill: var(--mango); border-color: transparent; color: var(--on-fill); font-weight: 400;
+  background: linear-gradient(225deg, transparent 4.24px, var(--fill) 4.24px) right top / 50.5% 50.5% no-repeat,
+    linear-gradient(45deg, transparent 4.24px, var(--fill) 4.24px) left bottom / 50.5% 50.5% no-repeat,
+    linear-gradient(var(--fill), var(--fill)) left top / 50.5% 50.5% no-repeat,
+    linear-gradient(var(--fill), var(--fill)) right bottom / 50.5% 50.5% no-repeat; }
+.btn.accent:hover { --fill: var(--mango-hover); }
+/* opaque, notched: no backdrop blur (it fills the whole box, the cut corners included, which showed as a grey square) */
+.btn.accent { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.btn.accent .ic { background: var(--on-fill); }
+.btn.quit:hover { color: var(--tomato); }
+.btn.quit:hover .ic { background: var(--tomato); }
+.btn.icon { width: 44px; padding: 0; flex: none; }
+
+.top { display: flex; justify-content: flex-end; gap: 6px; padding: 14px 14px 0; }
+.chip { height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(22, 24, 28, 0.55); }
+.chip { color: var(--paper); font: 500 14px 'Inter Variable', sans-serif; cursor: default; transition: background var(--dur) ease-out; }
+.chip:hover { background: rgba(38, 42, 49, 0.72); }
+.btn.friends { position: relative; }
+.badge { position: absolute; right: -4px; top: -4px; min-width: 16px; height: 16px; padding: 0 4px; background: var(--mango); color: var(--on-fill); font: 700 11px/16px 'Inter Variable', sans-serif; text-align: center; }
+.face { width: 26px; height: 26px; background-color: var(--ink-4); image-rendering: pixelated; background-repeat: no-repeat;
+  background-size: 208px auto, 208px auto; background-position: -130px -26px, -26px -26px; }
+.btn.discord .ic { background: #5865f2; }
+.btn.discord:hover .ic { background: #7983f5; }
+
+.foot { display: flex; justify-content: space-between; padding: 0 14px 10px; font-size: 12px; color: var(--paper-mute); }
+</style>
+</head>
+<body>
+<div class="top" id="top"></div>
+<div class="mid"><div class="column">
+  <img class="logo" src="data:image/png;base64,%%LOGO%%" alt="">
+  <div class="word"><b>Mango</b>Client</div>
+  <div class="list" id="list"></div>
+</div></div>
+<div class="foot" style="font-size:13px"><span id="ver"></span><span>Not affiliated with Mojang or Microsoft</span></div>
+<script>
+var DATA = %%DATA%%;
+var ICONS = %%ICONS%%;
+function icon(name) {
+  var i = ICONS[name];
+  return i ? '<span class="ic" style="-webkit-mask-image:url(data:image/png;base64,' + i.png + ')"></span>' : '';
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function button(e, cls) {
+  return '<button class="btn ' + (cls || '') + (e.primary ? ' accent' : '') + (e.key === 'quit' ? ' quit' : '') + '" data-key="' + esc(e.key) + '">'
+    + icon(e.icon) + (e.label ? '<span>' + esc(e.label) + '</span>' : '') + '</button>';
+}
+var list = '';
+DATA.entries.forEach(function (e) { list += button(e); });
+list += '<div class="row">' + button(DATA.language, 'icon') + button(DATA.options) + button(DATA.quit) + button(DATA.access, 'icon') + '</div>';
+document.getElementById('list').innerHTML = list;
+document.getElementById('top').innerHTML =
+  '<button class="chip" data-key="account"><div class="face"' + (DATA.skin ? ' style="background-image:url(' + DATA.skin + '),url(' + DATA.skin + ')"' : '') + '></div><span>' + esc(DATA.player) + '</span></button>'
+  + (DATA.friends ? button({ key: 'friends', icon: 'multi' }, 'icon friends').replace('</button>', DATA.friends.count > 0 ? '<span class="badge">' + DATA.friends.count + '</span></button>' : '</button>') : '')
+  + button({ key: 'web', icon: 'web' }, 'icon') + button({ key: 'discord', icon: 'discord' }, 'icon discord');
+document.getElementById('ver').textContent = 'Minecraft ' + DATA.mc + '  ·  MangoConfig ' + DATA.mod;
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-key]');
+  if (b) console.log('mango:' + b.getAttribute('data-key'));
+});
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ public class SprintModule extends TextModule {
 	private final Option.Bool brackets = new Option.Bool("brackets", "In brackets", true);
 
 	public SprintModule() {
-		super("movement", "Movement", "Sprinting, sneaking and flying.", false, 0.5f, 0.75f);
+		super("movement", "Movement", "Sprint and sneak state in the HUD", false, 0.5f, 0.75f);
 		options.add(sprint);
 		options.add(sneak);
 		options.add(fly);

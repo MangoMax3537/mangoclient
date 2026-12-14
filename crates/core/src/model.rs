@@ -67,6 +67,9 @@ pub struct Config {
     /// Linux AppImage: keep a menu entry and icon in the user's applications (on by default, set in the first-run setup).
     #[serde(default = "default_true")]
     pub desktop_integration: bool,
+    /// MangoConfig's in-game menu as the launcher's own page: the launcher fetches Chromium once (see mango_mango::chromium).
+    #[serde(default = "default_true")]
+    pub chromium_menu: bool,
 }
 
 fn default_backup_keep() -> u32 {
@@ -104,6 +107,7 @@ impl Config {
             backup_keep: default_backup_keep(),
             performance_mods_reset: true,
             desktop_integration: true,
+            chromium_menu: true,
         }
     }
 

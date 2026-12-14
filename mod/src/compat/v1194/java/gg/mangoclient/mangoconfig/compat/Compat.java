@@ -196,4 +196,24 @@ public final class Compat {
 			else ctx.fillGradient(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5]);
 		}
 	}
+
+	/** Whether DrawContext.enableScissor maps its rectangle through the current matrix (it does from 1.21.6). */
+	public static boolean scissorFollowsMatrix() {
+		return false;
+	}
+
+	/** The in-game account switcher is built for 1.21.11 and 26.x only. */
+	public static boolean switchSession(String name, java.util.UUID uuid, String token, boolean offline) {
+		return false;
+	}
+
+	/** The signed-in player's UUID (null when not known). */
+	public static java.util.UUID sessionUuid() {
+		return net.minecraft.client.MinecraftClient.getInstance().getSession().getProfile().getId();
+	}
+
+	/** Whether the server sent a favicon (Discord shows it then). */
+	public static boolean hasServerIcon(net.minecraft.client.network.ServerInfo info) {
+		return info != null && info.getFavicon() != null;
+	}
 }

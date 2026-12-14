@@ -36,7 +36,8 @@
   import type { Key } from '../lib/i18n';
   import InfoLine from './InfoLine.svelte';
   import { versionLoaderFacts } from '../lib/infoLine';
-  import { app, errorText, getApi, installs, lang, nav, openProfile, startInstall, t, tp, tabForType, type FlowProject } from '../lib/stores.svelte';
+  import { app, contentRev, errorText, getApi, installs, lang, nav, openProfile, startInstall, t, toast, tp, tabForType, type FlowProject } from '../lib/stores.svelte';
+  import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
   import type { ContentItem, Loader, ProjectHit, ProjectType, SearchSort, VersionManifest } from '../lib/types';
 
   const PAGE = 20;
@@ -62,6 +63,10 @@
   let manifest = $state<VersionManifest | null>(null);
   let scopeItems = $state<Record<string, ContentItem>>({});
   let drawer = $state<ProjectHit | null>(null);
+  /** The creator whose profile is open in the side panel (they replace each other, like in Modrinth). */
+  let author = $state<string | null>(null);
+  // a project handed over from a creator's profile opened elsewhere (an instance's mod list)
+  $effect(() => { const h = nav.discoverHit; if (h) { nav.discoverHit = null; author = null; drawer = h; } });
 
   const type = $derived(nav.discoverType);
   const scope = $derived(app.profiles.find((p) => p.id === nav.discoverProfile) ?? null);
@@ -119,6 +124,22 @@
   const asProject = (h: ProjectHit): FlowProject => ({
     projectId: h.projectId, title: h.title, type: h.type, iconUrl: h.iconUrl, loaders: h.loaders, gameVersions: h.gameVersions,
   });
+  // "Installed" turns into "Remove" on hover: takes the project out of this instance again, right from the results
+  let removing = $state<Record<string, boolean>>({});
+  async function remove(h: ProjectHit) {
+    if (!scope || removing[h.projectId]) return;
+    removing[h.projectId] = true;
+    try {
+      const r = await getApi().contentUninstall({ profileId: scope.id, projectId: h.projectId });
+      if (r.blocked) toast(t('discover.removeBlocked', { name: h.title, list: r.dependents.join(', ') }), 'error');
+      else {
+        scopeItems = Object.fromEntries(r.items.map((i) => [i.projectId, i]));
+        h.installedIn = h.installedIn.filter((id) => id !== scope.id);
+        contentRev[scope.id] = (contentRev[scope.id] ?? 0) + 1;
+      }
+    } catch (e) { toast(errorText(e), 'error'); }
+    removing[h.projectId] = false;
+  }
   function install(h: ProjectHit, versionId?: string) {
     drawer = null;
     if (h.type === 'modpack') startInstall({ kind: 'modpack', project: asProject(h), versionId });
@@ -211,25 +232,26 @@
           {@const st = stateOf(h)}
           <!-- the whole row opens the project (the title button is its keyboard way in); only the install button does something else -->
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-          <li class="row nb clickable" onclick={(e) => { if (!(e.target as HTMLElement).closest('.ib')) drawer = h; }}>
+          <li class="row nb clickable" onclick={(e) => { if (!(e.target as HTMLElement).closest('.ib, .by')) drawer = h; }}>
             <Tile kind="mod" id={h.projectId} src={h.iconUrl} size={56} notch={9} />
             <div class="main">
-              <div class="l1"><button class="ttl" type="button" onclick={() => (drawer = h)}>{h.title}</button><span class="by">{t('discover.by', { author: h.author })}</span></div>
+              <div class="l1"><button class="ttl" type="button" onclick={() => (drawer = h)}>{h.title}</button>{#if h.author}<button class="by" type="button" aria-label={t('author.show', { author: h.author })} onclick={() => { drawer = null; author = h.author; }}>{t('discover.by', { author: h.author })}</button>{/if}</div>
               <p class="desc">{h.description}</p>
               <div class="cats">
                 {#if h.type === 'mod'}{@const sd = sideFor(h)}{#if sd}<span class="tag side" use:tip={t(`discover.side.${sd}Hint` as Key)}>
                   {#if sideIcons(sd).client}<MonitorIcon weight="bold" size={12} aria-hidden="true" />{/if}{#if sideIcons(sd).server}<HardDrivesIcon weight="bold" size={12} aria-hidden="true" />{/if}{t(`discover.side.${sd}` as Key)}</span>{/if}{/if}
                 {#each h.categories.slice(0, 3) as c (c)}<span class="tag">{c}</span>{/each}
-                {#if !scope && h.installedIn.length && h.type !== 'modpack'}<span class="tag inst">{tp('discover.installedIn', h.installedIn.length)}</span>{/if}</div>
+</div>
             </div>
             <div class="stats mono">
               <span><DownloadSimpleIcon weight="bold" size={14} aria-hidden="true" /><span class="sr-only">{t('discover.downloads')}</span>{fmtCompact(h.downloads, lang())}</span>
               <span><HeartIcon weight="bold" size={14} aria-hidden="true" /><span class="sr-only">{t('discover.follows')}</span>{fmtCompact(h.follows, lang())}</span>
             </div>
             <button class="btn ib" class:accent={st === 'install'} class:done={st === 'installed'} class:upd={st === 'update'} type="button"
-              disabled={st === 'installing' || st === 'installed'} onclick={() => install(h)} aria-label="{isPack && st === 'install' ? t('discover.btn.pack') : t(`discover.btn.${st}` as Key)}: {h.title}">
+              disabled={st === 'installing' || removing[h.projectId]} onclick={() => (st === 'installed' ? remove(h) : install(h))}
+              aria-label="{st === 'installed' ? t('discover.btn.remove') : isPack && st === 'install' ? t('discover.btn.pack') : t(`discover.btn.${st}` as Key)}: {h.title}">
               {#if st === 'installing'}<span class="spin"><CircleNotchIcon weight="bold" size={14} aria-hidden="true" /></span>{pct(h.projectId)}%
-              {:else if st === 'installed'}<CheckIcon weight="bold" size={14} aria-hidden="true" />{t('discover.btn.installed')}
+              {:else if st === 'installed'}<span class="off"><CheckIcon weight="bold" size={14} aria-hidden="true" />{t('discover.btn.installed')}</span><span class="on"><TrashIcon weight="bold" size={14} aria-hidden="true" />{t('discover.btn.remove')}</span>
               {:else if st === 'update'}<ArrowCircleUpIcon weight="bold" size={14} aria-hidden="true" />{t('discover.btn.update')}
               {:else}<PlusIcon weight="bold" size={14} aria-hidden="true" />{isPack ? t('discover.btn.pack') : t('discover.btn.install')}{/if}
             </button>
@@ -247,7 +269,10 @@
 
 {#if drawer}
   <Lazy load={dialogs.projectDrawer} props={{ hit: drawer, scope, installed: scopeItems[keyOf(drawer)] ?? null, busy: stateOf(drawer) === 'installing', progress: pct(drawer.projectId),
-    oninstall: (vid: string) => drawer && install(drawer, vid), onclose: () => (drawer = null) }} />
+    oninstall: (vid: string) => drawer && install(drawer, vid), onclose: () => (drawer = null), onauthor: (a: string) => { drawer = null; author = a; } }} />
+{/if}
+{#if author}
+  <Lazy load={dialogs.authorDrawer} props={{ source: 'modrinth', name: author, onclose: () => (author = null), onopen: (h: ProjectHit) => { author = null; drawer = h; } }} />
 {/if}
 
 <style>
@@ -270,18 +295,23 @@
   .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .ttl { font: 700 var(--fs-lg) var(--font-display); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ttl:hover { color: var(--mango); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .by { color: var(--paper-mute); font-size: var(--fs-sm); white-space: nowrap; }
+  .by { color: var(--paper-mute); font-size: var(--fs-sm); white-space: nowrap; transition: color var(--dur) var(--ease); }
+  .by:hover { color: var(--mango); text-decoration: underline; text-underline-offset: 2px; }
   .desc { margin: 0; color: var(--paper-dim); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .cats { display: flex; gap: 6px; flex-wrap: wrap; }
   .tag { font-size: var(--fs-xs); padding: 1px 6px; border: 1px solid var(--line); color: var(--paper-dim); }
   .btn.static { background: transparent; }
   .btn.static:hover { background: transparent; }
   .tag.side { display: inline-flex; align-items: center; gap: 4px; color: var(--paper); }
-  .tag.inst { color: var(--leaf); border-color: color-mix(in srgb, var(--leaf) 45%, transparent); }
   .stats { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--paper-dim); justify-items: end; }
   .stats span { display: inline-flex; align-items: center; gap: 5px; }
   .ib { justify-content: center; width: 132px; }
   .ib.done { color: var(--leaf); border-color: color-mix(in srgb, var(--leaf) 45%, transparent); background: transparent; opacity: 1; }
+  .ib.done .off, .ib.done .on { display: inline-flex; align-items: center; gap: 6px; }
+  .ib.done .on { display: none; }
+  .ib.done:is(:hover, :focus-visible):not(:disabled) { color: var(--tomato); border-color: color-mix(in srgb, var(--tomato) 55%, transparent); background: transparent; }
+  .ib.done:is(:hover, :focus-visible):not(:disabled) .off { display: none; }
+  .ib.done:is(:hover, :focus-visible):not(:disabled) .on { display: inline-flex; }
   .ib.upd { border-color: var(--mango); color: var(--mango); }
   .count { margin: 0; }
   .morebar { display: flex; justify-content: center; padding: 16px 0 4px; }

@@ -13,7 +13,7 @@ public class DirectionModule extends TextModule {
 	private final Option.Bool degrees = new Option.Bool("degrees", "Show degrees", false);
 
 	public DirectionModule() {
-		super("direction", "Direction", "The compass direction you are facing.", false, 0.5f, 0.02f);
+		super("direction", "Direction", "Compass direction in the HUD", false, 0.5f, 0.02f);
 		options.add(axis);
 		options.add(degrees);
 		axis.hint = "\"South (+Z)\" instead of just \"South\".";
