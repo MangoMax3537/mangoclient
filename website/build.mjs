@@ -183,7 +183,7 @@ function versionPicker(lang) {
   const radio = (name, v, label, checked) => `<label><input type="radio" name="${name}" value="${v}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
   const data = { versions: mango.versions, web: mango.webMenu, mod: mango.modVersion, walls, loaders: LN,
     s: Object.fromEntries(['mc.v.web', 'mc.v.webD', 'mc.v.noweb', 'mc.v.nowebD', 'mc.v.loader', 'mc.v.loaderD', 'mc.v.wall'].map((k) => [k, t(lang, k)])) };
-  return `<form class="picker" data-picker onsubmit="return false">
+  return `<form class="picker" data-picker>
 <h3 style="font-size:var(--fs-xl)">${t(lang, 'mc.pickTitle')}</h3>
 <fieldset><legend>${t(lang, 'mc.pickVersion')}</legend><div class="seg">${shown.map((v) => radio('mcv', v, v, v === '1.21.11')).join('')}</div></fieldset>
 <fieldset><legend>${t(lang, 'mc.pickLoader')}</legend><div class="seg">${loaders.map((l) => radio('mcl', l, LN[l], l === 'fabric')).join('')}</div></fieldset>

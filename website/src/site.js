@@ -142,6 +142,7 @@
       }
     };
     picker.addEventListener('change', update);
+    picker.addEventListener('submit', (e) => e.preventDefault());
     update();
   }
 
