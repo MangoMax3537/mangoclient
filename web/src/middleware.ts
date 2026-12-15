@@ -28,19 +28,17 @@ function markNames(html: string) {
       const m = p.match(SKIP); if (m) skip += p[1] === '/' ? -1 : 1;
       // buttons-as-links and icon rows carry their own icon already
       if (/^<a [^>]*class="[^"]*\bbtn\b/.test(p)) inBtn++; else if (p === '</a>' && inBtn) inBtn--;
-      if (p === '</svg>' || p.startsWith('<img')) afterIcon = true; else if (!p.startsWith('<path') && !p.startsWith('<svg') && !p.startsWith('</path')) afterIcon = false;
+      // an icon right before the text, also across inline tags (a link, a span, bold), means: this line has its icon already
+      if (p === '</svg>' || p.startsWith('<img')) afterIcon = true;
+      else if (/^<\/?(li|p|div|h[1-6]|dd|dt|ul|ol|section|figure|header|footer|tr|td|th|table|main|nav|aside|article)\b/.test(p)) afterIcon = false;
       prevTag = p;
       continue;
     }
     // text that carries data-nomark on its element (e.g. the requirements line under a download card's title)
     if (/\bdata-nomark\b/.test(prevTag)) continue;
     if (skip > 0 || inBtn > 0 || !p.trim()) { if (p.trim()) afterIcon = false; continue; }
-    const lead = afterIcon; afterIcon = false;
-    let first = true;
-    parts[i] = p.replace(/\b(NeoForge|Forge|Fabric|Quilt|Vanilla|Modrinth|Windows|macOS|Linux|GitHub|Discord)\b/g, (m, _g, off) => {
-      const at0 = first && off === p.search(/\S/); first = false;
-      return lead && at0 ? m : `<span class="named">${MARKS[m]}${m}</span>`;
-    });
+    if (afterIcon) continue; // the rest of this line already starts with an icon
+    parts[i] = p.replace(/\b(NeoForge|Forge|Fabric|Quilt|Vanilla|Modrinth|Windows|macOS|Linux|GitHub|Discord)\b/g, (m) => `<span class="named">${MARKS[m]}${m}</span>`);
   }
   return html.slice(0, a) + parts.join('') + html.slice(b);
 }

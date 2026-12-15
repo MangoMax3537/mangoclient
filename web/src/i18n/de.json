@@ -247,5 +247,8 @@
   "mc.sup.installD": "Macht der Launcher",
   "mc.sup.updates": "Updates",
   "mc.sup.updatesD": "Automatisch mit dem Launcher",
-  "mc.sup.range": "{from} bis {to}"
+  "mc.sup.range": "{from} bis {to}",
+  "dl.pick": "Dein System",
+  "dl.get": "Herunterladen",
+  "dl.first": "Erster Start"
 }

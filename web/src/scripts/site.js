@@ -83,8 +83,8 @@
       const b = rel.builds[a.dataset.build];
       if (!b) continue;
       a.href = b.url;
-      $('[data-rel-name]', a).textContent = b.name;
-      $('[data-rel-size]', a).textContent = b.size;
+      const n = $('[data-rel-name]', a) ?? $(`[data-build-name="${a.dataset.build}"]`); if (n) n.textContent = b.name;
+      const z = $('[data-rel-size]', a) ?? $(`[data-build-size="${a.dataset.build}"]`); if (z) z.textContent = b.size;
     }
     const app = rel.builds['linux-appimage'];
     for (const c of $$('[data-rel-chmod]')) if (app) c.textContent = `chmod +x ${app.name}`;
@@ -130,6 +130,28 @@
     if (!keep) { localStorage.setItem('mango-wall', file); localStorage.setItem('mango-wall-at', String(Date.now())); }
     const nm = $('[data-wall-name]');
     if (nm) nm.textContent = nm.dataset.tpl.replace('{name}', label);
+  }
+
+  // ---- download page: a tab per system (preset to the visitor's, or #windows / #mac / #linux), one window shown ----
+  const dlTabs = $('[data-dl-tabs]');
+  if (dlTabs) {
+    const tabs = $$('[role=tab]', dlTabs);
+    const show = (sys, focus) => {
+      for (const tb of tabs) { const on = tb.dataset.os === sys; tb.setAttribute('aria-selected', String(on)); tb.tabIndex = on ? 0 : -1; if (on && focus) tb.focus(); }
+      for (const w of $$('.dl-win')) w.hidden = w.dataset.os !== sys;
+    };
+    const valid = (x) => ['windows', 'mac', 'linux'].includes(x);
+    const h = location.hash.slice(1);
+    show(valid(h) ? h : valid(os) ? os : 'windows');
+    dlTabs.addEventListener('click', (e) => { const tb = e.target.closest('[role=tab]'); if (tb) { show(tb.dataset.os); history.replaceState(null, '', `#${tb.dataset.os}`); } });
+    dlTabs.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement);
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to == null) return;
+      e.preventDefault();
+      const tb = tabs[(to + tabs.length) % tabs.length];
+      show(tb.dataset.os, true); history.replaceState(null, '', `#${tb.dataset.os}`);
+    });
   }
 
   // ---- copy buttons ----

@@ -247,5 +247,8 @@
   "mc.sup.installD": "The launcher does it",
   "mc.sup.updates": "Updates",
   "mc.sup.updatesD": "Automatic with the launcher",
-  "mc.sup.range": "{from} to {to}"
+  "mc.sup.range": "{from} to {to}",
+  "dl.pick": "Your system",
+  "dl.get": "Download",
+  "dl.first": "First start"
 }

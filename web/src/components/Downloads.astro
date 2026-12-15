@@ -1,40 +1,50 @@
 ---
-// Every build of the latest release, grouped by system, with the real file name and size (live from GitHub through site.js),
-// the visitor's system marked, and what to do on first start.
-import { t, icon, brand, osIcon, release, fmtSize, releaseData, LINKS, type Lang, type Build } from '../lib/site';
+// The download page's body: a system picker (preset to the visitor's system by site.js, or ?os= / #windows) and one window
+// that lists everything for that system: what it needs, every file with its real name and size (live from GitHub through
+// site.js), and what to do on the first start. Without script all three windows are shown one below the other.
+import { t, icon, osIcon, release, fmtSize, releaseData, type Lang, type Build } from '../lib/site';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const OS = { windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' } as Record<string, string>;
 const by = (os: string) => release.builds.filter((b) => b.os === os);
 const label = (b: Build) => (b.kind === 'dmg' ? t(lang, `dl.k.dmg.${b.arch}`) : t(lang, `dl.k.${b.kind}`));
 const appimage = by('linux').find((b) => b.kind === 'appimage')?.asset.name ?? 'MangoClient.AppImage';
-const cards = [
-  { os: 'windows', req: 'dl.win.req', note: 'dl.winNote', code: null },
+const systems = [
+  { os: 'windows', req: 'dl.win.req', note: 'dl.winNote', code: null as string | null },
   { os: 'mac', req: 'dl.mac.req', note: 'dl.macNote', code: 'xattr -cr /Applications/MangoClient.app' },
   { os: 'linux', req: 'dl.linux.req', note: 'dl.linuxNote', code: `chmod +x ${appimage}` },
 ];
 ---
-<div class="dl-grid">
-  {cards.map((c) => (
-    <article class="dl-os nb" data-os={c.os}>
-      <h3><Fragment set:html={osIcon(c.os)} />{t(lang, `os.${c.os}`)}<span class="mine-tag" hidden>{t(lang, 'dl.mine')}</span></h3>
-      <p class="req" data-nomark>{t(lang, c.req)}</p>
-      <ul class="dl-files">
-        {by(c.os).map((b) => (
-          <li><a href={b.asset.url} data-build={b.id}><Fragment set:html={icon('download-simple')} /><span class="what"><b>{label(b)}</b><span data-rel-name>{b.asset.name}</span></span><span class="size" data-rel-size>{fmtSize(b.asset.size, lang)}</span></a></li>
+<div class="dl" data-dl>
+  <div class="dl-tabs" role="tablist" aria-label={t(lang, 'dl.pick')} data-dl-tabs>
+    {systems.map((s, i) => (
+      <button type="button" role="tab" id={`dl-tab-${s.os}`} aria-controls={s.os} aria-selected={String(i === 0)} tabindex={i === 0 ? 0 : -1} data-os={s.os}>
+        <span class="dl-tab-icon" set:html={osIcon(s.os)} /><span>{t(lang, `os.${s.os}`)}</span>
+      </button>
+    ))}
+  </div>
+
+  {systems.map((s) => (
+    <section class="dl-win nb" id={s.os} data-os={s.os} role="tabpanel" aria-labelledby={`dl-tab-${s.os}`}>
+      <header class="dl-win-head">
+        <span class="dl-win-mark" set:html={osIcon(s.os)} />
+        <div><h2 data-nomark>{t(lang, `os.${s.os}`)}<span class="mine-tag" hidden>{t(lang, 'dl.mine')}</span></h2><p class="req" data-nomark>{t(lang, s.req)}</p></div>
+      </header>
+      <ul class="dl-rows">
+        {by(s.os).map((b, i) => (
+          <li>
+            <span class="what"><b>{label(b)}</b><span data-rel-name data-build-name={b.id}>{b.asset.name}</span></span>
+            <span class="size" data-rel-size data-build-size={b.id}>{fmtSize(b.asset.size, lang)}</span>
+            <a class={`btn ${i === 0 ? 'accent' : ''}`} href={b.asset.url} data-build={b.id}><Fragment set:html={icon('download-simple')} /><span>{t(lang, 'dl.get')}</span></a>
+          </li>
         ))}
       </ul>
-      <div class="dl-note">
-        <p>{t(lang, c.note)}</p>
-        {c.code && <div class="code notch"><pre><code data-rel-chmod={c.os === 'linux' ? '' : undefined}>{c.code}</code></pre><button class="btn small copy" type="button" data-copy data-label={t(lang, 'copy')} data-done-label={t(lang, 'copied')}><Fragment set:html={icon('copy')} /><span>{t(lang, 'copy')}</span></button></div>}
+      <div class="dl-first">
+        <h3><Fragment set:html={icon('info')} />{t(lang, 'dl.first')}</h3>
+        <p>{t(lang, s.note)}</p>
+        {s.code && <div class="code"><pre><code data-rel-chmod={s.os === 'linux' ? '' : undefined}>{s.code}</code></pre><button class="btn small copy" type="button" data-copy data-label={t(lang, 'copy')} data-done-label={t(lang, 'copied')}><Fragment set:html={icon('copy')} /><span>{t(lang, 'copy')}</span></button></div>}
       </div>
-    </article>
+    </section>
   ))}
+
 </div>
-<ul class="facts icons dl-meta">
-  <li><Fragment set:html={icon('tag')} /><span data-rel-version>{release.version}</span></li>
-  <li><Fragment set:html={icon('shield-check')} /><a class="link" data-rel-sums href={release.checksums?.url ?? release.url}>{t(lang, 'dl.sums')}</a></li>
-  <li><Fragment set:html={brand('github')} /><a class="link" href={LINKS.releases}>{t(lang, 'dl.all')}</a></li>
-  <li><Fragment set:html={icon('book-open')} /><a class="link" href={`/${lang}/docs/install/`}>{t(lang, 'dl.docs')}</a></li>
-</ul>
 <script type="application/json" data-hero-data set:html={releaseData(lang)} />
