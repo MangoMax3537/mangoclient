@@ -58,8 +58,8 @@ const jsonLd = [
       ) : <div class="prose" set:html={html} />}
       <div class="doc-foot">
         <nav class="pager" aria-label={`${t(lang, 'docs.prev')} / ${t(lang, 'docs.next')}`}>
-          {prev && <a class="prev" href={href(prev)} rel="prev"><b><Fragment set:html={icon('caret-left', 'icon pg-i')} />{t(lang, 'docs.prev')}</b><span>{docTitle(lang, prev)}</span></a>}
-          {next && <a class="next" href={href(next)} rel="next"><b>{t(lang, 'docs.next')}<Fragment set:html={icon('caret-right', 'icon pg-i')} /></b><span>{docTitle(lang, next)}</span></a>}
+          {prev && <a class="nb prev" href={href(prev)} rel="prev"><span>{t(lang, 'docs.prev')}</span><b><Fragment set:html={icon('caret-left', 'icon pg-i')} />{docTitle(lang, prev)}</b></a>}
+          {next && <a class="nb next" href={href(next)} rel="next"><span>{t(lang, 'docs.next')}</span><b>{docTitle(lang, next)}<Fragment set:html={icon('caret-right', 'icon pg-i')} /></b></a>}
         </nav>
         <p class="edit-row" set:html={t(lang, 'docs.edit').replace('{discord}', `<a class="link" href="${LINKS.discord}">Discord</a>`).replace('{github}', `<a class="link" href="${LINKS.issues}">GitHub</a>`)} />
       </div>

@@ -752,8 +752,8 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .doc-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-5); margin-top: var(--s-8); padding-top: var(--s-4); border-top: 1px solid var(--line-soft); }
 .doc-foot .edit-row { margin: 0; max-width: 34rem; }
 .doc-foot .pager { display: flex; gap: 4px; margin: 0; flex: none; }
-.doc-foot .pager a { display: grid; gap: 0; padding: 6px 12px; background: transparent; border: 1px solid transparent; text-decoration: none; color: var(--paper); transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
-.doc-foot .pager a:hover { background: color-mix(in srgb, var(--ink-2) 60%, transparent); border-color: var(--line-soft); }
+.doc-foot .pager a { display: grid; gap: 0; padding: 6px 12px; text-decoration: none; color: var(--paper); transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+
 .doc-foot .pager a b { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: var(--fs-md); }
 .doc-foot .pager a span { font-size: var(--fs-xs); color: var(--paper-mute); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-foot .pager .prev { text-align: left; }
@@ -788,8 +788,16 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 /* previous / next: two boxed buttons at the far left and far right, dark and see-through; the feedback line below */
 .doc-foot { display: block; border-top: 0; padding-top: 0; }
 .doc-foot .pager { display: flex; justify-content: space-between; gap: var(--s-3); }
-.doc-foot .pager a { --n: var(--notch-s, 8px); min-width: 11rem; padding: 10px 16px; background: color-mix(in srgb, var(--ink-0) 55%, transparent); border: 1px solid var(--line-soft); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
-.doc-foot .pager a:hover { background: color-mix(in srgb, var(--ink-2) 65%, transparent); border-color: var(--line); }
+.doc-foot .pager a:not(.nb) { --n: var(--notch-s, 8px); min-width: 11rem; padding: 10px 16px; background: color-mix(in srgb, var(--ink-0) 55%, transparent); border: 1px solid var(--line-soft); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
+.doc-foot .pager a:not(.nb):hover { background: color-mix(in srgb, var(--ink-2) 65%, transparent); border-color: var(--line); }
 .doc-foot .pager .next { margin-left: auto; }
 .doc-foot .edit-row { margin-top: var(--s-5); max-width: none; color: var(--paper-mute); font-size: var(--fs-sm); }
 @media (max-width: 640px) { .doc-foot .pager a { min-width: 0; flex: 1; } }
+/* prev / next: notched like the launcher's boxes, see-through; small "Previous" / "Next" above, the page it leads to below */
+.doc-foot .pager a.nb { --n: 10px; --fill: color-mix(in srgb, var(--ink-0) 55%, transparent); --b: var(--line); border: 0; gap: 2px; padding: 10px 18px 11px; min-width: 0; max-width: 48%; }
+.doc-foot .pager a.nb:hover { --fill: color-mix(in srgb, var(--ink-2) 70%, transparent); --b: var(--paper-mute); }
+.doc-foot .pager a.nb span { font-size: var(--fs-xs); color: var(--paper-mute); max-width: none; white-space: normal; }
+.doc-foot .pager a.nb b { font-size: var(--fs-md); font-weight: 600; gap: 6px; }
+.doc-foot .pager a.nb .pg-i { width: 13px; height: 13px; color: var(--paper-mute); }
+.doc-foot .pager a.nb:hover .pg-i { color: var(--mango); }
+.doc-foot .pager a.nb { -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
