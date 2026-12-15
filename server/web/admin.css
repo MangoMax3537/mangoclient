@@ -512,8 +512,6 @@ a.brand:focus-visible { outline: 2px solid var(--focus, var(--mango)); outline-o
 .link-acts { display: flex; gap: var(--s-2); }
 .link-done { min-height: 0; color: var(--leaf); font-weight: 600; }
 .link-done:empty { display: none; }
-.link-later { justify-self: center; padding: 6px 8px; border: 0; background: none; color: var(--paper-mute); font: inherit; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: transparent; cursor: pointer; transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease); }
-.link-later:hover { color: var(--paper); text-decoration-color: var(--mango); }
 .login section { display: grid; gap: var(--s-4); }
 
 /* ---- held sign-in ---- */
@@ -542,3 +540,26 @@ p.credit { text-align: center; margin-top: var(--s-2); }
   .bar { justify-content: space-between; }
 }
 @media (max-width: 599px) { .head-in .brand-sub { display: none; } .head-in .brand { font-size: var(--fs-md); } }
+
+/* ---- sign-in polish: live password checklist, show/hide, step indicator, quiet links ---- */
+.pw-check { list-style: none; margin: calc(-1 * var(--s-1)) 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--paper-mute); }
+.pw-form .pw-check { grid-column: 1 / -1; margin: 0; }
+.pw-check li { display: flex; align-items: center; gap: 8px; transition: color var(--dur) var(--ease); }
+.chk-mark { display: grid; place-items: center; width: 16px; height: 16px; flex: none; border: 1px solid var(--line-stage); color: transparent; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.chk-mark .icon { width: 12px; height: 12px; }
+.pw-check li.ok { color: var(--paper); }
+.pw-check li.ok .chk-mark { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 22%, transparent); color: var(--leaf); }
+
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { width: 100%; padding-right: 46px; }
+.pw-wrap .eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 38px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--paper-mute); cursor: pointer; transition: color var(--dur) var(--ease); }
+.pw-wrap .eye:hover, .pw-wrap .eye[aria-pressed='true'] { color: var(--paper); }
+.pw-wrap .eye:focus-visible { outline-offset: -2px; }
+.pw-wrap .eye .icon { width: 18px; height: 18px; }
+
+.step-ind { margin-bottom: calc(-1 * var(--s-2)); font: 500 var(--fs-xs)/1.4 var(--font-mono); color: var(--mango); }
+.login-note { font-size: var(--fs-sm); color: var(--paper-dim); line-height: 1.5; }
+#step-form .login-note { text-align: center; }
+
+.text-link { justify-self: center; padding: 6px 8px; border: 0; background: none; color: var(--paper-dim); font: 500 var(--fs-sm)/1.4 var(--font-ui); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease); }
+.text-link:hover, .text-link:focus-visible { color: var(--paper); text-decoration-color: var(--mango); }

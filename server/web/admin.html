@@ -36,9 +36,11 @@
         <input type="password" id="f-password" name="password" autocomplete="current-password" maxlength="200" required>
       </label>
       <button class="btn accent big" type="submit" id="f-go"><span data-t="login.go">Anmelden</span></button>
+      <p class="login-note" data-t="login.forgot">Passwort vergessen? Ein Owner oder Engineer kann es zurücksetzen.</p>
     </form>
 
     <form id="step-password" hidden>
+      <p class="step-ind" data-t="ind.1">Schritt 1 von 3 · Passwort</p>
       <h1 data-t="pw.title">Eigenes Passwort</h1>
       <p class="login-lede"><span data-t="pw.lede1">Erste Anmeldung als </span><b class="login-name"></b><span data-t="pw.lede2">. Wähl jetzt ein eigenes Passwort: mindestens 12 Zeichen, ohne deinen Login-Namen.</span></p>
       <input type="text" class="sr-only" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" id="p-user">
@@ -48,12 +50,15 @@
       <label class="lbl"><span data-t="pw.repeat">Passwort wiederholen</span>
         <input type="password" id="p-confirm" autocomplete="new-password" minlength="12" maxlength="200" required>
       </label>
+      <ul class="pw-check" id="p-check"></ul>
       <button class="btn accent big" type="submit"><span data-t="pw.save">Passwort speichern</span></button>
     </form>
 
     <form id="step-setup" hidden>
+      <p class="step-ind" id="ind-setup" data-t="ind.2" hidden>Schritt 2 von 3 · 2FA</p>
       <h1 data-t="setup.title">2FA einrichten</h1>
       <p class="login-lede" data-t="setup.lede">Scanne den Code mit einer Authenticator-App, z. B. Google Authenticator, Aegis oder 1Password, und gib den 6-stelligen Code ein.</p>
+      <p class="login-note" data-t="setup.lost">Verlierst du dein Handy, kann ein Owner oder Engineer 2FA für dich zurücksetzen.</p>
       <div class="qr"><img id="s-qr" alt="QR-Code für die Authenticator-App" data-t-alt="setup.qr" width="200" height="200"></div>
       <div class="secret">
         <span class="secret-label" data-t="setup.manual">Oder von Hand eingeben:</span>
@@ -76,11 +81,12 @@
     </form>
 
     <section id="step-link" hidden>
+      <p class="step-ind" id="ind-link" data-t="ind.3" hidden>Schritt 3 von 3 · Minecraft-Account</p>
       <h1 data-t="link.title">Minecraft-Account verknüpfen</h1>
       <p class="login-lede" id="link-lede" data-t="link.lede">Verknüpf deinen Minecraft-Account mit deinem Login.</p>
       <div id="link-host"></div>
       <p class="link-done" id="link-done" role="status"></p>
-      <button class="link-later" type="button" id="link-later" data-t="link.later">Später</button>
+      <button class="text-link" type="button" id="link-later" data-t="link.later">Später</button>
     </section>
 
     <section id="step-held" hidden>
@@ -90,7 +96,7 @@
     </section>
 
     <p class="login-err" id="login-err" role="alert"></p>
-    <button class="btn ghost small" type="button" id="login-cancel" hidden><span data-t="login.other">Anderer Login</span></button>
+    <button class="text-link" type="button" id="login-cancel" hidden data-t="login.other">Anderer Login</button>
     <p class="credit"><a href="https://db-ip.com" target="_blank" rel="noopener" data-t="credit">IP-Länder: DB-IP.com (CC BY 4.0)</a></p>
   </div>
 </main>
@@ -278,6 +284,7 @@
             <label class="lbl"><span data-t="acc.pwCurrent">Aktuelles Passwort</span><input type="password" id="pw-current" autocomplete="current-password" maxlength="200" required></label>
             <label class="lbl"><span data-t="acc.pwNew">Neues Passwort</span><input type="password" id="pw-new" autocomplete="new-password" minlength="12" maxlength="200" required></label>
             <label class="lbl"><span data-t="acc.pwRepeat">Neues Passwort wiederholen</span><input type="password" id="pw-confirm" autocomplete="new-password" minlength="12" maxlength="200" required></label>
+            <ul class="pw-check" id="pw-check"></ul>
             <label class="lbl"><span data-t="acc.pwCode">2FA-Code</span><input type="text" class="otp" id="pw-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
             <div class="pw-actions"><button class="btn accent" type="submit" id="pw-go"><span data-t="acc.pwGo">Passwort ändern</span></button></div>
           </form>

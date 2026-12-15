@@ -46,6 +46,8 @@ const ICONS = {
   'pencil-simple': 'M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z',
   desktop: 'M208,36H48A28,28,0,0,0,20,64V172a28,28,0,0,0,28,28h68v12H96a12,12,0,0,0,0,24h64a12,12,0,0,0,0-24H140V200h68a28,28,0,0,0,28-28V64A28,28,0,0,0,208,36ZM48,60H208a4,4,0,0,1,4,4v72H44V64A4,4,0,0,1,48,60ZM208,176H48a4,4,0,0,1-4-4V160H212v12A4,4,0,0,1,208,176Z',
   'device-mobile': 'M176,12H80A28,28,0,0,0,52,40V216a28,28,0,0,0,28,28h96a28,28,0,0,0,28-28V40A28,28,0,0,0,176,12ZM76,76H180V180H76Zm4-40h96a4,4,0,0,1,4,4V52H76V40A4,4,0,0,1,80,36Zm96,184H80a4,4,0,0,1-4-4V204H180v12A4,4,0,0,1,176,220Z',
+  'eye': 'M251,123.13c-.37-.81-9.13-20.26-28.48-39.61C196.63,57.67,164,44,128,44S59.37,57.67,33.51,83.52C14.16,102.87,5.4,122.32,5,123.13a12.08,12.08,0,0,0,0,9.75c.37.82,9.13,20.26,28.49,39.61C59.37,198.34,92,212,128,212s68.63-13.66,94.48-39.51c19.36-19.35,28.12-38.79,28.49-39.61A12.08,12.08,0,0,0,251,123.13Zm-46.06,33C183.47,177.27,157.59,188,128,188s-55.47-10.73-76.91-31.88A130.36,130.36,0,0,1,29.52,128,130.45,130.45,0,0,1,51.09,99.89C72.54,78.73,98.41,68,128,68s55.46,10.73,76.91,31.89A130.36,130.36,0,0,1,226.48,128,130.45,130.45,0,0,1,204.91,156.12ZM128,84a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,84Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,148Z',
+  'eye-slash': 'M56.88,31.93A12,12,0,1,0,39.12,48.07l16,17.65C20.67,88.66,5.72,121.58,5,123.13a12.08,12.08,0,0,0,0,9.75c.37.82,9.13,20.26,28.49,39.61C59.37,198.34,92,212,128,212a131.34,131.34,0,0,0,51-10l20.09,22.1a12,12,0,0,0,17.76-16.14ZM128,188c-29.59,0-55.47-10.73-76.91-31.88A130.69,130.69,0,0,1,29.52,128c5.27-9.31,18.79-29.9,42-44.29l90.09,99.11A109.33,109.33,0,0,1,128,188Zm123-55.12c-.36.81-9,20-28,39.16a12,12,0,1,1-17-16.9A130.48,130.48,0,0,0,226.48,128a130.36,130.36,0,0,0-21.57-28.12C183.46,78.73,157.59,68,128,68c-3.35,0-6.7.14-10,.42a12,12,0,1,1-2-23.91c3.93-.34,8-.51,12-.51,36,0,68.63,13.67,94.49,39.52,19.35,19.35,28.11,38.8,28.48,39.61A12.08,12.08,0,0,1,251,132.88Z',
   'link': 'M117.18,188.74a12,12,0,0,1,0,17l-5.12,5.12A58.26,58.26,0,0,1,70.6,228h0A58.62,58.62,0,0,1,29.14,127.92L63.89,93.17a58.64,58.64,0,0,1,98.56,28.11,12,12,0,1,1-23.37,5.44,34.65,34.65,0,0,0-58.22-16.58L46.11,144.89A34.62,34.62,0,0,0,70.57,204h0a34.41,34.41,0,0,0,24.49-10.14l5.11-5.12A12,12,0,0,1,117.18,188.74ZM226.83,45.17a58.65,58.65,0,0,0-82.93,0l-5.11,5.11a12,12,0,0,0,17,17l5.12-5.12a34.63,34.63,0,1,1,49,49L175.1,145.86A34.39,34.39,0,0,1,150.61,156h0a34.63,34.63,0,0,1-33.69-26.72,12,12,0,0,0-23.38,5.44A58.64,58.64,0,0,0,150.56,180h.05a58.28,58.28,0,0,0,41.47-17.17l34.75-34.75a58.62,58.62,0,0,0,0-82.91Z',
   'link-break': 'M195.8,60.2a28,28,0,0,0-39.51-.09L144.68,72.28a12,12,0,1,1-17.36-16.56L139,43.43l.2-.2a52,52,0,0,1,73.54,73.54l-.2.2-12.29,11.71a12,12,0,0,1-16.56-17.36l12.17-11.61A28,28,0,0,0,195.8,60.2ZM111.32,183.72,99.71,195.89a28,28,0,0,1-39.6-39.6l12.17-11.61a12,12,0,0,0-16.56-17.36L43.43,139l-.2.2a52,52,0,0,0,73.54,73.54l.2-.2,11.71-12.29a12,12,0,1,0-17.36-16.56ZM216,148H192a12,12,0,0,0,0,24h24a12,12,0,0,0,0-24ZM40,108H64a12,12,0,0,0,0-24H40a12,12,0,0,0,0,24Zm120,72a12,12,0,0,0-12,12v24a12,12,0,0,0,24,0V192A12,12,0,0,0,160,180ZM96,76a12,12,0,0,0,12-12V40a12,12,0,0,0-24,0V64A12,12,0,0,0,96,76Z',
   'star': 'M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z',
@@ -311,6 +313,7 @@ const I18N = {
     'acc.lastLogin': 'Letzter Login',
     'acc.created': 'Angelegt',
     'acc.createdBy': '{date} von {who}',
+    'acc.createdAt': '{date} {how}',
     'acc.mc': 'Minecraft-Accounts',
     'acc.mcLede': 'Accounts, die du im Launcher bestätigt hast. Der Haupt-Account ist dein Bild im Panel.',
     'acc.mcNone': 'Noch kein Account verknüpft.',
@@ -709,6 +712,7 @@ const I18N = {
     'acc.lastLogin': 'Last sign-in',
     'acc.created': 'Created',
     'acc.createdBy': '{date} by {who}',
+    'acc.createdAt': '{date} {how}',
     'acc.mc': 'Minecraft accounts',
     'acc.mcLede': 'Accounts you confirmed in the launcher. The main account is your picture in the panel.',
     'acc.mcNone': 'No account linked yet.',
@@ -902,6 +906,20 @@ function applyI18n(root = document) {
 
 // sign-in pauses, held sign-ins from a new country, and the country database credit
 Object.assign(I18N.de, {
+  'chk.len': 'Mindestens 12 Zeichen',
+  'chk.login': 'Enthält nicht deinen Login-Namen',
+  'chk.same': 'Beide Eingaben gleich',
+  'chk.ok': 'erfüllt',
+  'chk.no': 'noch nicht erfüllt',
+  'setup.lost': 'Verlierst du dein Handy, kann ein Owner oder Engineer 2FA für dich zurücksetzen.',
+  'login.forgot': 'Passwort vergessen? Ein Owner oder Engineer kann es zurücksetzen.',
+  'ind.1': 'Schritt 1 von 3 · Passwort',
+  'ind.2': 'Schritt 2 von 3 · 2FA',
+  'ind.3': 'Schritt 3 von 3 · Minecraft-Account',
+  'pw.show': 'Passwort anzeigen',
+  'pw.hide': 'Passwort verbergen',
+  'by.env': 'bei der Einrichtung',
+  'by.shell': 'auf dem Server',
   'lock.wait': 'Zu viele Fehlversuche. Versuche es in {time} erneut.',
   'lock.over': 'Jetzt wieder möglich.',
   'held.title': 'Anmeldung angehalten',
@@ -925,6 +943,20 @@ Object.assign(I18N.de, {
   credit: 'IP-Länder: DB-IP.com (CC BY 4.0)',
 });
 Object.assign(I18N.en, {
+  'chk.len': 'At least 12 characters',
+  'chk.login': 'Does not contain your login name',
+  'chk.same': 'Both entries match',
+  'chk.ok': 'done',
+  'chk.no': 'not yet',
+  'setup.lost': 'If you lose your phone, an Owner or Engineer can reset 2FA for you.',
+  'login.forgot': 'Forgot your password? An Owner or Engineer can reset it.',
+  'ind.1': 'Step 1 of 3 · Password',
+  'ind.2': 'Step 2 of 3 · 2FA',
+  'ind.3': 'Step 3 of 3 · Minecraft account',
+  'pw.show': 'Show password',
+  'pw.hide': 'Hide password',
+  'by.env': 'at setup',
+  'by.shell': 'on the server',
   'lock.wait': 'Too many wrong tries. Try again in {time}.',
   'lock.over': 'You can try again now.',
   'held.title': 'Sign-in on hold',
@@ -1011,6 +1043,18 @@ function say(node, message) {
 }
 
 let toastTimer;
+// a "working…" toast: the returned function takes it away again (if nothing replaced it)
+function working(message) {
+  toast(message);
+  const node = $('toast');
+  return () => {
+    if (node.textContent === message && !node.classList.contains('bad')) {
+      clearTimeout(toastTimer);
+      node.hidden = true;
+    }
+  };
+}
+
 function toast(message, bad) {
   const node = $('toast');
   node.textContent = message;
@@ -1434,7 +1478,13 @@ function showStep(name, data) {
   for (const n of document.querySelectorAll('.login-name')) n.textContent = (data && data.login) || '';
   const form = $('step-' + name);
   for (const input of form.querySelectorAll('input:not(.sr-only)')) if (name !== 'form') input.value = '';
-  if (name === 'password') $('p-user').value = (data && data.login) || '';
+  if (name === 'password') {
+    $('p-user').value = (data && data.login) || '';
+    setFirstLogin(true);
+    checkNewPassword();
+  }
+  $('ind-setup').hidden = !firstLogin();
+  resetEyes(form);
   if (name === 'setup') {
     $('s-qr').src = data.qr || '';
     $('s-secret').textContent = (data.secret || '').replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
@@ -1442,6 +1492,80 @@ function showStep(name, data) {
   if (name === 'form') $('f-password').value = '';
   const first = form.querySelector('input:not(.sr-only)');
   if (first) setTimeout(() => (name === 'form' && $('f-login').value ? $('f-password') : first).focus(), 0);
+}
+
+// First sign-in (own password, 2FA, Minecraft account) shows "Schritt x von 3".
+function firstLogin() {
+  try { return sessionStorage.getItem('mango-first-login') === '1'; } catch { return false; }
+}
+function setFirstLogin(on) {
+  try {
+    if (on) sessionStorage.setItem('mango-first-login', '1');
+    else sessionStorage.removeItem('mango-first-login');
+  } catch { /* private mode */ }
+}
+
+// A live checklist under new-password fields: each rule turns green as it is
+// met, and the button waits until all are.
+function pwChecklist(host, field, confirm, loginOf, submit) {
+  const rules = [
+    ['chk.len', () => field.value.length >= 12],
+    ['chk.login', () => {
+      const login = (loginOf() || '').trim().toLowerCase();
+      return field.value.length > 0 && (!login || !field.value.toLowerCase().includes(login));
+    }],
+    ['chk.same', () => field.value.length > 0 && field.value === confirm.value],
+  ];
+  const items = rules.map(([key]) => {
+    const li = el('li');
+    const mark = el('span', 'chk-mark');
+    mark.appendChild(icon('check'));
+    const state = el('span', 'sr-only');
+    li.append(mark, el('span', null, t(key)), state);
+    li.lastChild.previousSibling.dataset.t = key;
+    return li;
+  });
+  host.replaceChildren(...items);
+  const update = () => {
+    let all = true;
+    rules.forEach(([, test], i) => {
+      const ok = test();
+      all = all && ok;
+      items[i].classList.toggle('ok', ok);
+      items[i].lastChild.textContent = ', ' + t(ok ? 'chk.ok' : 'chk.no');
+    });
+    submit.disabled = !all;
+    return all;
+  };
+  field.addEventListener('input', update);
+  confirm.addEventListener('input', update);
+  update();
+  return update;
+}
+
+// Show / hide for every password field.
+function addEyes(root) {
+  for (const input of root.querySelectorAll('input[type="password"]:not(.sr-only)')) {
+    if (input.parentElement.classList.contains('pw-wrap')) continue;
+    const wrap = el('span', 'pw-wrap');
+    input.replaceWith(wrap);
+    const eye = el('button', 'eye');
+    eye.type = 'button';
+    wrap.append(input, eye);
+    const set = (shown) => {
+      input.type = shown ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', String(shown));
+      eye.dataset.tAriaLabel = shown ? 'pw.hide' : 'pw.show';
+      eye.setAttribute('aria-label', t(eye.dataset.tAriaLabel));
+      eye.replaceChildren(icon(shown ? 'eye-slash' : 'eye'));
+    };
+    eye._set = set;
+    eye.addEventListener('click', () => set(input.type === 'password'));
+    set(false);
+  }
+}
+function resetEyes(root) {
+  for (const eye of root.querySelectorAll('.pw-wrap .eye')) eye._set(false);
 }
 
 function showLogin() {
@@ -1501,7 +1625,10 @@ async function submitStep(form, path, body) {
   b.disabled = true;
   loginError('');
   try {
-    step(await api(path, body, { login: true }));
+    const next = await api(path, body, { login: true });
+    // a fresh sign-in asks for the Minecraft account again, even after an earlier "Später"
+    if (next.ok || next.state === 'signedin') clearLater();
+    step(next);
   } catch (error) {
     const data = error.data || {};
     if (error.status === 429 && data.retryAfter) {
@@ -1520,6 +1647,7 @@ async function submitStep(form, path, body) {
     if (otp) { otp.value = ''; otp.focus(); }
   } finally {
     b.disabled = false;
+    if (form.id === 'step-password') checkNewPassword();
     applyLock();
   }
 }
@@ -1581,14 +1709,12 @@ $('step-form').addEventListener('submit', (event) => {
   $('f-password').value = '';
 });
 
+const checkNewPassword = pwChecklist($('p-check'), $('p-new'), $('p-confirm'), () => $('p-user').value, $('step-password').querySelector('button[type="submit"]'));
+
 $('step-password').addEventListener('submit', (event) => {
   event.preventDefault();
   const pw = $('p-new').value;
-  if (pw !== $('p-confirm').value) {
-    loginError(t('pw.mismatch'));
-    $('p-confirm').focus();
-    return;
-  }
+  if (!checkNewPassword()) return;
   submitStep(event.target, '/api/login/password', { password: pw });
 });
 
@@ -1693,6 +1819,7 @@ function stopLinkPoll() {
 async function showLinkStep() {
   showLogin();
   showStep('link');
+  $('ind-link').hidden = !firstLogin();
   loginError('');
   say($('link-done'), '');
   let data = { accounts: [], pending: [] };
@@ -1709,10 +1836,14 @@ function renderLinkStep(pending) {
   const host = $('link-host');
   $('link-lede').hidden = pending.length > 0;
   const start = async (name) => {
-    toast(t('link.asking', { name }));
-    const p = await api('/api/me/links', { action: 'start', name });
-    loginError('');
-    renderLinkStep([p]);
+    const done = working(t('link.asking', { name }));
+    try {
+      const p = await api('/api/me/links', { action: 'start', name });
+      loginError('');
+      renderLinkStep([p]);
+    } finally {
+      done();
+    }
   };
   if (pending.length) {
     const cancel = async (p) => {
@@ -1783,6 +1914,7 @@ async function openPanel() {
 
 function enterPanel() {
   stopLinkPoll();
+  setFirstLogin(false);
   loginEl.hidden = true;
   panel.hidden = false;
   document.title = t('page.title');
@@ -1809,7 +1941,12 @@ function renderMe() {
   $('link-remind').hidden = !me.needsLink;
 }
 
+function clearLater() {
+  try { sessionStorage.removeItem('mango-link-later'); } catch { /* private mode */ }
+}
+
 $('logout').addEventListener('click', async () => {
+  clearLater();
   try {
     await api('/api/logout', {});
   } catch {
@@ -2534,15 +2671,17 @@ async function addRank(id, input, add) {
   const name = input.value.trim();
   if (!name) return;
   add.disabled = true;
-  toast(t('link.asking', { name }));
+  const done = working(t('link.asking', { name }));
   try {
     const data = await api('/api/ranks', { action: 'add', rank: id, name });
     input.value = '';
+    done();
     toast(t('rank.now', { name: (data.member && data.member.name) || name, rank: roleLabel(id) }));
     await loadRanks();
   } catch (error) {
     toast(error.message, true);
   } finally {
+    done();
     add.disabled = false;
   }
 }
@@ -2708,6 +2847,10 @@ function device(agent) {
   return { text: os ? t('dev.on', { browser, os }) : browser, mobile: /Android|iPhone|iPad|Mobile/.test(ua) };
 }
 
+// "env" and "shell" are the server itself, not a person
+const SYSTEM_CREATORS = ['env', 'shell'];
+const createdBy = (who) => (SYSTEM_CREATORS.includes(who) ? t('by.' + who) : who);
+
 async function loadAccount() {
   const data = await api('/api/me');
   me = Object.assign({}, me, data);
@@ -2715,6 +2858,7 @@ async function loadAccount() {
   const acc = data.account || {};
   $('acc-sub').textContent = `${data.login} · ${roleLabel(data.role)}`;
   $('pw-user').value = data.login || '';
+  checkAccPassword();
 
   const created = validDate(acc.created) ? dateFmt.format(new Date(acc.created)) : '–';
   const facts = [
@@ -2722,7 +2866,7 @@ async function loadAccount() {
     ['acc.role', rankTag(data.role)],
     ['acc.2fa', acc.twoFactor ? el('span', 'tag on', t('acc.2faOn')) : el('span', 'tag old', t('acc.2faOff'))],
     ['acc.lastLogin', validDate(acc.lastLogin) ? dateTimeFmt.format(new Date(acc.lastLogin)) : '–'],
-    ['acc.created', acc.createdBy ? t('acc.createdBy', { date: created, who: acc.createdBy }) : created],
+    ['acc.created', !acc.createdBy ? created : SYSTEM_CREATORS.includes(acc.createdBy) ? t('acc.createdAt', { date: created, how: createdBy(acc.createdBy) }) : t('acc.createdBy', { date: created, who: acc.createdBy })],
   ];
   $('acc-facts').replaceChildren(...facts.map(([k, v]) => {
     const div = el('div');
@@ -2837,8 +2981,12 @@ async function linkAction(action, a, done) {
 }
 
 async function startLinkInline(name) {
-  toast(t('link.asking', { name }));
-  await api('/api/me/links', { action: 'start', name });
+  const done = working(t('link.asking', { name }));
+  try {
+    await api('/api/me/links', { action: 'start', name });
+  } finally {
+    done();
+  }
   $('mc-form-host').replaceChildren();
   $('mc-add').disabled = false;
   linksSig = '';
@@ -2864,14 +3012,12 @@ async function revokeSession(s, label) {
   }
 }
 
+const checkAccPassword = pwChecklist($('pw-check'), $('pw-new'), $('pw-confirm'), () => (me && me.login) || '', $('pw-go'));
+
 $('pw-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const next = $('pw-new').value;
-  if (next !== $('pw-confirm').value) {
-    toast(t('acc.pwMismatch'), true);
-    $('pw-confirm').focus();
-    return;
-  }
+  if (!checkAccPassword()) return;
   const b = $('pw-go');
   b.disabled = true;
   try {
@@ -2884,6 +3030,8 @@ $('pw-form').addEventListener('submit', async (event) => {
     $('pw-code').value = '';
   } finally {
     b.disabled = false;
+    resetEyes($('pw-form'));
+    checkAccPassword();
   }
 });
 
@@ -2991,7 +3139,7 @@ async function loadStaff() {
       td(rankTag(s.role)),
       td(chips),
       td(validDate(s.lastLogin) ? ago(s.lastLogin) : t('staff.never'), validDate(s.lastLogin) ? '' : 'muted'),
-      td(s.createdBy || '–', s.createdBy ? '' : 'muted'),
+      td(s.createdBy ? createdBy(s.createdBy) : '–', s.createdBy ? '' : 'muted'),
       td(acts),
     );
     return tr;
@@ -3252,6 +3400,7 @@ const wall = $('wall');
 wall.addEventListener('load', () => wall.classList.add('in'), { once: true });
 wall.src = `wallpapers/${WALLPAPERS[Math.floor(Math.random() * WALLPAPERS.length)]}-800.webp`;
 
+addEyes(document);
 applyI18n();
 fillIcons(document);
 panel.dataset.nav = 'closed';
