@@ -12,66 +12,86 @@
 <script src="admin.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Zum Inhalt</a>
+<a class="skip" href="#main" data-t="skip">Zum Inhalt</a>
 
 <!-- the wallpaper behind everything (picked at random by admin.js) -->
 <div class="wall" aria-hidden="true"><img id="wall" alt=""></div>
 
-<!-- Sign-in: login + password, then the 6-digit code from the authenticator app -->
+<!-- Sign-in: login + password, then the 6-digit code from the authenticator app; then the Minecraft account link -->
 <main class="login-wrap" id="login" hidden>
   <div class="login nb">
-    <a class="brand" href="https://mangoclient.com/" title="Zur Startseite"><img src="icon.png" width="28" height="28" alt="">MangoClient <span class="brand-sub">Team</span></a>
+    <div class="card-top">
+      <a class="brand" href="https://mangoclient.com/" title="Zur Startseite" data-t-title="brand.home"><img src="icon.png" width="28" height="28" alt="">MangoClient <span class="brand-sub">Team</span></a>
+      <div class="lang-switch" role="group" aria-label="Sprache" data-t-aria-label="lang.label">
+        <button type="button" data-lang="de" aria-pressed="true">DE</button><button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
 
     <form id="step-form" hidden>
-      <h1>Team-Panel</h1>
-      <label class="lbl">Login
+      <h1 data-t="login.title">Team-Panel</h1>
+      <label class="lbl"><span data-t="login.login">Login</span>
         <input type="text" id="f-login" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
       </label>
-      <label class="lbl">Passwort
+      <label class="lbl"><span data-t="login.password">Passwort</span>
         <input type="password" id="f-password" name="password" autocomplete="current-password" maxlength="200" required>
       </label>
-      <button class="btn accent big" type="submit" id="f-go"><span>Anmelden</span></button>
+      <button class="btn accent big" type="submit" id="f-go"><span data-t="login.go">Anmelden</span></button>
     </form>
 
     <form id="step-password" hidden>
-      <h1>Eigenes Passwort</h1>
-      <p class="login-lede">Erste Anmeldung als <b class="login-name"></b>. Wähl jetzt ein eigenes Passwort: mindestens 12 Zeichen, ohne deinen Login-Namen.</p>
+      <h1 data-t="pw.title">Eigenes Passwort</h1>
+      <p class="login-lede"><span data-t="pw.lede1">Erste Anmeldung als </span><b class="login-name"></b><span data-t="pw.lede2">. Wähl jetzt ein eigenes Passwort: mindestens 12 Zeichen, ohne deinen Login-Namen.</span></p>
       <input type="text" class="sr-only" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" id="p-user">
-      <label class="lbl">Neues Passwort
+      <label class="lbl"><span data-t="pw.new">Neues Passwort</span>
         <input type="password" id="p-new" autocomplete="new-password" minlength="12" maxlength="200" required>
       </label>
-      <label class="lbl">Passwort wiederholen
+      <label class="lbl"><span data-t="pw.repeat">Passwort wiederholen</span>
         <input type="password" id="p-confirm" autocomplete="new-password" minlength="12" maxlength="200" required>
       </label>
-      <button class="btn accent big" type="submit"><span>Passwort speichern</span></button>
+      <button class="btn accent big" type="submit"><span data-t="pw.save">Passwort speichern</span></button>
     </form>
 
     <form id="step-setup" hidden>
-      <h1>2FA einrichten</h1>
-      <p class="login-lede">Scanne den Code mit einer Authenticator-App, z. B. Google Authenticator, Aegis oder 1Password, und gib den 6-stelligen Code ein.</p>
-      <div class="qr"><img id="s-qr" alt="QR-Code für die Authenticator-App" width="200" height="200"></div>
+      <h1 data-t="setup.title">2FA einrichten</h1>
+      <p class="login-lede" data-t="setup.lede">Scanne den Code mit einer Authenticator-App, z. B. Google Authenticator, Aegis oder 1Password, und gib den 6-stelligen Code ein.</p>
+      <div class="qr"><img id="s-qr" alt="QR-Code für die Authenticator-App" data-t-alt="setup.qr" width="200" height="200"></div>
       <div class="secret">
-        <span class="secret-label">Oder von Hand eingeben:</span>
+        <span class="secret-label" data-t="setup.manual">Oder von Hand eingeben:</span>
         <code id="s-secret"></code>
-        <button class="btn ghost small" type="button" id="s-copy" data-icon="copy"><span>Kopieren</span></button>
+        <button class="btn ghost small" type="button" id="s-copy" data-icon="copy"><span data-t="copy">Kopieren</span></button>
       </div>
-      <label class="lbl">6-stelliger Code
+      <label class="lbl"><span data-t="code.label">6-stelliger Code</span>
         <input type="text" class="otp" id="s-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
       </label>
-      <button class="btn accent big" type="submit"><span>Bestätigen</span></button>
+      <button class="btn accent big" type="submit"><span data-t="code.confirm">Bestätigen</span></button>
     </form>
 
     <form id="step-code" hidden>
-      <h1>Bestätigen</h1>
-      <p class="login-lede">Gib den 6-stelligen Code aus deiner Authenticator-App ein (<b class="login-name"></b>).</p>
-      <label class="lbl">6-stelliger Code
+      <h1 data-t="code.title">Bestätigen</h1>
+      <p class="login-lede"><span data-t="code.lede1">Gib den 6-stelligen Code aus deiner Authenticator-App ein (</span><b class="login-name"></b><span data-t="code.lede2">).</span></p>
+      <label class="lbl"><span data-t="code.label">6-stelliger Code</span>
         <input type="text" class="otp" id="c-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
       </label>
-      <button class="btn accent big" type="submit"><span>Anmelden</span></button>
+      <button class="btn accent big" type="submit"><span data-t="login.go">Anmelden</span></button>
     </form>
 
+    <section id="step-link" hidden>
+      <h1 data-t="link.title">Minecraft-Account verknüpfen</h1>
+      <p class="login-lede" id="link-lede" data-t="link.lede">Verknüpf deinen Minecraft-Account mit deinem Login.</p>
+      <div id="link-host"></div>
+      <p class="link-done" id="link-done" role="status"></p>
+      <button class="link-later" type="button" id="link-later" data-t="link.later">Später</button>
+    </section>
+
+    <section id="step-held" hidden>
+      <h1 data-t="held.title">Anmeldung angehalten</h1>
+      <div class="held"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.320,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.140,126.140,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204ZM79.51,144.49a12,12,0,1,1,17-17L112,143l47.51-47.52a12,12,0,0,1,17,17l-56,56a12,12,0,0,1-17,0Z"/></svg><p id="held-text"></p></div>
+      <button class="btn" type="button" id="held-back"><span data-t="held.back">Zurück</span></button>
+    </section>
+
     <p class="login-err" id="login-err" role="alert"></p>
-    <button class="btn ghost small" type="button" id="login-cancel" hidden>Anderer Login</button>
+    <button class="btn ghost small" type="button" id="login-cancel" hidden><span data-t="login.other">Anderer Login</span></button>
+    <p class="credit"><a href="https://db-ip.com" target="_blank" rel="noopener" data-t="credit">IP-Länder: DB-IP.com (CC BY 4.0)</a></p>
   </div>
 </main>
 
@@ -79,112 +99,124 @@
 <div class="app" id="panel" hidden>
   <header class="site-head" id="head">
     <div class="head-in">
-      <a class="brand" href="https://mangoclient.com/" title="Zur Startseite"><img src="icon.png" width="28" height="28" alt="">MangoClient <span class="brand-sub">Team</span></a>
+      <a class="brand" href="https://mangoclient.com/" title="Zur Startseite" data-t-title="brand.home"><img src="icon.png" width="28" height="28" alt="">MangoClient <span class="brand-sub">Team</span></a>
       <span class="st-live" id="pulse"><i></i>live</span>
       <div class="head-end">
         <span class="me" id="me-chip"></span>
-        <button class="btn ghost small" type="button" id="logout" data-icon="sign-out"><span>Abmelden</span></button>
-        <button class="btn menu-btn" type="button" id="menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span>Menü</span></button>
+        <div class="lang-switch" role="group" aria-label="Sprache" data-t-aria-label="lang.label">
+          <button type="button" data-lang="de" aria-pressed="true">DE</button><button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button class="btn ghost small" type="button" id="logout" data-icon="sign-out"><span data-t="head.logout">Abmelden</span></button>
+        <button class="btn menu-btn" type="button" id="menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span data-t="head.menu">Menü</span></button>
       </div>
     </div>
   </header>
 
+  <div class="bar remind" id="link-remind" hidden>
+    <span data-t="link.remind">Dein Login hat noch keinen Minecraft-Account.</span>
+    <button class="btn small" type="button" id="link-remind-go" data-icon="link"><span data-t="link.remindGo">Jetzt verknüpfen</span></button>
+  </div>
+  <div class="bar alert" id="geo-banner" hidden>
+    <span id="geo-banner-text"></span>
+    <button class="btn small accent" type="button" id="geo-banner-go"><span data-t="geo.show">Ansehen</span></button>
+  </div>
+
   <div class="shell">
-    <nav class="side" id="nav" aria-label="Bereiche">
-      <button type="button" data-view="overview" data-icon="squares-four"><span>Übersicht</span></button>
-      <button type="button" data-view="live" data-icon="broadcast"><span>Live</span><b class="count" id="nav-live">0</b></button>
-      <button type="button" data-view="servers" data-icon="hard-drives"><span>Server</span></button>
-      <button type="button" data-view="players" data-icon="users-three"><span>Alle Spieler</span></button>
-      <button type="button" data-view="installs" data-icon="rocket-launch"><span>Installs</span></button>
-      <button type="button" data-view="ranks" data-icon="crown"><span>Ränge</span></button>
+    <nav class="side" id="nav" aria-label="Bereiche" data-t-aria-label="nav.label">
+      <button type="button" data-view="overview" data-icon="squares-four"><span data-t="nav.overview">Übersicht</span></button>
+      <button type="button" data-view="live" data-icon="broadcast"><span data-t="nav.live">Live</span><b class="count" id="nav-live">0</b></button>
+      <button type="button" data-view="servers" data-icon="hard-drives"><span data-t="nav.servers">Server</span></button>
+      <button type="button" data-view="players" data-icon="users-three"><span data-t="nav.players">Alle Spieler</span></button>
+      <button type="button" data-view="installs" data-icon="rocket-launch"><span data-t="nav.installs">Installs</span></button>
+      <button type="button" data-view="ranks" data-icon="crown"><span data-t="nav.ranks">Ränge</span></button>
       <hr>
-      <button type="button" data-view="account" data-icon="user-circle"><span>Konto</span></button>
-      <button type="button" data-view="staff" data-icon="identification-card" data-owner hidden><span>Zugänge</span></button>
-      <button type="button" data-view="audit" data-icon="scroll" data-owner hidden><span>Protokoll</span></button>
-      <button type="button" data-view="system" data-icon="gear" data-owner hidden><span>System</span></button>
+      <button type="button" data-view="account" data-icon="user-circle"><span data-t="nav.account">Konto</span></button>
+      <button type="button" data-view="staff" data-icon="identification-card" data-owner hidden><span data-t="nav.staff">Zugänge</span></button>
+      <button type="button" data-view="audit" data-icon="scroll" data-owner hidden><span data-t="nav.audit">Protokoll</span></button>
+      <button type="button" data-view="system" data-icon="gear" data-owner hidden><span data-t="nav.system">System</span></button>
     </nav>
 
     <main class="content" id="main" tabindex="-1">
       <!-- Übersicht -->
       <section class="view" id="view-overview" hidden>
-        <header class="vh"><h1>Übersicht</h1><span class="sub" id="ov-updated"></span></header>
+        <header class="vh"><h1 data-t="ov.title">Übersicht</h1><span class="sub" id="ov-updated"></span></header>
         <div class="tiles" id="tiles"></div>
         <div class="grid2">
           <article class="card wide">
-            <header><h2>Verlauf, 7 Tage</h2><div class="legend"><span><i class="k1"></i>Im Spiel</span><span><i class="k2"></i>Launcher offen</span></div></header>
+            <header><h2 data-t="ov.history">Verlauf, 7 Tage</h2><div class="legend"><span><i class="k1"></i><span data-t="lg.inGame">Im Spiel</span></span><span><i class="k2"></i><span data-t="lg.launchersOpen">Launcher offen</span></span></div></header>
             <div class="chart" id="chart-history"></div>
           </article>
           <article class="card wide">
-            <header><h2>Spieler pro Tag, 30 Tage</h2><div class="legend"><span><i class="k1"></i>Spieler</span><span><i class="k2"></i>Launcher</span><span><i class="k3"></i>Neue Installs</span></div></header>
+            <header><h2 data-t="ov.days">Spieler pro Tag, 30 Tage</h2><div class="legend"><span><i class="k1"></i><span data-t="lg.players">Spieler</span></span><span><i class="k2"></i><span data-t="lg.launcher">Launcher</span></span><span><i class="k3"></i><span data-t="lg.newInstalls">Neue Installs</span></span></div></header>
             <div class="chart" id="chart-days"></div>
           </article>
           <article class="card wide">
-            <header><h2>Aktive Installationen, 90 Tage</h2><div class="legend"><span><i class="k1"></i>Monat (30 Tage)</span><span><i class="k2"></i>Woche</span><span><i class="k3"></i>Tag</span></div></header>
+            <header><h2 data-t="ov.activity">Aktive Installationen, 90 Tage</h2><div class="legend"><span><i class="k1"></i><span data-t="lg.month">Monat (30 Tage)</span></span><span><i class="k2"></i><span data-t="lg.week">Woche</span></span><span><i class="k3"></i><span data-t="lg.day">Tag</span></span></div></header>
             <div class="chart" id="chart-activity"></div>
           </article>
           <article class="card wide">
-            <header><h2>Wer bleibt</h2></header>
-            <p class="card-note">Installationen nach der Woche ihres ersten Starts. Zählt erst, wenn sie an einem zweiten Tag wieder offen waren.</p>
-            <div class="tbl-box"><table class="tbl" id="cohorts"><thead><tr><th>Woche ab</th><th class="num">Neu</th><th class="num">Zweiter Tag</th><th class="num">Nach 1 Woche</th><th class="num">Nach 4 Wochen</th></tr></thead><tbody></tbody></table></div>
+            <header><h2 data-t="ov.cohorts">Wer bleibt</h2></header>
+            <p class="card-note" data-t="ov.cohortsNote">Installationen nach der Woche ihres ersten Starts.</p>
+            <div class="tbl-box"><table class="tbl" id="cohorts"><thead><tr><th data-t="ov.weekFrom">Woche ab</th><th class="num" data-t="ov.new">Neu</th><th class="num" data-t="ov.secondDay">Zweiter Tag</th><th class="num" data-t="ov.week1">Nach 1 Woche</th><th class="num" data-t="ov.week4">Nach 4 Wochen</th></tr></thead><tbody></tbody></table></div>
           </article>
-          <article class="card"><header><h2>Minecraft-Versionen (online)</h2></header><div class="bars" id="bd-mc"></div></article>
-          <article class="card"><header><h2>MangoConfig-Versionen (online)</h2></header><div class="bars" id="bd-mod"></div></article>
-          <article class="card"><header><h2>Server (online)</h2></header><div class="bars" id="bd-server"></div></article>
-          <article class="card"><header><h2>Launcher-Versionen (30 Tage)</h2></header><div class="bars" id="bd-launcher"></div></article>
-          <article class="card"><header><h2>Betriebssysteme (30 Tage)</h2></header><div class="bars" id="bd-os"></div></article>
+          <article class="card"><header><h2 data-t="ov.byMC">Minecraft-Versionen (online)</h2></header><div class="bars" id="bd-mc"></div></article>
+          <article class="card"><header><h2 data-t="ov.byMod">MangoConfig-Versionen (online)</h2></header><div class="bars" id="bd-mod"></div></article>
+          <article class="card"><header><h2 data-t="ov.byServer">Server (online)</h2></header><div class="bars" id="bd-server"></div></article>
+          <article class="card"><header><h2 data-t="ov.byLauncher">Launcher-Versionen (30 Tage)</h2></header><div class="bars" id="bd-launcher"></div></article>
+          <article class="card"><header><h2 data-t="ov.byOS">Betriebssysteme (30 Tage)</h2></header><div class="bars" id="bd-os"></div></article>
         </div>
       </section>
 
       <!-- Live -->
       <section class="view" id="view-live" hidden>
-        <header class="vh"><h1>Online-Spieler</h1><span class="sub" id="live-count"></span></header>
+        <header class="vh"><h1 data-t="live.title">Online-Spieler</h1><span class="sub" id="live-count"></span></header>
         <div class="toolbar">
-          <label class="field grow"><span class="sr-only">Filtern</span><input type="search" id="live-q" placeholder="Name, UUID oder Server filtern" spellcheck="false" autocomplete="off"></label>
-          <label class="field"><span class="sr-only">Server</span><select id="live-server"><option value="__all">Alle Server</option></select></label>
-          <label class="field"><span class="sr-only">Minecraft-Version</span><select id="live-mc"><option value="__all">Alle Versionen</option></select></label>
+          <label class="field grow"><span class="sr-only" data-t="live.filter">Filtern</span><input type="search" id="live-q" placeholder="Name, UUID oder Server filtern" data-t-placeholder="live.filterPh" spellcheck="false" autocomplete="off"></label>
+          <label class="field"><span class="sr-only" data-t="col.server">Server</span><select id="live-server"><option value="__all">Alle Server</option></select></label>
+          <label class="field"><span class="sr-only" data-t="live.mcVersion">Minecraft-Version</span><select id="live-mc"><option value="__all">Alle Versionen</option></select></label>
           <button type="button" class="btn small" id="live-csv" data-icon="download-simple"><span>CSV</span></button>
         </div>
         <div class="tbl-box">
           <table class="tbl" id="live-table">
             <thead><tr>
-              <th data-sort="name"><button type="button">Spieler</button></th>
+              <th data-sort="name"><button type="button" data-t="col.player">Spieler</button></th>
               <th data-sort="mc"><button type="button">Minecraft</button></th>
               <th data-sort="mod"><button type="button">MangoConfig</button></th>
-              <th data-sort="server"><button type="button">Server</button></th>
-              <th data-sort="since"><button type="button">Online seit</button></th>
-              <th data-sort="last"><button type="button">Letztes Signal</button></th>
+              <th data-sort="server"><button type="button" data-t="col.server">Server</button></th>
+              <th data-sort="since"><button type="button" data-t="col.onlineSince">Online seit</button></th>
+              <th data-sort="last"><button type="button" data-t="col.lastSignal">Letztes Signal</button></th>
             </tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <p class="empty" id="live-empty" hidden>Gerade ist niemand mit MangoClient im Spiel.</p>
-        <p class="hint">Version und Server senden erst Spieler mit MangoConfig 1.10.1 oder neuer. Ältere Versionen erscheinen als „alt“.</p>
+        <p class="empty" id="live-empty" hidden data-t="live.empty">Gerade ist niemand mit MangoClient im Spiel.</p>
+        <p class="hint" data-t="live.hint">Version und Server senden erst Spieler mit MangoConfig 1.10.1 oder neuer.</p>
       </section>
 
       <!-- Server -->
       <section class="view" id="view-servers" hidden>
-        <header class="vh"><h1>Server</h1><span class="sub">Wo MangoClient-Spieler gerade spielen</span></header>
+        <header class="vh"><h1 data-t="srv.title">Server</h1><span class="sub" data-t="srv.sub">Wo MangoClient-Spieler gerade spielen</span></header>
         <div class="server-grid" id="server-grid"></div>
         <article class="card">
-          <header><h2>Meistbesucht (letzter Server je Spieler)</h2></header>
+          <header><h2 data-t="srv.top">Meistbesucht (letzter Server je Spieler)</h2></header>
           <div class="tbl-box">
-            <table class="tbl" id="top-servers"><thead><tr><th>Server</th><th class="num">Jetzt online</th><th class="num">Spieler gesamt</th></tr></thead><tbody></tbody></table>
+            <table class="tbl" id="top-servers"><thead><tr><th data-t="col.server">Server</th><th class="num" data-t="col.onlineNow">Jetzt online</th><th class="num" data-t="col.playersTotal">Spieler gesamt</th></tr></thead><tbody></tbody></table>
           </div>
         </article>
       </section>
 
       <!-- Alle Spieler -->
       <section class="view" id="view-players" hidden>
-        <header class="vh"><h1>Alle Spieler</h1><span class="sub" id="dir-count"></span></header>
+        <header class="vh"><h1 data-t="dir.title">Alle Spieler</h1><span class="sub" id="dir-count"></span></header>
         <div class="toolbar">
-          <label class="field grow"><span class="sr-only">Suche</span><input type="search" id="dir-q" placeholder="Suche nach Name, UUID oder Server" spellcheck="false" autocomplete="off"></label>
+          <label class="field grow"><span class="sr-only" data-t="dir.search">Suche</span><input type="search" id="dir-q" placeholder="Suche nach Name, UUID oder Server" data-t-placeholder="dir.searchPh" spellcheck="false" autocomplete="off"></label>
           <button type="button" class="btn small" id="dir-csv" data-icon="download-simple"><span>CSV</span></button>
         </div>
         <div class="tbl-box">
           <table class="tbl" id="dir-table">
             <thead><tr>
-              <th>Spieler</th><th>Status</th><th>Letzter Server</th><th>Minecraft</th><th>MangoConfig</th>
-              <th>Zuerst gesehen</th><th>Zuletzt gesehen</th><th class="num">Sessions</th><th class="num">Spielzeit</th><th>Rang</th>
+              <th data-t="col.player">Spieler</th><th data-t="col.status">Status</th><th data-t="col.lastServer">Letzter Server</th><th>Minecraft</th><th>MangoConfig</th>
+              <th data-t="col.firstSeen">Zuerst gesehen</th><th data-t="col.lastSeen">Zuletzt gesehen</th><th class="num" data-t="col.sessions">Sessions</th><th class="num" data-t="col.playtime">Spielzeit</th><th data-t="col.rank">Rang</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -193,20 +225,20 @@
 
       <!-- Installs -->
       <section class="view" id="view-installs" hidden>
-        <header class="vh"><h1>Launcher-Installationen</h1><span class="sub" id="inst-count"></span></header>
+        <header class="vh"><h1 data-t="inst.title">Launcher-Installationen</h1><span class="sub" id="inst-count"></span></header>
         <div class="toolbar">
-          <label class="field"><span class="sr-only">Filter</span>
+          <label class="field"><span class="sr-only" data-t="inst.filter">Filter</span>
             <select id="inst-filter">
-              <option value="all">Alle</option>
-              <option value="online">Gerade offen</option>
-              <option value="month">Aktiv (30 Tage)</option>
+              <option value="all" data-t="inst.all">Alle</option>
+              <option value="online" data-t="inst.online">Gerade offen</option>
+              <option value="month" data-t="inst.month">Aktiv (30 Tage)</option>
             </select>
           </label>
           <button type="button" class="btn small" id="inst-csv" data-icon="download-simple"><span>CSV</span></button>
         </div>
         <div class="tbl-box">
           <table class="tbl" id="inst-table">
-            <thead><tr><th>Install-ID</th><th>Status</th><th>Version</th><th>OS</th><th>Erste Öffnung</th><th>Zuletzt offen</th><th class="num">Sessions</th></tr></thead>
+            <thead><tr><th data-t="col.installId">Install-ID</th><th data-t="col.status">Status</th><th data-t="col.version">Version</th><th>OS</th><th data-t="col.firstOpen">Erste Öffnung</th><th data-t="col.lastOpen">Zuletzt offen</th><th class="num" data-t="col.sessions">Sessions</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -214,67 +246,80 @@
 
       <!-- Ränge -->
       <section class="view" id="view-ranks" hidden>
-        <header class="vh"><h1>Ränge</h1><span class="sub" id="ranks-sub">Mango-Abzeichen im Spiel</span></header>
+        <header class="vh"><h1 data-t="ranks.title">Ränge</h1><span class="sub" id="ranks-sub" data-t="ranks.sub">Mango-Abzeichen im Spiel</span></header>
         <div class="ranks" id="ranks"></div>
         <article class="card roles-card" id="roles-card" hidden>
-          <header><h2>Rollen</h2><button type="button" class="btn small" id="role-new" data-icon="plus"><span>Neue Rolle</span></button></header>
-          <p class="card-lede">Eigene Rollen stehen zwischen Support und Mango+. Support darf sie vergeben, Engineer und Owner legen sie an. Feste Rollen lassen sich nicht ändern.</p>
+          <header><h2 data-t="roles.title">Rollen</h2><button type="button" class="btn small" id="role-new" data-icon="plus"><span data-t="roles.new">Neue Rolle</span></button></header>
+          <p class="card-lede" data-t="roles.lede">Eigene Rollen stehen zwischen Support und Mango+.</p>
           <ul class="rows" id="roles-list"></ul>
         </article>
       </section>
 
       <!-- Konto -->
       <section class="view" id="view-account" hidden>
-        <header class="vh"><h1>Konto</h1><span class="sub" id="acc-sub"></span></header>
+        <header class="vh"><h1 data-t="acc.title">Konto</h1><span class="sub" id="acc-sub"></span></header>
         <article class="card">
-          <header><h2>Dein Zugang</h2></header>
+          <header><h2 data-t="acc.yours">Dein Zugang</h2></header>
           <dl class="facts-list" id="acc-facts"></dl>
         </article>
+        <article class="card" id="mc-card">
+          <header><h2 data-t="acc.mc">Minecraft-Accounts</h2><button type="button" class="btn small" id="mc-add" data-icon="link"><span data-t="acc.mcLink">Account verknüpfen</span></button></header>
+          <p class="card-lede" data-t="acc.mcLede">Accounts, die du im Launcher bestätigt hast.</p>
+          <div id="mc-form-host"></div>
+          <ul class="rows" id="mc-list"></ul>
+          <h3 class="sub-h" id="mc-pending-title" hidden data-t="acc.mcOpen">Offene Codes</h3>
+          <div class="mc-pending" id="mc-pending"></div>
+        </article>
         <article class="card">
-          <header><h2>Passwort ändern</h2></header>
-          <p class="card-lede">Danach werden alle anderen Geräte abgemeldet. Dieses Gerät bleibt angemeldet.</p>
+          <header><h2 data-t="acc.pwTitle">Passwort ändern</h2></header>
+          <p class="card-lede" data-t="acc.pwLede">Danach werden alle anderen Geräte abgemeldet. Dieses Gerät bleibt angemeldet.</p>
           <form class="pw-form" id="pw-form">
             <input type="text" class="sr-only" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" id="pw-user">
-            <label class="lbl">Aktuelles Passwort<input type="password" id="pw-current" autocomplete="current-password" maxlength="200" required></label>
-            <label class="lbl">Neues Passwort<input type="password" id="pw-new" autocomplete="new-password" minlength="12" maxlength="200" required></label>
-            <label class="lbl">Neues Passwort wiederholen<input type="password" id="pw-confirm" autocomplete="new-password" minlength="12" maxlength="200" required></label>
-            <label class="lbl">2FA-Code<input type="text" class="otp" id="pw-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
-            <div class="pw-actions"><button class="btn accent" type="submit" id="pw-go"><span>Passwort ändern</span></button></div>
+            <label class="lbl"><span data-t="acc.pwCurrent">Aktuelles Passwort</span><input type="password" id="pw-current" autocomplete="current-password" maxlength="200" required></label>
+            <label class="lbl"><span data-t="acc.pwNew">Neues Passwort</span><input type="password" id="pw-new" autocomplete="new-password" minlength="12" maxlength="200" required></label>
+            <label class="lbl"><span data-t="acc.pwRepeat">Neues Passwort wiederholen</span><input type="password" id="pw-confirm" autocomplete="new-password" minlength="12" maxlength="200" required></label>
+            <label class="lbl"><span data-t="acc.pwCode">2FA-Code</span><input type="text" class="otp" id="pw-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+            <div class="pw-actions"><button class="btn accent" type="submit" id="pw-go"><span data-t="acc.pwGo">Passwort ändern</span></button></div>
           </form>
         </article>
         <article class="card">
-          <header><h2>Angemeldete Geräte</h2><button type="button" class="btn small" id="sess-others" data-icon="sign-out"><span>Alle anderen abmelden</span></button></header>
+          <header><h2 data-t="acc.devices">Angemeldete Geräte</h2><button type="button" class="btn small" id="sess-others" data-icon="sign-out"><span data-t="acc.othersOut">Alle anderen abmelden</span></button></header>
           <ul class="rows" id="acc-sessions"></ul>
         </article>
       </section>
 
       <!-- Zugänge -->
       <section class="view" id="view-staff" hidden>
-        <header class="vh"><h1>Zugänge</h1><span class="sub" id="staff-sub">Logins für das Team-Panel</span></header>
+        <header class="vh"><h1 data-t="staff.title">Zugänge</h1><span class="sub" id="staff-sub" data-t="staff.subStatic">Logins für das Team-Panel</span></header>
+        <article class="card geo-card" id="geo-card" hidden>
+          <header><h2 data-t="geo.title">Anmeldungen aus neuen Ländern</h2></header>
+          <p class="card-lede" data-t="geo.lede">Passwort und 2FA-Code waren richtig, aber das Land ist neu für diesen Login.</p>
+          <ul class="rows" id="geo-list"></ul>
+        </article>
         <div class="tbl-box">
           <table class="tbl" id="staff-table">
-            <thead><tr><th>Login</th><th>Rolle</th><th>Status</th><th>Letzter Login</th><th>Angelegt von</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
+            <thead><tr><th data-t="staff.login">Login</th><th data-t="staff.role">Rolle</th><th data-t="staff.status">Status</th><th data-t="staff.lastLogin">Letzter Login</th><th data-t="staff.createdBy">Angelegt von</th><th><span class="sr-only" data-t="staff.actions">Aktionen</span></th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
         <article class="card staff-new">
-          <header><h2>Neuer Zugang</h2></header>
-          <p class="card-lede">Login aus 2 bis 32 Zeichen (a–z, 0–9, Punkt, Unterstrich, Bindestrich). Ohne Start-Passwort erzeugt der Server eines.</p>
+          <header><h2 data-t="staff.new">Neuer Zugang</h2></header>
+          <p class="card-lede" data-t="staff.newLede">Login aus 2 bis 32 Zeichen.</p>
           <form class="staff-form" id="staff-form">
-            <label class="lbl">Login<input type="text" id="sf-login" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="2" maxlength="32" pattern="[A-Za-z0-9._\-]{2,32}" required></label>
-            <label class="lbl">Rolle<select id="sf-role"></select></label>
-            <label class="lbl">Start-Passwort (optional)<input type="text" id="sf-password" autocomplete="off" spellcheck="false" maxlength="200"></label>
-            <div class="pw-actions"><button class="btn accent" type="submit" id="sf-go" data-icon="plus"><span>Zugang anlegen</span></button></div>
+            <label class="lbl"><span data-t="staff.login">Login</span><input type="text" id="sf-login" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="2" maxlength="32" pattern="[A-Za-z0-9._\-]{2,32}" required></label>
+            <label class="lbl"><span data-t="staff.role">Rolle</span><select id="sf-role"></select></label>
+            <label class="lbl"><span data-t="staff.startPw">Start-Passwort (optional)</span><input type="text" id="sf-password" autocomplete="off" spellcheck="false" maxlength="200"></label>
+            <div class="pw-actions"><button class="btn accent" type="submit" id="sf-go" data-icon="plus"><span data-t="staff.create">Zugang anlegen</span></button></div>
           </form>
         </article>
       </section>
 
       <!-- Protokoll -->
       <section class="view" id="view-audit" hidden>
-        <header class="vh"><h1>Protokoll</h1><span class="sub" id="audit-sub">Die letzten 300 Einträge</span></header>
+        <header class="vh"><h1 data-t="audit.title">Protokoll</h1><span class="sub" id="audit-sub" data-t="audit.subStatic">Die letzten 300 Einträge</span></header>
         <div class="tbl-box">
           <table class="tbl" id="audit-table">
-            <thead><tr><th>Zeit</th><th>Wer</th><th>Aktion</th><th>Betrifft</th><th>Details</th><th>IP</th></tr></thead>
+            <thead><tr><th data-t="audit.time">Zeit</th><th data-t="audit.who">Wer</th><th data-t="audit.action">Aktion</th><th data-t="audit.target">Betrifft</th><th data-t="audit.detail">Details</th><th data-t="audit.ip">IP</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -282,17 +327,18 @@
 
       <!-- System -->
       <section class="view" id="view-system" hidden>
-        <header class="vh"><h1>System</h1><span class="sub">mango-presence</span></header>
+        <header class="vh"><h1 data-t="sys.title">System</h1><span class="sub">mango-presence</span></header>
         <div class="tiles" id="sys-tiles"></div>
         <article class="card">
-          <header><h2>Links</h2></header>
+          <header><h2 data-t="sys.links">Links</h2></header>
           <ul class="links">
-            <li><a class="link" href="https://mangoclient.com/de/stats/" target="_blank" rel="noopener">Öffentliche Statistik auf mangoclient.com</a></li>
+            <li><a class="link" href="https://mangoclient.com/de/stats/" target="_blank" rel="noopener" data-t="sys.stats">Öffentliche Statistik auf mangoclient.com</a></li>
           </ul>
         </article>
       </section>
 
       <p class="note" id="note" role="status"></p>
+      <footer class="panel-foot"><a class="credit" href="https://db-ip.com" target="_blank" rel="noopener" data-t="credit">IP-Länder: DB-IP.com (CC BY 4.0)</a></footer>
     </main>
   </div>
 </div>
@@ -302,7 +348,7 @@
     <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>
     <div class="dlg-actions">
-      <button class="btn ghost" value="cancel" type="submit">Abbrechen</button>
+      <button class="btn ghost" value="cancel" type="submit" data-t="cancel">Abbrechen</button>
       <button class="btn accent" value="ok" type="submit" id="confirm-ok">OK</button>
     </div>
   </form>
@@ -310,11 +356,11 @@
 
 <dialog class="dlg nb" id="secret-dlg" aria-labelledby="secret-title">
   <form method="dialog">
-    <h2 id="secret-title">Start-Passwort</h2>
-    <p>Gib dieses Start-Passwort sicher weiter. Beim ersten Login wählt die Person ein eigenes Passwort und richtet 2FA ein.</p>
-    <div class="secret big"><code id="secret-value"></code><button class="btn ghost small" type="button" id="secret-copy" data-icon="copy"><span>Kopieren</span></button></div>
-    <p class="secret-note">Es wird nur jetzt angezeigt.</p>
-    <div class="dlg-actions"><button class="btn accent" value="ok" type="submit">Fertig</button></div>
+    <h2 id="secret-title" data-t="secret.title">Start-Passwort</h2>
+    <p data-t="secret.text">Gib dieses Start-Passwort sicher weiter. Beim ersten Login wählt die Person ein eigenes Passwort und richtet 2FA ein.</p>
+    <div class="secret big"><code id="secret-value"></code><button class="btn ghost small" type="button" id="secret-copy" data-icon="copy"><span data-t="copy">Kopieren</span></button></div>
+    <p class="secret-note" data-t="secret.once">Es wird nur jetzt angezeigt.</p>
+    <div class="dlg-actions"><button class="btn accent" value="ok" type="submit" data-t="done">Fertig</button></div>
   </form>
 </dialog>
 

@@ -435,7 +435,23 @@ func headPNG(skin image.Image) ([]byte, error) {
 	}
 	face := image.NewRGBA(image.Rect(0, 0, 8, 8))
 	draw.Draw(face, face.Bounds(), skin, b.Min.Add(image.Pt(8, 8)), draw.Src)
-	draw.Draw(face, face.Bounds(), skin, b.Min.Add(image.Pt(40, 8)), draw.Over)
+	// The hat layer counts only if it has see-through pixels: old skins (like
+	// Notch's) filled it solid black, and Minecraft ignores it then too.
+	hat := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	draw.Draw(hat, hat.Bounds(), skin, b.Min.Add(image.Pt(40, 8)), draw.Src)
+	seeThrough := false
+	for i := 3; i < len(hat.Pix); i += 4 {
+		if hat.Pix[i] < 255 {
+			seeThrough = true
+			break
+		}
+	}
+	if seeThrough {
+		draw.Draw(face, face.Bounds(), hat, image.Point{}, draw.Over)
+	}
+	for i := 3; i < len(face.Pix); i += 4 {
+		face.Pix[i] = 255 // the face itself is never see-through
+	}
 	out := image.NewRGBA(image.Rect(0, 0, 64, 64))
 	xdraw.NearestNeighbor.Scale(out, out.Bounds(), face, face.Bounds(), draw.Src, nil)
 	var buf bytes.Buffer

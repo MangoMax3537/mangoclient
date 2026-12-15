@@ -118,3 +118,25 @@ func TestHeadIsTheFaceWithTheHatOverIt(t *testing.T) {
 		t.Fatal("face missing")
 	}
 }
+
+func TestASolidHatLayerIsIgnoredLikeInTheGame(t *testing.T) {
+	skin := image.NewRGBA(image.Rect(0, 0, 64, 32)) // old format
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 64; x++ {
+			skin.Set(x, y, color.RGBA{0, 0, 0, 255}) // hat area solid black
+		}
+	}
+	for y := 8; y < 16; y++ {
+		for x := 8; x < 16; x++ {
+			skin.Set(x, y, color.RGBA{180, 130, 90, 255})
+		}
+	}
+	b, err := headPNG(skin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, _ := png.Decode(bytes.NewReader(b))
+	if r, _, _, _ := img.At(10, 10).RGBA(); r>>8 != 180 {
+		t.Fatal("solid hat layer covered the face")
+	}
+}
