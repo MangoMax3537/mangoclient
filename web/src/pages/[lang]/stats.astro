@@ -20,7 +20,6 @@ const versions = Object.entries(s.byVersion).sort((a, b) => b[1] - a[1]);
 const vMax = versions[0]?.[1] || 1;
 ---
 <Base lang={lang} path={`/${lang}/stats/`} current="stats" title={t(lang, 'meta.statsTitle')} description={t(lang, 'meta.statsDesc')}>
-  <div class="page-wall docs-wall" aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
   <section class="sec page-top stats-page" aria-labelledby="stats-title" data-stats data-api="https://stats.mangoclient.com" data-lang={lang}>
     <div class="wrap">
       <h1 id="stats-title" class="st-title">{t(lang, 'stats.title')}</h1>

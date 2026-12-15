@@ -30,7 +30,6 @@ const jsonLd = [
 ];
 ---
 <Base lang={lang} path={path} current={slug === 'changelog' ? 'changelog' : 'docs'} title={`${metaTitle} · MangoClient ${t(lang, 'docs.title')}`} description={pageDesc ?? ''} jsonLd={jsonLd} plain>
-  <div class="page-wall docs-wall" aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
   <div class="docs" data-nav="closed">
     <aside class="docs-side" aria-label={t(lang, 'docs.nav')}>
       <form class="search" role="search" action={`${p}/docs/search/`} data-search data-index={`${p}/search.json`} data-none={t(lang, 'docs.noResults')} data-clear={t(lang, 'docs.clear')} style="margin-top:var(--s-5)">

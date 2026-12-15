@@ -913,3 +913,23 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .st-rank ul { max-height: calc(10 * 50px); overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
 .st-team h2 { margin-bottom: var(--s-4); }
 .st-initial { display: grid; place-items: center; width: 32px; height: 32px; flex: none; background: var(--rank); color: var(--ink-0); font: 700 var(--fs-sm)/1 var(--font-ui); }
+
+/* ---- the wallpaper behind every page; every box slightly see-through and blurred ---- */
+body { background: var(--ink-0); }
+body:has(.page-wall) { background: transparent; }
+.site-foot { background: color-mix(in srgb, var(--ink-1) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.nb { --fill: color-mix(in srgb, var(--ink-2) 62%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
+.code, .callout, .gh-box, .person, .pager a, .dl-os, .dl-win, .st-card, .topic-card, .sr-hit, .results, .lang-hint, .search input, .dl-tabs, .dl-list,
+.prose table, .prose :not(pre) > code, .prose kbd, .after-code code {
+  -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
+}
+.code { background: color-mix(in srgb, var(--ink-1) 66%, transparent); }
+.callout, .gh-box, .dl-os, .dl-win, .pager a { --fill: color-mix(in srgb, var(--ink-1) 62%, transparent); }
+.person { --fill: color-mix(in srgb, var(--ink-2) 58%, transparent); }
+.person:hover { --fill: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+.lang-hint { background: color-mix(in srgb, var(--ink-2) 75%, transparent); }
+.prose :not(pre) > code, .prose kbd, .after-code code { background: color-mix(in srgb, var(--ink-2) 70%, transparent); }
+.btn:not(.accent):not(.ghost) { background: color-mix(in srgb, var(--ink-3) 72%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* the home hero keeps its own sharp wallpaper; its fade at the bottom lets the page wallpaper through */
+.hero { background: transparent; }
+.hero-edge { background: transparent; }

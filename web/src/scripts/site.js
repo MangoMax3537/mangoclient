@@ -122,7 +122,8 @@
   }
 
   // ---- a different wallpaper from the launcher's set on every visit (never the same one twice in a row) ----
-  const wall = $('[data-hero-wall]');
+  const wallImgs = $$('[data-hero-wall]');
+  const wall = wallImgs[0];
   if (wall) {
     const list = JSON.parse(wall.dataset.walls);
     const last = localStorage.getItem('mango-wall');
@@ -131,8 +132,10 @@
     const keep = last && Date.now() - at < 30000 && list.some(([f]) => f === last);
     const pool = keep ? list.filter(([f]) => f === last) : list.filter(([f]) => f !== last);
     const [file, label] = pool[Math.floor(Math.random() * pool.length)];
-    wall.srcset = `/assets/wallpapers/${file}-800.webp 800w, /assets/wallpapers/${file}.webp 1920w`;
-    wall.src = `/assets/wallpapers/${file}.webp`;
+    for (const img of wallImgs) {
+      img.srcset = `/assets/wallpapers/${file}-800.webp 800w, /assets/wallpapers/${file}.webp 1920w`;
+      img.src = `/assets/wallpapers/${file}.webp`;
+    }
     if (!keep) { localStorage.setItem('mango-wall', file); localStorage.setItem('mango-wall-at', String(Date.now())); }
     const nm = $('[data-wall-name]');
     if (nm) nm.textContent = nm.dataset.tpl.replace('{name}', label);

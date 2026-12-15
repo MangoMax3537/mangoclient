@@ -4,9 +4,9 @@ import '../styles/site.css';
 import Seo from '../components/Seo.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import type { Lang } from '../lib/site';
-interface Props { lang: Lang; path: string; title: string; description: string; current?: string; wallName?: string | null; jsonLd?: object[]; image?: string; bodyClass?: string; plain?: boolean; noindex?: boolean }
-const { lang, path, title, description, current = '', wallName = null, jsonLd, image, plain = false, noindex = false } = Astro.props;
+import { walls, HERO_WALL, type Lang } from '../lib/site';
+interface Props { lang: Lang; path: string; title: string; description: string; current?: string; wallName?: string | null; jsonLd?: object[]; image?: string; bodyClass?: string; plain?: boolean; noindex?: boolean; wall?: 'blur' | 'clear' }
+const { lang, path, title, description, current = '', wallName = null, jsonLd, image, plain = false, noindex = false, wall = 'blur' } = Astro.props;
 ---
 <!doctype html>
 <html lang={lang}>
@@ -26,6 +26,7 @@ const { lang, path, title, description, current = '', wallName = null, jsonLd, i
     <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
+    <div class={`page-wall${wall === 'blur' ? ' docs-wall' : ''}`} aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
     <Header lang={lang} path={path} current={current} />
     {plain ? <slot /> : <main id="main"><slot /></main>}
     <Footer lang={lang} path={path} wallName={wallName} />
