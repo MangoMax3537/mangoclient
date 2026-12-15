@@ -167,8 +167,15 @@
   "home.key3.t": "Free, without ads",
   "home.key3.d": "No ads, no data sold, no account needed to install. Your Microsoft login is encrypted with a key in your system's keystore.",
   "home.key3.more": "Privacy",
-  "gh.title": "Open source on GitHub",
-  "gh.text": "MangoClient is MIT licensed. Read the code, report a bug, follow the releases, or come by on Discord.",
+  "gh.title": "Made in the open, by two people.",
+  "gh.text": "MangoClient and MangoConfig are MIT licensed and built in public on GitHub. Read the code, report a bug, follow the releases, or come by on Discord.",
   "gh.cta": "View on GitHub",
-  "gh.discord": "Join the Discord"
+  "gh.discord": "Join the Discord",
+  "home.want": "Want that?",
+  "home.wantLink": "Download",
+  "gh.kicker": "Who's behind it",
+  "gh.people": "Contributors",
+  "gh.commits": "{n} commits",
+  "gh.bug": "Found a bug?",
+  "gh.bugLink": "Open an issue on GitHub"
 }

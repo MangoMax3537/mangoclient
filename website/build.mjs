@@ -17,6 +17,7 @@ const json = (p) => JSON.parse(read(p));
 const STR = Object.fromEntries(LANGS.map((l) => [l, json(`src/i18n/${l}.json`)]));
 const release = json('data/release.json');
 const mango = json('data/mangoconfig.json');
+const contributors = json('data/contributors.json'); // scripts/fetch-contributors.mjs
 const walls = json('assets/wallpapers/backgrounds.json').wallpapers;
 
 // strings: t(lang, key, vars). A missing key fails the build, so the two languages stay in step.
@@ -139,7 +140,7 @@ function footer(lang, wallName, path) {
 <div><a class="brand" href="${p}/"><img src="/assets/brand/64x64.png" width="28" height="28" alt="">MangoClient</a><p style="margin-top:12px;max-width:32em">${t(lang, 'foot.tag')}</p></div>
 <div><h2>${t(lang, 'foot.product')}</h2><ul><li><a href="${p}/download/">${t(lang, 'nav.download')}</a></li><li><a href="${p}/launcher/">${t(lang, 'nav.launcher')}</a></li><li><a href="${p}/mangoconfig/">${t(lang, 'nav.mangoconfig')}</a></li><li><a href="${p}/docs/changelog/">${t(lang, 'nav.changelog')}</a></li></ul></div>
 <div><h2>${t(lang, 'foot.docs')}</h2><ul><li><a href="${p}/docs/">${t(lang, 'docs.home')}</a></li><li><a href="${p}/docs/install/">${t(lang, 'dl.docs')}</a></li><li><a href="${p}/docs/troubleshooting/">${docTitle(lang, 'troubleshooting')}</a></li><li><a href="${p}/docs/privacy/">${docTitle(lang, 'privacy')}</a></li></ul></div>
-<div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">${brand('github')} GitHub</a></li><li><a href="${LINKS.discord}">${brand('discord')} Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${LINKS.impressum}">${t(lang, 'foot.impressum')}</a></li><li><a href="${altPath}" hreflang="${alt}" lang="${alt}">${icon('translate')} ${t(alt, 'langName')}</a></li></ul></div>
+<div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">${brand('github')} GitHub</a></li><li><a href="${LINKS.discord}">${brand('discord')} Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${p}/impressum.html">${t(lang, 'foot.impressum')}</a></li><li><a href="${altPath}" hreflang="${alt}" lang="${alt}">${icon('translate')} ${t(alt, 'langName')}</a></li></ul></div>
 </div>
 <div class="foot-small"><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span>${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
 </div>
@@ -285,16 +286,21 @@ ${releaseData(lang)}
 <h2 id="what-title" class="sr-only">${t(lang, 'home.keyTitle')}</h2>
 <ul class="feat key">${[['stack', 1, '/launcher/'], ['game-controller', 2, '/mangoconfig/'], ['lock-key', 3, '/launcher/#privacy']].map(([ic, i, href]) => `<li>${icon(ic)}<h3>${t(lang, `home.key${i}.t`)}</h3><p>${t(lang, `home.key${i}.d`)} <a class="link" href="${p}${href}">${t(lang, `home.key${i}.more`)}</a></p></li>`).join('')}</ul>
 </div>
-<figure class="shot">${shot(lang, 'discover', t(lang, 'launcher.shotAlt'))}<figcaption>${t(lang, 'launcher.shotCaption')}</figcaption></figure>
+<figure class="shot">${shot(lang, 'discover', t(lang, 'launcher.shotAlt'))}<figcaption>${t(lang, 'home.want')} <a class="link want" href="${p}/download/">${t(lang, 'home.wantLink')}</a></figcaption></figure>
 </div>
 </div>
 </section>`;
   const gh = `<section class="sec gh" aria-labelledby="gh-title">
 <div class="wrap">
 <div class="gh-box nb">
-<span class="gh-mark">${brand('github')}</span>
-<div class="gh-text"><h2 id="gh-title">${t(lang, 'gh.title')}</h2><p>${t(lang, 'gh.text')}</p></div>
+<div class="gh-text">
+<p class="kicker">${brand('github')}${t(lang, 'gh.kicker')}</p>
+<h2 id="gh-title">${t(lang, 'gh.title')}</h2>
+<p>${t(lang, 'gh.text')}</p>
+<p class="gh-bug">${icon('bug')}${t(lang, 'gh.bug')} <a class="link" href="${LINKS.issues}">${t(lang, 'gh.bugLink')}</a></p>
 <div class="gh-actions"><a class="btn accent big" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'gh.cta')}</span></a><a class="btn big" href="${LINKS.discord}">${brand('discord')}<span>${t(lang, 'gh.discord')}</span></a></div>
+</div>
+<ul class="people" aria-label="${esc(t(lang, 'gh.people'))}">${contributors.map((c) => `<li><a class="person nb" href="${c.url}"><img src="${c.avatar}" width="80" height="80" alt="" loading="lazy"><span class="who"><b>${esc(c.login)}</b><span>${t(lang, 'gh.commits', { n: c.commits.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US') })}</span></span>${brand('github')}</a></li>`).join('')}</ul>
 </div>
 </div>
 </section>`;
@@ -366,6 +372,12 @@ ${versionPicker(lang)}
 </div>
 </div>
 </section>`);
+}
+
+function impressumPage(lang) {
+  const path = lang === 'en' ? '/impressum.html' : '/de/impressum.html';
+  const body = readFileSync(join(HERE, 'content/legal/impressum.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/, '');
+  return shell(lang, 'impressum', path, `Impressum · MangoClient`, 'Impressum', `<section class="sec page-top"><div class="wrap"><div class="doc" lang="de" style="padding:0">\n<h1>Impressum</h1>\n<div class="prose">${body.replace('<h2>Impressum</h2>\n', '')}</div>\n</div></div></section>`);
 }
 
 function downloadPage(lang) {
@@ -515,6 +527,7 @@ for (const lang of LANGS) {
   page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}launcher/index.html`, launcherPage(lang));
   page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}mangoconfig/index.html`, mangoconfigPage(lang));
   page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}download/index.html`, downloadPage(lang));
+  page(lang === 'en' ? 'impressum.html' : `${lang}/impressum.html`, impressumPage(lang));
   docPage(lang, 'index');
   for (const slug of ORDER) docPage(lang, slug);
   writeFileSync(join(OUT, `assets/search-${lang}.json`), JSON.stringify(searchIndex[lang]));
