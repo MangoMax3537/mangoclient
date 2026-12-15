@@ -396,7 +396,6 @@
   if (root) {
     const api = root.dataset.api;
     const nf = new Intl.NumberFormat(root.dataset.lang === 'de' ? 'de-DE' : 'en-GB');
-    const live = root.querySelector('[data-st-live]');
     const OSK = ['win32', 'darwin', 'linux'];
     const tick = async () => {
       try {
@@ -415,7 +414,7 @@
           const key = root.querySelector(`[data-st-os="${k}"]`);
           if (key) key.textContent = `${Math.round(pct)} %`;
         });
-        const vers = Object.entries(s.byVersion ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const vers = Object.entries(s.byVersion ?? {}).sort((a, b) => b[1] - a[1]);
         const max = vers[0]?.[1] || 1;
         const ul = root.querySelector('[data-st-vers]');
         if (ul) ul.replaceChildren(...vers.map(([v, n]) => {
@@ -425,10 +424,38 @@
           const b = document.createElement('b'); b.textContent = nf.format(n);
           li.append(a, bar, b); return li;
         }));
-        live?.classList.remove('off');
-      } catch { live?.classList.add('off'); }
+      } catch { /* keep the last numbers */ }
     };
-    tick();
+    // the team: every role that has members, strongest first, in its colour; redrawn from the live list
+    const BUILTIN = { owner: '#ffc83d', engineer: '#b48cff', support: '#4ea3ff', mangoplus: '#ffad32' };
+    const teamRoot = root.querySelector('[data-st-ranks]');
+    const painted = JSON.parse(teamRoot?.dataset.painted || '[]');
+    const team = async () => {
+      try {
+        const d = await fetch(`${api}/v1/ranks`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw 0; return r.json(); });
+        const colour = (id) => d.roles?.find((x) => x.id === id)?.color ?? BUILTIN[id] ?? '#8a8f98';
+        const order = (d.order ?? []).filter((id) => (d.ranks?.[id] ?? []).length > 0);
+        teamRoot.replaceChildren(...order.map((id) => {
+          const sec = document.createElement('section'); sec.className = 'st-rank'; sec.style.setProperty('--rank', colour(id));
+          const h = document.createElement('h3');
+          if (painted.includes(id)) { const img = document.createElement('img'); img.src = `/assets/ranks/mango-${id}.png`; img.alt = ''; img.width = 20; img.height = 20; h.append(img); }
+          else { const m = document.createElement('i'); m.className = 'st-mango'; m.setAttribute('aria-hidden', 'true'); h.append(m); }
+          const n = document.createElement('span'); n.textContent = String(d.ranks[id].length);
+          h.append(d.labels?.[id] ?? id, ' ', n);
+          const ul = document.createElement('ul');
+          for (const p of d.ranks[id]) {
+            const li = document.createElement('li');
+            const img = document.createElement('img'); img.alt = ''; img.width = 32; img.height = 32; img.loading = 'lazy'; img.src = `/assets/heads/${p.uuid}.png`;
+            img.onerror = () => { const i = document.createElement('b'); i.className = 'st-initial'; i.textContent = (p.name || '?')[0].toUpperCase(); img.replaceWith(i); };
+            const nm = document.createElement('span'); nm.textContent = p.name;
+            li.append(img, nm); ul.append(li);
+          }
+          sec.append(h, ul); return sec;
+        }));
+      } catch { /* keep what the build drew */ }
+    };
+    tick(); team();
     setInterval(() => { if (!document.hidden) tick(); }, 10_000);
+    setInterval(() => { if (!document.hidden) team(); }, 60_000);
   }
 }

@@ -903,3 +903,13 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .st-mango { width: 20px; height: 20px; flex: none; background: var(--rank); -webkit-mask: url(/assets/ranks/mango-member.png) center / contain no-repeat; mask: url(/assets/ranks/mango-member.png) center / contain no-repeat; image-rendering: pixelated; }
 .st-rank:not(:has(ul)) .st-none { margin-top: 8px; }
 .st-ranks { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+
+/* stats page over the blurred wallpaper: see-through panels, long lists scroll inside their box */
+.st-title { font: 800 clamp(2.6rem, 1.6rem + 3vw, 4rem)/1 var(--font-display); letter-spacing: -0.03em; }
+.st-say { margin-top: var(--s-5); }
+.st-card, .st-rank li { background: color-mix(in srgb, var(--ink-1) 55%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
+.st-card { border-color: rgba(255, 255, 255, 0.06); }
+.st-vers { max-height: 13.5rem; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+.st-rank ul { max-height: calc(10 * 50px); overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+.st-team h2 { margin-bottom: var(--s-4); }
+.st-initial { display: grid; place-items: center; width: 32px; height: 32px; flex: none; background: var(--rank); color: var(--ink-0); font: 700 var(--fs-sm)/1 var(--font-ui); }

@@ -2,8 +2,7 @@
 // Live numbers from the presence service (stats.mangoclient.com): installs, who has it open, where it runs, and the team.
 // The build writes the last known state (npm run stats); the page script polls the service every ten seconds.
 import Base from '../../layouts/Base.astro';
-import PageHead from '../../components/PageHead.astro';
-import { t, icon, osIcon, langPaths, type Lang } from '../../lib/site';
+import { t, icon, osIcon, langPaths, walls, HERO_WALL, type Lang } from '../../lib/site';
 import data from '../../data/stats.json';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
@@ -17,19 +16,19 @@ const blurb = (id: string) => (['owner', 'engineer', 'support', 'mangoplus'].inc
 const nf = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB');
 const OS = [['win32', 'windows', 'Windows'], ['darwin', 'mac', 'macOS'], ['linux', 'linux', 'Linux']] as const;
 const osTotal = OS.reduce((n, [k]) => n + (s.byOS[k] ?? 0), 0) || 1;
-const versions = Object.entries(s.byVersion).sort((a, b) => b[1] - a[1]).slice(0, 6);
+const versions = Object.entries(s.byVersion).sort((a, b) => b[1] - a[1]);
 const vMax = versions[0]?.[1] || 1;
 ---
 <Base lang={lang} path={`/${lang}/stats/`} current="stats" title={t(lang, 'meta.statsTitle')} description={t(lang, 'meta.statsDesc')}>
+  <div class="page-wall docs-wall" aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
   <section class="sec page-top stats-page" aria-labelledby="stats-title" data-stats data-api="https://stats.mangoclient.com" data-lang={lang}>
     <div class="wrap">
-      <PageHead id="stats-title" title={t(lang, 'stats.title')} text={t(lang, 'stats.lede')} />
+      <h1 id="stats-title" class="st-title">{t(lang, 'stats.title')}</h1>
 
       <p class="st-say">
         <b class="st-n big" data-st="installs">{nf.format(s.installs)}</b> <span>{t(lang, 'stats.installs')}</span><br />
         <b class="st-n" data-st="launchersOpen">{nf.format(s.launchersOpen)}</b> <span>{t(lang, 'stats.open')}</span>,{' '}
         <b class="st-n" data-st="inGame">{nf.format(s.inGame)}</b> <span>{t(lang, 'stats.ingame')}</span>
-        <span class="st-live" data-st-live title={t(lang, 'stats.liveTip')}><i></i>{t(lang, 'stats.live')}</span>
       </p>
 
       <div class="st-grid">
@@ -57,15 +56,11 @@ const vMax = versions[0]?.[1] || 1;
 
       <div class="st-team">
         <h2>{t(lang, 'stats.team')}</h2>
-        <p class="st-team-lede">{t(lang, 'stats.teamLede')}</p>
-        <div class="st-ranks" data-st-ranks>
-          {r.order.filter((rank) => PAINTED.includes(rank) || (r.ranks[rank]?.length ?? 0) > 0).map((rank) => (
+        <div class="st-ranks" data-st-ranks data-painted={JSON.stringify(PAINTED)}>
+          {r.order.filter((rank) => (r.ranks[rank]?.length ?? 0) > 0).map((rank) => (
             <section class="st-rank" style={`--rank:${color(rank)}`}>
-              <h3>{PAINTED.includes(rank) ? <img src={`/assets/ranks/mango-${rank}.png`} alt="" width="20" height="20" /> : <i class="st-mango" aria-hidden="true"></i>}{r.labels[rank]} <span>{r.ranks[rank]?.length ?? 0}</span></h3>
-              {blurb(rank) && <p>{blurb(rank)}</p>}
-              {(r.ranks[rank]?.length ?? 0) === 0 ? <p class="st-none">{t(lang, 'stats.nobody')}</p> : (
-                <ul>{r.ranks[rank].map((m) => <li><img src={`/assets/heads/${m.uuid}.png`} alt="" width="32" height="32" loading="lazy" /><span>{m.name}</span></li>)}</ul>
-              )}
+              <h3>{PAINTED.includes(rank) ? <img src={`/assets/ranks/mango-${rank}.png`} alt="" width="20" height="20" /> : <i class="st-mango" aria-hidden="true"></i>}{r.labels[rank]} <span>{r.ranks[rank].length}</span></h3>
+              <ul>{r.ranks[rank].map((m) => <li><img src={`/assets/heads/${m.uuid}.png`} alt="" width="32" height="32" loading="lazy" /><span>{m.name}</span></li>)}</ul>
             </section>
           ))}
         </div>
