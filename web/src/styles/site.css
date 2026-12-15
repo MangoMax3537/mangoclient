@@ -801,3 +801,7 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .doc-foot .pager a.nb .pg-i { width: 13px; height: 13px; color: var(--paper-mute); }
 .doc-foot .pager a.nb:hover .pg-i { color: var(--mango); }
 .doc-foot .pager a.nb { -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
+/* prev / next: just the page it leads to, centred in a notched rectangle */
+.doc-foot .pager a.nb { display: flex; align-items: center; justify-content: center; min-width: 15rem; min-height: 48px; padding: 10px 20px; text-align: center; }
+.doc-foot .pager a.nb b { justify-content: center; }
+@media (max-width: 640px) { .doc-foot .pager a.nb { min-width: 0; } }
