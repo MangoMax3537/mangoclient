@@ -82,28 +82,6 @@ fn handler(chain: Chain) -> impl FnOnce(&str) -> Handler {
                 serde_json::to_vec(&chain.profile.1).unwrap(),
             ),
             "/manifest" => (404, vec![]),
-            "/ranks" => json_ok(json!({"ranks": {"owner": [{"name": "Steve", "uuid": UUID}],
-                                                 "support": [], "mangoplus": []}})),
-            "/api/device/challenge" => {
-                let v: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
-                if v["code"] == "K7QFM2XA" {
-                    json_ok(json!({"serverId": "9f3a"}))
-                } else {
-                    (404, br#"{"error":"unknown code"}"#.to_vec())
-                }
-            }
-            "/session/join" => {
-                let v: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
-                if v["accessToken"] == "mc-token"
-                    && v["selectedProfile"] == UUID
-                    && v["serverId"] == "9f3a"
-                {
-                    (204, vec![])
-                } else {
-                    (403, br#"{"errorMessage":"Invalid token"}"#.to_vec())
-                }
-            }
-            "/api/device/confirm" => json_ok(json!({"ok": true, "name": "Steve", "role": "owner"})),
             _ => (404, vec![]),
         })
     }
@@ -119,7 +97,6 @@ fn endpoints(base: &str) -> mango_auth::Endpoints {
         mc_entitlements: format!("{base}/mc/ent"),
         mc_skins: format!("{base}/mc/skins"),
         session_profile: format!("{base}/session"),
-        session_join: format!("{base}/session/join"),
         retries: 0,
         backoff: Duration::from_millis(1),
         ..mango_auth::Endpoints::default()
@@ -156,8 +133,6 @@ fn open(
         partners: Vec::new(),
         auth_endpoints: ep.clone(),
         manifest_url: ep.live_token.replace("/live/token", "/manifest"),
-        intern_base: ep.live_token.replace("/live/token", ""),
-        team_ranks_url: ep.live_token.replace("/live/token", "/ranks"),
         fetch: mango_net::FetchOptions {
             retries: 0,
             ..mango_net::FetchOptions::default()
@@ -864,86 +839,4 @@ fn login_window_navigation_allow_list() {
     let r = "https://login.live.com/oauth20_desktop.srf";
     assert!(is_login_redirect(&format!("{r}?code=1"), r));
     assert!(!is_login_redirect("https://login.live.com/other", r));
-}
-
-// ---------- team panel sign-in ----------
-
-#[tokio::test]
-async fn team_panel_sign_in_joins_with_the_launch_token_and_confirms() {
-    let f = fx(ok_chain(), |ep| redirect(ep, "code=c")).await;
-    // No account: nothing to show, nothing to confirm.
-    assert!(!f.svc.intern_status().await.unwrap().show);
-    assert_eq!(
-        code(
-            f.svc
-                .intern_confirm_code("K7QF-M2XA".into())
-                .await
-                .unwrap_err()
-        ),
-        "no_account"
-    );
-    f.svc.account_sign_in_microsoft().await.unwrap().unwrap();
-    let st = f.svc.intern_status().await.unwrap();
-    assert!(st.show);
-    assert_eq!(st.rank.as_deref(), Some("owner"));
-
-    assert_eq!(
-        code(
-            f.svc
-                .intern_confirm_code("K7QF-M2X".into())
-                .await
-                .unwrap_err()
-        ),
-        "intern.bad_code"
-    );
-    let ok = f
-        .svc
-        .intern_confirm_code(" k7qf-m2xa ".into())
-        .await
-        .unwrap();
-    assert_eq!((ok.name.as_str(), ok.role.as_str()), ("Steve", "owner"));
-    assert_eq!(
-        serde_json::from_str::<Value>(&f.calls("/api/device/confirm")[0]).unwrap(),
-        json!({"code": "K7QFM2XA", "name": "Steve", "serverId": "9f3a"})
-    );
-    // The token went to the session server only.
-    assert_eq!(f.calls("/session/join").len(), 1);
-    for p in ["/api/device/challenge", "/api/device/confirm"] {
-        assert!(!f.calls(p)[0].contains("mc-token"), "{p}");
-    }
-    assert_no_secrets(&f.file());
-
-    assert_eq!(
-        code(
-            f.svc
-                .intern_confirm_code("ABCD-EFGH".into())
-                .await
-                .unwrap_err()
-        ),
-        "intern.code_expired"
-    );
-}
-
-#[tokio::test]
-async fn team_panel_sign_in_refuses_offline_accounts_and_shows_when_the_list_fails() {
-    let tmp = tempfile::tempdir().unwrap();
-    // Nothing listens on port 1: the team list cannot be read.
-    let ep = endpoints("http://127.0.0.1:1");
-    let (svc, _, _) = open(
-        tmp.path(),
-        &ep,
-        Arc::new(MemoryDeviceKey::new()),
-        LoginOutcome::Cancelled,
-    );
-    svc.account_add_offline("Alex".into()).unwrap();
-    let st = svc.intern_status().await.unwrap();
-    assert!(st.show && st.rank.is_none());
-    assert_eq!(
-        code(
-            svc.intern_confirm_code("K7QF-M2XA".into())
-                .await
-                .unwrap_err()
-        ),
-        "intern.offline_account"
-    );
 }

@@ -15,7 +15,7 @@ use mango_app::{
     LogEntry, LogText, LogUpload, LoginOutcome, LoginWindow, ModpackPlan, PanoramaSet, PolicyInput,
     AuthorProfile, ProfileView, ProjectDetail, ProjectVersion, PublicAccount,
     Screenshot, ScreenshotAction, SearchParams, SearchResult, ServerEntry, ServerStatus,
-    ServiceOptions, StatsSummary, TeamPanelSignIn, TeamPanelStatus, StorageKey, StorageUsage, ToggleResult, UninstallResult,
+    ServiceOptions, StatsSummary, StorageKey, StorageUsage, ToggleResult, UninstallResult,
     UpdateInfo, UpdateStatus, UpdateStep, VersionManifest, World,
 };
 use mango_core::Paths;
@@ -713,16 +713,6 @@ async fn cosmetics_get(svc: Svc<'_>, uuid: Option<String>) -> Res<CosmeticsState
 }
 
 #[tauri::command]
-async fn intern_status(svc: Svc<'_>) -> Res<TeamPanelStatus> {
-    svc.intern_status().await
-}
-
-#[tauri::command]
-async fn intern_confirm_code(svc: Svc<'_>, code: String) -> Res<TeamPanelSignIn> {
-    svc.intern_confirm_code(code).await
-}
-
-#[tauri::command]
 async fn cosmetics_set(svc: Svc<'_>, uuid: Option<String>, slot: String, id: String) -> Res<CosmeticsState> {
     svc.cosmetics_set(uuid, slot, id).await
 }
@@ -1279,8 +1269,6 @@ pub fn run() {
             skin_set_variant,
             cosmetics_get,
             cosmetics_set,
-            intern_status,
-            intern_confirm_code,
             skin_set_cape,
             skin_library_list,
             skin_library_add,

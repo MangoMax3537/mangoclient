@@ -342,21 +342,6 @@ export function createMockApi(opts: MockOptions = {}): MockApi {
       emit('accounts:changed', { uuid: id });
       return { ...a };
     },
-    // Team panel sign-in: every Microsoft account counts as team in the mock; `K7QF-M2XA` (or any valid code) is accepted.
-    async internStatus() {
-      const acc = accounts.find((a) => a.uuid === config.selectedAccount);
-      return { show: acc?.type === 'microsoft', rank: acc?.type === 'microsoft' ? 'owner' : null };
-    },
-    async internConfirmCode({ code }) {
-      await new Promise((r) => setTimeout(r, 900 * scale));
-      const norm = code.toUpperCase().replace(/[\s-]/g, '');
-      if (!/^[A-Z2-9]{8}$/.test(norm)) throw { code: 'intern.bad_code', message: 'bad code', needsRelogin: false };
-      const acc = accounts.find((a) => a.uuid === config.selectedAccount);
-      if (!acc) throw { code: 'no_account', message: 'no account', needsRelogin: false };
-      if (acc.type !== 'microsoft') throw { code: 'intern.offline_account', message: 'offline account', needsRelogin: false };
-      if (norm === 'EXPIRED2') throw { code: 'intern.code_expired', message: 'expired', needsRelogin: false };
-      return { name: acc.name, role: 'owner' };
-    },
     async versionsManifest() { return makeManifest(); },
     async loaderVersions({ loader }) { return loader === 'vanilla' ? [] : structuredClone(LOADER_VERSIONS[loader]); },
     async gameLaunch({ profileId }) {

@@ -25,8 +25,6 @@ pub mod image_protocol;
 mod images;
 mod import;
 mod install;
-mod intern;
-pub use intern::{TeamPanelSignIn, TeamPanelStatus};
 mod java_cmds;
 mod launch;
 mod media;

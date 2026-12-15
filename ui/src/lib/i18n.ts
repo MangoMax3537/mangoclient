@@ -12,7 +12,6 @@ import { de13, en13 } from './i18n13';
 import { de14, en14 } from './i18n14';
 import { de15, en15 } from './i18n15';
 import { de16, en16 } from './i18n16';
-import { de17, en17 } from './i18n17';
 
 export type Lang = 'de' | 'en';
 
@@ -78,7 +77,6 @@ const en = {
   ...en14,
   ...en15,
   ...en16,
-  ...en17,
 } as const;
 
 export type Key = keyof typeof en;
@@ -147,7 +145,6 @@ const de: Record<Key, string> = {
   ...de14,
   ...de15,
   ...de16,
-  ...de17,
 };
 
 export const dictionaries: Record<Lang, Partial<Record<string, string>>> = { de, en };
