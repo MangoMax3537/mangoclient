@@ -11,9 +11,10 @@ const oldest = mango.versions[mango.versions.length - 1];
 const newest = mango.versions[0];
 const want = `${t(lang, 'home.want')} <a class="link want" href="/${lang}/download/">${t(lang, 'home.wantLink')}</a>`;
 const sections = [
+  // switching accounts in game comes first: few clients can do it
+  { id: 'cos', shotName: 'ingame-cosmetics', icons: ['users', 'user', 't-shirt', 'arrows-clockwise'] },
   { id: 'menu', shotName: 'ingame-menu-mods', icons: ['magnifying-glass-plus', 'crosshair', 'eye', 'sword'] },
   { id: 'hud', shotName: 'ingame-hud-edit', icons: ['layout', 'arrows-out-cardinal', 'arrows-out', 'palette'] },
-  { id: 'cos', shotName: 'ingame-cosmetics', icons: ['t-shirt', 'user', 'users', 'arrows-clockwise'] },
 ];
 ---
 <Base lang={lang} path={`/${lang}/mangoconfig/`} current="mangoconfig" title="MangoConfig · MangoClient" description={t(lang, 'mc.about')} image={`/assets/og/og-mc-${lang}.png`}>
