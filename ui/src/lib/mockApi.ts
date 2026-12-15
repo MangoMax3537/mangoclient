@@ -11,6 +11,7 @@ import { createSkinsMock } from './mockSkins';
 import { createPortabilityMock, MOCK_CRASHES, type MockCrash, type PortabilityDev } from './mockPortability';
 import { checkGroup, checkTag } from './portability';
 import { fallbackImage } from './fallbackImage';
+import { compactUuid, isValidCode, normalizeCode } from './teamLink';
 import type {
   ApiEvents, AppState, Config, LaunchState, LoaderVersion, ProfileView, PublicAccount, VersionManifest, VersionEntry, Loader,
 } from './types';
@@ -341,6 +342,32 @@ export function createMockApi(opts: MockOptions = {}): MockApi {
       Object.assign(a, { expiresAt: Date.now() + 24 * 3600000, expired: false, credentialsLocked: false });
       emit('accounts:changed', { uuid: id });
       return { ...a };
+    },
+    // Team panel link: every Microsoft account counts as team in the mock. Any valid code is for the selected account,
+    // `WRNG-ACCT` for another account, `XPRD-CODE` is expired.
+    async internStatus() {
+      const acc = accounts.find((a) => a.uuid === config.selectedAccount);
+      return { show: acc?.type === 'microsoft', rank: acc?.type === 'microsoft' ? 'owner' : null };
+    },
+    async internLinkInfo({ code }) {
+      await new Promise((r) => setTimeout(r, 500 * scale));
+      if (!isValidCode(code)) throw { code: 'intern.bad_code', message: 'bad code', needsRelogin: false };
+      const norm = normalizeCode(code);
+      const acc = accounts.find((a) => a.uuid === config.selectedAccount);
+      if (!acc) throw { code: 'no_account', message: 'no account', needsRelogin: false };
+      if (norm === 'XPRDCODE') throw { code: 'intern.code_expired', message: 'expired', needsRelogin: false };
+      const other = norm === 'WRNGACCT';
+      const uuid = other ? 'fedcba9876543210fedcba9876543210' : compactUuid(acc.uuid);
+      return { login: 'max', name: other ? 'Notch' : acc.name, uuid, sameAccount: !other };
+    },
+    async internLinkConfirm({ code }) {
+      await new Promise((r) => setTimeout(r, 900 * scale));
+      if (!isValidCode(code)) throw { code: 'intern.bad_code', message: 'bad code', needsRelogin: false };
+      const acc = accounts.find((a) => a.uuid === config.selectedAccount);
+      if (!acc) throw { code: 'no_account', message: 'no account', needsRelogin: false };
+      if (acc.type !== 'microsoft') throw { code: 'intern.offline_account', message: 'offline account', needsRelogin: false };
+      if (normalizeCode(code) === 'WRNGACCT') throw { code: 'intern.wrong_account', message: 'wrong account', needsRelogin: false };
+      return { login: 'max', name: acc.name };
     },
     async versionsManifest() { return makeManifest(); },
     async loaderVersions({ loader }) { return loader === 'vanilla' ? [] : structuredClone(LOADER_VERSIONS[loader]); },

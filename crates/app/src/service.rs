@@ -77,6 +77,13 @@ pub struct ServiceOptions {
     pub icon_allow_http: bool,
     /// Microsoft / Xbox / Minecraft services endpoints.
     pub auth_endpoints: mango_auth::Endpoints,
+    /// Team panel origin for linking accounts (`intern_link_*`).
+    pub intern_base: String,
+    /// A local test panel (`MANGO_INTERN_URL`): the section shows for any
+    /// account, so it can be tested without a team rank.
+    pub intern_local: bool,
+    /// Public team list that decides whether the team-panel sign-in is shown.
+    pub team_ranks_url: String,
     /// Where system JVMs are looked for. `None` = PATH, JAVA_HOME and the
     /// usual JVM folders (tests point this at a temp dir).
     pub java_roots: Option<mango_java::SearchRoots>,
@@ -93,6 +100,7 @@ pub struct ServiceOptions {
 
 impl Default for ServiceOptions {
     fn default() -> Self {
+        let intern_base = mango_mango::intern::base_from_env();
         ServiceOptions {
             bundle_dir: resolve_bundle_dir(std::env::var_os("MANGO_BUNDLE_DIR"), None),
             manifest_url: VERSION_MANIFEST_URL.to_string(),
@@ -121,6 +129,9 @@ impl Default for ServiceOptions {
             icon_hosts: vec!["cdn.modrinth.com".to_string()],
             icon_allow_http: false,
             auth_endpoints: mango_auth::Endpoints::default(),
+            intern_base: intern_base.0,
+            intern_local: intern_base.1,
+            team_ranks_url: mango_mango::intern::RANKS_URL.to_string(),
             java_roots: None,
             skin_prefetch_delay: Duration::from_millis(1500),
             strict_paths: false,

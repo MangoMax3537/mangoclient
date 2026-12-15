@@ -304,7 +304,7 @@ impl AppService {
     }
 }
 
-fn rank_in(ranks: &Value, uuid: &str) -> Option<String> {
+pub(crate) fn rank_in(ranks: &Value, uuid: &str) -> Option<String> {
     let Value::Object(by_rank) = ranks else {
         return None;
     };

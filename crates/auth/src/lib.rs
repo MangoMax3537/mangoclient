@@ -31,7 +31,8 @@ pub use error::{AuthError, StoreError};
 pub use keystore::KeyringDeviceKey;
 pub use keystore::{DeviceKey, DeviceKeyStore, MemoryDeviceKey};
 pub use msa::{
-    ensure_fresh_account, exchange_code, login_with_tokens, minecraft_login, refresh, MsaTokens,
+    ensure_fresh_account, exchange_code, join_server, login_with_tokens, minecraft_login, refresh,
+    MsaTokens,
 };
 pub use offline::offline_account;
 pub use skins::{

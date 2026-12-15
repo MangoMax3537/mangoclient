@@ -4,6 +4,7 @@
 
 pub mod chromium;
 pub mod error;
+pub mod intern;
 pub mod mangoconfig;
 pub mod security;
 pub mod stats;

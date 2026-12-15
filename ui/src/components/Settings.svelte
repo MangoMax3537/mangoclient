@@ -17,6 +17,7 @@
   import SettingSection from './SettingSection.svelte';
   import SettingsSearch from './SettingsSearch.svelte';
   import SettingsLayout from './SettingsLayout.svelte';
+  import TeamPanelLink from './TeamPanelLink.svelte';
   import { BACKUP_KEEP_MAX, BACKUP_KEEP_MIN, clampKeep, parseKeep } from '../lib/backups';
   import { fmtBytes, fmtRam } from '../lib/format';
   import type { Key } from '../lib/i18n';
@@ -146,6 +147,7 @@
               <button class="btn" type="button" onclick={(e) => { e.stopPropagation(); nav.accounts = true; }}><UsersIcon weight="bold" size={16} aria-hidden="true" />{t('settings.accounts.manage')}</button>
             </SettingRow>
           {/if}
+          {#if matches === null}<TeamPanelLink />{/if}
         </SettingSection>
       {/if}
 

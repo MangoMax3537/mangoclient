@@ -248,6 +248,8 @@ args! {
         #[ts(optional = nullable)]
         uuid: Option<String>,
     }
+    /// A team-panel link code as typed (`K7QF-M2XA`, any case, dash optional).
+    InternCodeArgs { code: String }
     CosmeticsSetArgs {
         #[ts(optional = nullable)]
         uuid: Option<String>,
@@ -489,6 +491,11 @@ table! {
         |s, a| s.skin_upload(a.uuid, a.file_path, a.variant).await;
     "cosmetics_get": CosmeticsGetArgs => crate::cosmetics::CosmeticsState = |s, a| s.cosmetics_get(a.uuid).await;
     "cosmetics_set": CosmeticsSetArgs => crate::cosmetics::CosmeticsState = |s, a| s.cosmetics_set(a.uuid, a.slot, a.id).await;
+    "intern_status": NoArgs => TeamPanelStatus = |s, _a| s.intern_status().await;
+    "intern_link_info": InternCodeArgs => TeamPanelLinkInfo =
+        |s, a| s.intern_link_info(a.code).await;
+    "intern_link_confirm": InternCodeArgs => TeamPanelLinked =
+        |s, a| s.intern_link_confirm(a.code).await;
     "skin_set_variant": SkinSetVariantArgs => SkinInfo =
         |s, a| s.skin_set_variant(a.uuid, a.variant).await;
     "skin_use_username": SkinUseUsernameArgs => SkinInfo =
