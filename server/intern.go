@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -53,7 +54,9 @@ const (
 	loginCookie    = "__Host-mango_login"
 	pendingCap     = 2000
 	minPassword    = 12
-	failLimit      = 8 // per login before it locks for a while
+	failLimit      = 4                // wrong passwords or codes in a row before the login pauses
+	firstLock      = 20 * time.Minute // then 20 minutes, doubling with every further miss
+	maxLock        = 24 * time.Hour
 )
 
 type Intern struct {
@@ -114,7 +117,7 @@ CREATE TABLE IF NOT EXISTS staff (
 );`
 
 func NewIntern(host string, dev bool, db *sql.DB) (*Intern, error) {
-	if _, err := db.Exec(accountSchema + linkSchema); err != nil {
+	if _, err := db.Exec(accountSchema + linkSchema + geoSchema); err != nil {
 		return nil, err
 	}
 	scheme := "https://"
@@ -230,6 +233,7 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/ranks", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.ranksAPI)))))
 	mux.Handle("/api/roles", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.rolesAPI)))))
 	mux.Handle("/api/staff", in.browser(in.signedIn(levelEngineer, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.staffAPI)))))
+	mux.Handle("/api/geo", in.browser(in.signedIn(levelEngineer, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.geoAPI)))))
 	mux.Handle("/api/audit", in.browser(in.signedIn(levelEngineer, method(http.MethodGet, http.HandlerFunc(in.audit)))))
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", methods([]string{http.MethodGet, http.MethodHead}, http.HandlerFunc(handleInternSite)))
@@ -398,16 +402,30 @@ func (in *Intern) loginStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, in.next(p))
 }
 
-// bad counts a wrong password or code against the login and locks it for a
-// while after failLimit misses in a row.
+// bad counts a wrong password or code against the login. From the 4th miss in
+// a row the login pauses for 20 minutes, and every further miss doubles that,
+// up to a day. A right sign-in clears it.
 func (in *Intern) bad(a *account, r *http.Request, what string) {
 	fails := a.fails + 1
 	lock := int64(0)
 	if fails >= failLimit {
-		lock = time.Now().Add(time.Duration(fails-failLimit+1) * 5 * time.Minute).Unix()
+		d := firstLock << uint(fails-failLimit)
+		if d > maxLock || d <= 0 {
+			d = maxLock
+		}
+		lock = time.Now().Add(d).Unix()
 	}
 	_, _ = in.db.Exec(`UPDATE staff SET fails = ?, lock_until = ? WHERE login = ?`, fails, lock, a.Login)
 	Audit(in.db, a.Login, what, a.Login, map[string]int{"fails": fails}, clientIP(r))
+}
+
+// paused answers a sign-in while the login is paused: 429 with how long.
+func paused(w http.ResponseWriter, until time.Time) {
+	secs := int(time.Until(until).Seconds()) + 1
+	w.Header().Set("Retry-After", strconv.Itoa(secs))
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusTooManyRequests)
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": "too many wrong tries, try again later", "retryAfter": secs})
 }
 
 // dummyHash makes an unknown login cost the same bcrypt work as a known one.
@@ -428,12 +446,21 @@ func (in *Intern) loginPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if time.Now().Before(a.lockUntil) {
-		fail(w, http.StatusTooManyRequests, "too many wrong tries; this login is locked for a few minutes")
+		paused(w, a.lockUntil)
 		return
 	}
 	if bcrypt.CompareHashAndPassword([]byte(a.hash), []byte(body.Password)) != nil {
 		in.bad(a, r, "login.password.failed")
+		if a.fails+1 >= failLimit {
+			acc, _ := in.account(a.Login)
+			paused(w, acc.lockUntil)
+			return
+		}
 		fail(w, http.StatusUnauthorized, "wrong login or password")
+		return
+	}
+	if in.geoHeld(a.Login) {
+		fail(w, http.StatusForbidden, "held: a sign-in from a new country waits for approval")
 		return
 	}
 	if a.Disabled {
@@ -563,12 +590,18 @@ func (in *Intern) loginCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if time.Now().Before(a.lockUntil) {
-		fail(w, http.StatusTooManyRequests, "too many wrong tries; this login is locked for a few minutes")
+		paused(w, a.lockUntil)
 		return
 	}
 	step, good := checkTOTP(a.secret, body.Code, a.lastStep, time.Now())
 	if !good {
 		in.bad(a, r, "login.code.failed")
+		if a.fails+1 >= failLimit {
+			in.dropPending(w, p)
+			acc, _ := in.account(a.Login)
+			paused(w, acc.lockUntil)
+			return
+		}
 		fail(w, http.StatusUnauthorized, "wrong code")
 		return
 	}
@@ -587,6 +620,12 @@ func (in *Intern) loginCode(w http.ResponseWriter, r *http.Request) {
 
 func (in *Intern) finish(w http.ResponseWriter, r *http.Request, p *pendingLogin, a *account) {
 	in.dropPending(w, p)
+	if ok, country := in.geoCheck(a.Login, clientIP(r)); !ok {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "held: a sign-in from a new country waits for approval", "country": country})
+		return
+	}
 	_, _ = in.db.Exec(`UPDATE staff SET fails = 0, lock_until = 0, last_login = ? WHERE login = ?`, time.Now().Unix(), a.Login)
 	in.startSession(w, r, a.Login)
 	Audit(in.db, a.Login, "login", a.Login, map[string]string{"role": a.Role}, clientIP(r))

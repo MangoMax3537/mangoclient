@@ -55,6 +55,13 @@ func main() {
 		dir = parts[0]
 	}
 
+	// mango-presence unlock <login>: release a held or paused panel login (run as the service user)
+	if len(os.Args) == 3 && os.Args[1] == "unlock" {
+		unlockFromShell(dir, os.Args[2])
+		return
+	}
+	geo.open(dir)
+
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
 	cosmetics = NewCosmetics(dir)
