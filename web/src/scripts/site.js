@@ -46,7 +46,7 @@
     // "Download for <logo>": the system shows as its logo only, big enough to read; screen readers get the full name
     const [before, after] = hero.os[os].split(hero.osName[os]);
     label.replaceChildren(document.createTextNode(before.trimEnd()));
-    label.insertAdjacentHTML('beforeend', `<span class="os-in" title="${hero.osName[os]}">${hero.icons[{ windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' }[os]]}</span>`);
+    label.insertAdjacentHTML('beforeend', `<span class="os-in os-${os}" title="${hero.osName[os]}">${hero.icons[{ windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' }[os]]}</span>`);
     if (after?.trim()) label.append(document.createTextNode(after));
     btn.setAttribute('aria-label', hero.os[os]);
     const rows = {
