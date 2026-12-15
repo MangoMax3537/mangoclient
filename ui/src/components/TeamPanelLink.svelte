@@ -2,7 +2,8 @@
   // "Team panel": link the selected Minecraft account to a login of intern.mangoclient.com. The panel shows a code bound to one panel
   // login and one Minecraft account. "Prüfen" only reads what the code is for (intern_link_info); the link itself (challenge, Mojang
   // join, confirm: intern_link_confirm) starts only on the explicit "Verknüpfen" click and only for the account the code was made for.
-  // Shown only for team accounts (intern_status; also when the team list cannot be read, then the panel decides).
+  // Shown only while the team panel waits to link this account (someone asked for a code on the website); never to anyone else.
+  // Checked when Settings opens and every few seconds while it stays open.
   import CircleNotchIcon from 'phosphor-svelte/lib/CircleNotchIcon';
   import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
@@ -27,8 +28,11 @@
     result = null;
     info = null;
     if (!id) { show = false; return; }
-    getApi().internStatus().then((s) => { if (alive) show = s.show; }).catch(() => { if (alive) show = true; });
-    return () => { alive = false; };
+    // stays open while a check, a link or its result is on screen, even when the request is no longer pending
+    const ask = () => getApi().internStatus().then((s) => { if (alive) show = s.show || !!info || busy !== '' || !!result; }).catch(() => {});
+    ask();
+    const timer = setInterval(() => { if (!document.hidden) ask(); }, 4000);
+    return () => { alive = false; clearInterval(timer); };
   });
 
   const valid = $derived(isValidCode(code));

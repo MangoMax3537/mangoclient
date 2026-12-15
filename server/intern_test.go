@@ -116,6 +116,9 @@ func TestTOTPMatchesTheRFC(t *testing.T) {
 	if _, ok := checkTOTP(secret, "287082", 1, time.Unix(59, 0)); ok {
 		t.Fatal("a used step was accepted again")
 	}
+	if u := totpURI("max", secret); !strings.HasPrefix(u, "otpauth://totp/MangoClient%20Team:max?") || strings.Contains(u, "+") || !strings.Contains(u, "issuer=MangoClient%20Team") {
+		t.Fatalf("uri = %s", u)
+	}
 	if svg, err := qrSVG(totpURI("max", secret)); err != nil || !strings.HasPrefix(svg, "<svg") {
 		t.Fatal("qr")
 	}

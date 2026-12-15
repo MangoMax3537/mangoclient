@@ -84,6 +84,10 @@ fn handler(chain: Chain) -> impl FnOnce(&str) -> Handler {
             "/manifest" => (404, vec![]),
             "/ranks" => json_ok(json!({"ranks": {"owner": [{"name": "Steve", "uuid": UUID}],
                                                  "support": [], "mangoplus": []}})),
+            // the panel waits for exactly the test account
+            "/api/link/pending" => {
+                json_ok(json!({"pending": String::from_utf8_lossy(&r.body).contains(UUID)}))
+            }
             "/api/link/info" => {
                 let v: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
                 match v["code"].as_str() {
@@ -893,9 +897,8 @@ async fn team_panel_link_joins_with_the_launch_token_and_confirms() {
         "no_account"
     );
     f.svc.account_sign_in_microsoft().await.unwrap().unwrap();
-    let st = f.svc.intern_status().await.unwrap();
-    assert!(st.show);
-    assert_eq!(st.rank.as_deref(), Some("owner"));
+    // shown only because the panel waits for this account
+    assert!(f.svc.intern_status().await.unwrap().show);
 
     assert_eq!(
         code(f.svc.intern_link_info("K7QF-M2X".into()).await.unwrap_err()),
@@ -949,9 +952,9 @@ async fn team_panel_link_joins_with_the_launch_token_and_confirms() {
 }
 
 #[tokio::test]
-async fn team_panel_link_refuses_offline_accounts_and_shows_when_the_list_fails() {
+async fn team_panel_link_refuses_offline_accounts_and_hides_when_the_panel_is_unreachable() {
     let tmp = tempfile::tempdir().unwrap();
-    // Nothing listens on port 1: the team list cannot be read.
+    // Nothing listens on port 1: the panel cannot be asked, so nothing is shown.
     let ep = endpoints("http://127.0.0.1:1");
     let (svc, _, _) = open(
         tmp.path(),
@@ -960,8 +963,7 @@ async fn team_panel_link_refuses_offline_accounts_and_shows_when_the_list_fails(
         LoginOutcome::Cancelled,
     );
     svc.account_add_offline("Alex".into()).unwrap();
-    let st = svc.intern_status().await.unwrap();
-    assert!(st.show && st.rank.is_none());
+    assert!(!svc.intern_status().await.unwrap().show);
     assert_eq!(
         code(
             svc.intern_link_confirm("K7QF-M2XA".into())

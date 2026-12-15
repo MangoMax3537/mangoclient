@@ -69,9 +69,11 @@ func checkTOTP(secret, code string, lastUsed int64, now time.Time) (int64, bool)
 }
 
 func totpURI(account, secret string) string {
-	label := url.PathEscape("MangoClient Team:" + account)
-	q := url.Values{"secret": {secret}, "issuer": {"MangoClient Team"}, "algorithm": {"SHA1"}, "digits": {"6"}, "period": {"30"}}
-	return "otpauth://totp/" + label + "?" + q.Encode()
+	// Spaces as %20, never "+": several apps (Google Authenticator among them)
+	// show a "+" literally, which turned the name into "MangoClient+Team".
+	esc := func(v string) string { return strings.ReplaceAll(url.QueryEscape(v), "+", "%20") }
+	return "otpauth://totp/" + esc("MangoClient Team") + ":" + esc(account) +
+		"?secret=" + secret + "&issuer=" + esc("MangoClient Team") + "&algorithm=SHA1&digits=6&period=30"
 }
 
 // qrSVG draws the QR code as a small SVG (no image library, no outside service).

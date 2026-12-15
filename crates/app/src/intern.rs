@@ -14,17 +14,13 @@ use crate::service::AppService;
 use mango_auth::AuthError;
 use mango_mango::intern::{self, InternError};
 use serde::Serialize;
-use serde_json::Value;
-use std::time::Duration;
 use ts_rs::TS;
 
 /// Whether the team-panel section is offered for the selected account.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct TeamPanelStatus {
-    /// Show the section: the account is on the team, the team list could
-    /// not be read (then the panel itself decides), or a local test panel
-    /// is configured.
+    /// Show the section: the team panel is waiting to link this account.
     pub show: bool,
     /// `owner` / `engineer` / `support` when the team list says so.
     pub rank: Option<String>,
@@ -57,8 +53,6 @@ impl From<InternError> for AppError {
         AppError::new(e.code(), e.to_string())
     }
 }
-
-const TEAM_RANKS: [&str; 3] = ["owner", "engineer", "support"];
 
 fn is_token_rejected(e: &AuthError) -> bool {
     matches!(
@@ -96,6 +90,9 @@ fn no_account() -> AppError {
 impl AppService {
     /// Whether to show the team-panel section for the selected account.
     pub async fn intern_status(&self) -> Res<TeamPanelStatus> {
+        // The section exists only while the team panel waits for this very
+        // account (someone asked for a code on the website); everyone else
+        // never sees it.
         let inner = &self.inner;
         let Some(uuid) = inner.with_store(|s| s.selected_account().map(|a| a.uuid.clone())) else {
             return Ok(TeamPanelStatus {
@@ -103,31 +100,14 @@ impl AppService {
                 rank: None,
             });
         };
-        let key = uuid.replace('-', "").to_ascii_lowercase();
-        let fetch = mango_net::FetchOptions {
-            retries: inner.opts.fetch.retries.min(1),
-            timeout: Duration::from_secs(8),
-            ..inner.opts.fetch.clone()
+        let Some(key) = intern::compact_uuid(&uuid) else {
+            return Ok(TeamPanelStatus {
+                show: false,
+                rank: None,
+            });
         };
-        let local = inner.opts.intern_local;
-        match mango_net::get_json::<Value>(&inner.opts.team_ranks_url, &fetch).await {
-            Ok(v) => {
-                let ranks = v.get("ranks").cloned().unwrap_or(Value::Null);
-                let rank = crate::cosmetics::rank_in(&ranks, &key)
-                    .filter(|r| TEAM_RANKS.contains(&r.as_str()));
-                Ok(TeamPanelStatus {
-                    show: rank.is_some() || local,
-                    rank,
-                })
-            }
-            Err(e) => {
-                tracing::debug!("team list not readable: {}", e.code());
-                Ok(TeamPanelStatus {
-                    show: true,
-                    rank: None,
-                })
-            }
-        }
+        let show = intern::pending(&inner.opts.intern_base, &key).await;
+        Ok(TeamPanelStatus { show, rank: None })
     }
 
     /// What a link code is for (changes nothing on the panel).

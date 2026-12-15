@@ -146,6 +146,10 @@ pub struct Linked {
     pub name: String,
 }
 
+pub fn pending_url(base: &str) -> String {
+    format!("{}/api/link/pending", base.trim_end_matches('/'))
+}
+
 pub fn info_url(base: &str) -> String {
     format!("{}/api/link/info", base.trim_end_matches('/'))
 }
@@ -252,6 +256,23 @@ pub async fn info(base: &str, code: &str) -> Result<LinkInfo, InternError> {
         .and_then(compact_uuid)
         .ok_or(InternError::BadResponse)?;
     Ok(LinkInfo { login, name, uuid })
+}
+
+#[derive(Serialize)]
+struct UuidRequest<'a> {
+    uuid: &'a str,
+}
+
+/// Whether the panel is waiting to link this account right now (the panel
+/// answers yes or no, nothing else). Any failure counts as no.
+pub async fn pending(base: &str, uuid: &str) -> bool {
+    match post(&pending_url(base), &UuidRequest { uuid }).await {
+        Ok((200, body)) => body
+            .get("pending")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        _ => false,
+    }
 }
 
 /// Step 2 (after the user agreed): the server id to join with.

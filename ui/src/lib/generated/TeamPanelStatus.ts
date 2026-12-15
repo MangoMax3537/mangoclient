@@ -5,9 +5,7 @@
  */
 export type TeamPanelStatus = { 
 /**
- * Show the section: the account is on the team, the team list could
- * not be read (then the panel itself decides), or a local test panel
- * is configured.
+ * Show the section: the team panel is waiting to link this account.
  */
 show: boolean, 
 /**
