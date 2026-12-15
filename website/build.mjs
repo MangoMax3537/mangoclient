@@ -142,7 +142,7 @@ function footer(lang, wallName, path) {
 <div><h2>${t(lang, 'foot.docs')}</h2><ul><li><a href="${p}/docs/">${t(lang, 'docs.home')}</a></li><li><a href="${p}/docs/install/">${t(lang, 'dl.docs')}</a></li><li><a href="${p}/docs/troubleshooting/">${docTitle(lang, 'troubleshooting')}</a></li><li><a href="${p}/docs/privacy/">${docTitle(lang, 'privacy')}</a></li></ul></div>
 <div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">${brand('github')} GitHub</a></li><li><a href="${LINKS.discord}">${brand('discord')} Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${p}/impressum.html">${t(lang, 'foot.impressum')}</a></li><li><a href="${altPath}" hreflang="${alt}" lang="${alt}">${icon('translate')} ${t(alt, 'langName')}</a></li></ul></div>
 </div>
-<div class="foot-small"><span>© ${new Date().getFullYear()} MangoClient</span><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span data-wall-name data-tpl="${esc(t(lang, 'foot.wallpaper', { name: '{name}' }))}">${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
+<div class="foot-small"><span>© ${new Date().getFullYear()} MangoClient. ${t(lang, 'foot.rights')}</span><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span data-wall-name data-tpl="${esc(t(lang, 'foot.wallpaper', { name: '{name}' }))}">${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
 </div>
 </footer>`;
 }

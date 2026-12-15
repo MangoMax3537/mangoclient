@@ -179,5 +179,6 @@
   "gh.l.site": "This website is plain HTML, built by a small Node script. Its {link} is licensed under MIT.",
   "gh.l.title": "Other information",
   "gh.l.codeLink": "open source",
-  "gh.l.siteLink": "source code"
+  "gh.l.siteLink": "source code",
+  "foot.rights": "All rights reserved."
 }
