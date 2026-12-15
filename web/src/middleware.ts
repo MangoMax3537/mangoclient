@@ -21,7 +21,7 @@ function markNames(html: string) {
   const a = html.indexOf('<main'); const b = html.lastIndexOf('</main>');
   if (a < 0 || b < 0) return html;
   const parts = html.slice(a, b).split(/(<[^>]+>)/);
-  let skip = 0; let inBtn = 0; let afterIcon = false;
+  let skip = 0; let inBtn = 0; let afterIcon = false; let prevTag = '';
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     if (p.startsWith('<')) {
@@ -29,8 +29,11 @@ function markNames(html: string) {
       // buttons-as-links and icon rows carry their own icon already
       if (/^<a [^>]*class="[^"]*\bbtn\b/.test(p)) inBtn++; else if (p === '</a>' && inBtn) inBtn--;
       if (p === '</svg>' || p.startsWith('<img')) afterIcon = true; else if (!p.startsWith('<path') && !p.startsWith('<svg') && !p.startsWith('</path')) afterIcon = false;
+      prevTag = p;
       continue;
     }
+    // text that carries data-nomark on its element (e.g. the requirements line under a download card's title)
+    if (/\bdata-nomark\b/.test(prevTag)) continue;
     if (skip > 0 || inBtn > 0 || !p.trim()) { if (p.trim()) afterIcon = false; continue; }
     const lead = afterIcon; afterIcon = false;
     let first = true;

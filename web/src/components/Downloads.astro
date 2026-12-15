@@ -18,7 +18,7 @@ const cards = [
   {cards.map((c) => (
     <article class="dl-os nb" data-os={c.os}>
       <h3><Fragment set:html={icon(OS[c.os])} />{t(lang, `os.${c.os}`)}<span class="mine-tag" hidden>{t(lang, 'dl.mine')}</span></h3>
-      <p class="req">{t(lang, c.req)}</p>
+      <p class="req" data-nomark>{t(lang, c.req)}</p>
       <ul class="dl-files">
         {by(c.os).map((b) => (
           <li><a href={b.asset.url} data-build={b.id}><Fragment set:html={icon('download-simple')} /><span class="what"><b>{label(b)}</b><span data-rel-name>{b.asset.name}</span></span><span class="size" data-rel-size>{fmtSize(b.asset.size, lang)}</span></a></li>
