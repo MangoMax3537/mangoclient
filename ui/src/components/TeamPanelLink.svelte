@@ -13,26 +13,21 @@
   import type { TeamPanelLinkInfo } from '../lib/generated';
   import { app, errorText, getApi, selectedAccount, t } from '../lib/stores.svelte';
   import { compactUuid, isValidCode, linkVerdict, normalizeCode } from '../lib/teamLink';
+  import { teamPanel } from '../lib/teamPanel.svelte';
 
   const acc = $derived(selectedAccount());
   const accId = $derived(acc?.uuid ?? null);
-  let show = $state(false);
   let code = $state('');
   let busy = $state<'' | 'check' | 'link'>('');
   let info = $state<TeamPanelLinkInfo | null>(null);
   let result = $state<{ ok: boolean; text: string } | null>(null);
+  // visible while the panel waits for this account, and while a check, a link or its result is on screen
+  const show = $derived(teamPanel.pending || !!info || busy !== '' || !!result);
 
   $effect(() => {
-    const id = accId;
-    let alive = true;
+    void accId; // a new account starts fresh
     result = null;
     info = null;
-    if (!id) { show = false; return; }
-    // stays open while a check, a link or its result is on screen, even when the request is no longer pending
-    const ask = () => getApi().internStatus().then((s) => { if (alive) show = s.show || !!info || busy !== '' || !!result; }).catch(() => {});
-    ask();
-    const timer = setInterval(() => { if (!document.hidden) ask(); }, 4000);
-    return () => { alive = false; clearInterval(timer); };
   });
 
   const valid = $derived(isValidCode(code));

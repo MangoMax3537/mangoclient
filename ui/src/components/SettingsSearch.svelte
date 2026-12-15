@@ -4,6 +4,7 @@
   import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
   import XIcon from 'phosphor-svelte/lib/XIcon';
   import { entriesFor, sectionOf, type SettingEntry, type SettingsScope } from '../lib/settingsIndex';
+  import { teamPanel } from '../lib/teamPanel.svelte';
   import { keyStep, searchSettings } from '../lib/settingsSearch';
   import { t } from '../lib/stores.svelte';
 
@@ -18,7 +19,8 @@
   let query = $state('');
   let active = $state(0);
   const uid = $derived(`ss-${scope}`);
-  const entries = $derived(entriesFor(scope));
+  // the Team-Panel row is only findable while the panel waits for this account
+  const entries = $derived(entriesFor(scope).filter((e) => e.id !== 'teamPanel' || teamPanel.pending));
   const results = $derived(searchSettings(entries, query, {
     label: (e) => t(e.label), desc: (e) => (e.desc ? t(e.desc) : ''), section: (e) => t(sectionOf(e).label),
   }));

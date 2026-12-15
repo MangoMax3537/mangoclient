@@ -45,6 +45,8 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   e('app', 'launcher', 'keepOpen', 'settings.keepOpen', ['launcher', 'fenster', 'window', 'hide', 'ausblenden', 'minimieren', 'close', 'schließen', 'tray'], 'settings.keepOpenHint'),
   e('app', 'launcher', 'desktopIntegration', 'settings.desktopIntegration', ['menu', 'menü', 'apps', 'anwendungen', 'desktop', 'icon', 'taskleiste', 'taskbar', 'appimage', 'linux', 'startmenü'], 'settings.desktopIntegrationHint'),
   e('app', 'launcher', 'telemetry', 'settings.telemetry', ['telemetry', 'telemetrie', 'ping', 'analytics', 'statistik', 'privacy', 'datenschutz', 'tracking', 'anonym', 'anonymous', 'nutzungsdaten'], 'settings.telemetryHint'),
+  // only searchable while the team panel waits for this account (see teamPanel.svelte.ts and SettingsSearch)
+  e('app', 'accounts', 'teamPanel', 'intern.title', ['team', 'team-panel', 'teampanel', 'panel', 'intern', 'code', 'verknüpfen', 'link', 'staff'], 'intern.hint'),
   e('app', 'accounts', 'accounts', 'nav.accounts', ['account', 'accounts', 'konto', 'konten', 'login', 'anmelden', 'microsoft', 'offline', 'skin'], 'settings.accounts.hint'),
   e('app', 'game', 'ram', 'settings.ram', ['ram', 'memory', 'speicher', 'arbeitsspeicher', 'heap', 'xmx', 'gb', 'gigabyte'], 'settings.ramHint'),
   e('app', 'game', 'javaArgs', 'settings.javaArgs', ['java', 'jvm', 'args', 'arguments', 'argumente', 'flags', 'runtime', 'parameter', 'xx'], 'settings.javaArgsHint'),

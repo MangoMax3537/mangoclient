@@ -18,6 +18,7 @@
   import SettingsSearch from './SettingsSearch.svelte';
   import SettingsLayout from './SettingsLayout.svelte';
   import TeamPanelLink from './TeamPanelLink.svelte';
+  import { teamPanel } from '../lib/teamPanel.svelte';
   import { BACKUP_KEEP_MAX, BACKUP_KEEP_MIN, clampKeep, parseKeep } from '../lib/backups';
   import { fmtBytes, fmtRam } from '../lib/format';
   import type { Key } from '../lib/i18n';
@@ -27,7 +28,7 @@
   import { SHORTCUT_GROUPS, capText } from '../lib/keybinds';
   import { jumpTo } from '../lib/settingsJump';
   import { parseWindowSize } from '../lib/windowSize';
-  import { actions, anyGameActive, app, errorText, getApi, lang, nav, platform, setCycleBackgrounds, t, toast, ui, updates } from '../lib/stores.svelte';
+  import { actions, anyGameActive, app, errorText, getApi, lang, nav, platform, selectedAccount, setCycleBackgrounds, t, toast, ui, updates } from '../lib/stores.svelte';
   import type { StorageKey, StorageUsage } from '../lib/types';
 
   const cfg = $derived(app.config);
@@ -49,6 +50,18 @@
     catch (e) { toast(errorText(e), 'error'); }
     clearing = null; confirmKey = null;
   }
+
+  /* team panel: asks every few seconds whether the panel waits to link the selected account (the row and its search entry exist only then) */
+  $effect(() => {
+    const id = selectedAccount()?.uuid ?? null;
+    let alive = true;
+    teamPanel.pending = false;
+    if (!id) return;
+    const ask = () => getApi().internStatus().then((s) => { if (alive) teamPanel.pending = s.show; }).catch(() => {});
+    ask();
+    const timer = setInterval(() => { if (!document.hidden) ask(); }, 4000);
+    return () => { alive = false; clearInterval(timer); teamPanel.pending = false; };
+  });
 
   /* settings search: while a query is typed only the matching rows (and the sections that hold them) are shown */
   let matches = $state<Set<string> | null>(null);
@@ -147,7 +160,7 @@
               <button class="btn" type="button" onclick={(e) => { e.stopPropagation(); nav.accounts = true; }}><UsersIcon weight="bold" size={16} aria-hidden="true" />{t('settings.accounts.manage')}</button>
             </SettingRow>
           {/if}
-          {#if matches === null}<TeamPanelLink />{/if}
+          {#if show('teamPanel')}<TeamPanelLink />{/if}
         </SettingSection>
       {/if}
 
