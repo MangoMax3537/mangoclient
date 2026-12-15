@@ -85,7 +85,31 @@ public final class Presence {
 	);
 
 	/**
-	 * Every other rank (engineer, custom roles) is drawn in two layers: the
+	 * The painted mango for each id a role can wear (the `mango` field of
+	 * /v1/roles): the four built-in ones above plus the 11-colour palette for
+	 * custom roles, at U+E009 upwards in mango.json (mango_<id>.png).
+	 */
+	private static final Map<String, String> MANGO_GLYPHS = Map.ofEntries(
+		Map.entry("mangoplus", "\uE001"),
+		Map.entry("owner", "\uE002"),
+		Map.entry("support", "\uE003"),
+		Map.entry("engineer", "\uE008"),
+		Map.entry("crimson", "\uE009"),
+		Map.entry("coral", "\uE00A"),
+		Map.entry("bronze", "\uE00B"),
+		Map.entry("lime", "\uE00C"),
+		Map.entry("emerald", "\uE00D"),
+		Map.entry("teal", "\uE00E"),
+		Map.entry("cyan", "\uE00F"),
+		Map.entry("indigo", "\uE010"),
+		Map.entry("magenta", "\uE011"),
+		Map.entry("rose", "\uE012"),
+		Map.entry("silver", "\uE013")
+	);
+
+	/**
+	 * Fallback for a role whose mango id this jar does not know yet (a
+	 * palette entry added after it was built): drawn in two layers, the
 	 * greyscale body tinted with the role's colour, then, pulled back over it
 	 * by a negative space, the green leaf untinted. BODY advances 9, the
 	 * space -9, LEAF 8 and the pad 1, so the badge is exactly as wide as the
@@ -121,6 +145,8 @@ public final class Presence {
 	private static volatile String selfRank = "";
 	/** Role id to RGB from /v1/roles; the last good answer survives a failed fetch. */
 	private static volatile Map<String, Integer> roleColors = BUILTIN_COLORS;
+	/** Role id to mango id from /v1/roles, same rule. Built-in roles need no entry. */
+	private static volatile Map<String, String> roleMangos = Map.of();
 
 	/** Read once: neither changes while the game is running. */
 	private static final String MC_VERSION = version("minecraft", false);
@@ -209,13 +235,16 @@ public final class Presence {
 	}
 
 	/**
-	 * The hand-painted glyph where there is one, the tinted two-layer mango for
-	 * any other role whose colour we know, and the member mango otherwise (a
-	 * role so new that the role list has not caught up yet).
+	 * The painted mango the role wears (its `mango` id from the role list, or
+	 * the built-in glyph of a built-in rank), the tinted two-layer mango for a
+	 * mango id this jar does not know but whose colour we have, and the member
+	 * mango otherwise (a role so new that the role list has not caught up yet).
 	 */
 	private static MutableComponent badge(String rank) {
 		if (rank.isEmpty()) return Component.literal(GLYPH_MEMBER).setStyle(BADGE_STYLE);
-		String painted = RANK_GLYPHS.get(rank);
+		String mango = roleMangos.get(rank);
+		String painted = mango == null ? null : MANGO_GLYPHS.get(mango);
+		if (painted == null) painted = RANK_GLYPHS.get(rank);
 		if (painted != null) return Component.literal(painted).setStyle(BADGE_STYLE);
 		Integer rgb = roleColors.get(rank);
 		if (rgb == null) return Component.literal(GLYPH_MEMBER).setStyle(BADGE_STYLE);
@@ -235,7 +264,8 @@ public final class Presence {
 	}
 
 	private static boolean unknown(String rank, Map<String, Integer> colors) {
-		return rank != null && !rank.isEmpty() && !RANK_GLYPHS.containsKey(rank) && !colors.containsKey(rank);
+		return rank != null && !rank.isEmpty() && !RANK_GLYPHS.containsKey(rank) && !colors.containsKey(rank)
+			&& !MANGO_GLYPHS.containsKey(roleMangos.getOrDefault(rank, ""));
 	}
 
 	// --- the background loop --------------------------------------------------
@@ -435,7 +465,7 @@ public final class Presence {
 		Cosmetics.setOthers(freshLooks);
 	}
 
-	/** {"roles":[{"id":"owner","color":"#ffc83d","label":"Owner"}, ...]} */
+	/** {"roles":[{"id":"owner","color":"#ffc83d","label":"Owner","mango":"owner"}, ...]} */
 	private static void roles(HttpClient http) throws Exception {
 		if (!TRUST.hasKeys()) return;
 		String nonce = PresenceTrust.nonce();
@@ -445,16 +475,23 @@ public final class Presence {
 		JsonArray list = answer.getAsJsonArray("roles");
 		if (list == null) throw new IllegalStateException("no roles");
 		Map<String, Integer> fresh = new HashMap<>(BUILTIN_COLORS);
+		Map<String, String> freshMangos = new HashMap<>();
 		for (JsonElement element : list) {
 			if (!element.isJsonObject()) continue;
 			JsonObject role = element.getAsJsonObject();
 			JsonElement id = role.get("id");
+			if (id == null || !id.isJsonPrimitive() || id.getAsString().isEmpty()) continue;
 			JsonElement color = role.get("color");
-			if (id == null || !id.isJsonPrimitive() || color == null || !color.isJsonPrimitive()) continue;
-			Integer rgb = rgb(color.getAsString());
-			if (rgb != null && !id.getAsString().isEmpty()) fresh.put(id.getAsString(), rgb);
+			Integer rgb = color == null || !color.isJsonPrimitive() ? null : rgb(color.getAsString());
+			if (rgb != null) fresh.put(id.getAsString(), rgb);
+			// Older servers send no mango: the role then falls back to its colour.
+			JsonElement mango = role.get("mango");
+			if (mango != null && mango.isJsonPrimitive() && !mango.getAsString().isEmpty()) {
+				freshMangos.put(id.getAsString(), mango.getAsString());
+			}
 		}
 		roleColors = Map.copyOf(fresh);
+		roleMangos = Map.copyOf(freshMangos);
 	}
 
 	/** "#rrggbb" to 0xrrggbb, anything else to null. */

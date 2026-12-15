@@ -50,6 +50,83 @@
 			"chars": ["\ue008"]
 		},
 		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_crimson.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue009"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_coral.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue00a"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_bronze.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue00b"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_lime.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue00c"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_emerald.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue00d"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_teal.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue00e"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_cyan.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue00f"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_indigo.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue010"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_magenta.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue011"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_rose.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue012"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_silver.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue013"]
+		},
+		{
 			"type": "space",
 			"advances": {
 				"\ue006": -9,
