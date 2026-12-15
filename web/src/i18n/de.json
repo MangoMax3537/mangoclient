@@ -265,5 +265,6 @@
   "meta.dlDesc": "MangoClient {version} für Windows (Installer), macOS (Apple Silicon und Intel) und Linux (AppImage, .deb, .rpm). Kostenlos, mit automatischen Updates.",
   "meta.impDesc": "Impressum von mangoclient.com: wer die Seite betreibt und wie du uns erreichst.",
   "meta.clDesc": "Alle Versionen von MangoClient und MangoConfig, neueste zuerst: neue Funktionen, Fixes und Änderungen.",
-  "meta.topic": "{name}: Übersicht"
+  "meta.topic": "{name}: Übersicht",
+  "docs.clear": "Suche leeren"
 }

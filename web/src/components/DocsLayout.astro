@@ -33,7 +33,7 @@ const jsonLd = [
   <div class="page-wall docs-wall" aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
   <div class="docs" data-nav="closed">
     <aside class="docs-side" aria-label={t(lang, 'docs.nav')}>
-      <form class="search" role="search" action={`${p}/docs/search/`} data-search data-index={`${p}/search.json`} data-none={t(lang, 'docs.noResults')} style="margin-top:var(--s-5)">
+      <form class="search" role="search" action={`${p}/docs/search/`} data-search data-index={`${p}/search.json`} data-none={t(lang, 'docs.noResults')} data-clear={t(lang, 'docs.clear')} style="margin-top:var(--s-5)">
         <label class="sr-only" for="q">{t(lang, 'docs.search')}</label>
         <input id="q" name="q" type="search" placeholder={t(lang, 'docs.searchPh')} autocomplete="off" role="combobox" aria-expanded="false" aria-controls="q-results" aria-autocomplete="list" /><kbd aria-hidden="true">/</kbd>
         <ul class="results" id="q-results" role="listbox" hidden></ul>

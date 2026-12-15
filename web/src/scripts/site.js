@@ -327,6 +327,16 @@
       if (!items.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = search.dataset.none; list.append(li); }
       list.hidden = false; input.setAttribute('aria-expanded', 'true'); cur = -1;
     };
+    // our own clear button (the browser's own is hidden so it never runs into the "/" hint)
+    const clear = document.createElement('button');
+    clear.type = 'button'; clear.className = 'search-clear'; clear.hidden = true;
+    clear.setAttribute('aria-label', search.dataset.clear || 'Clear');
+    clear.innerHTML = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg>';
+    input.after(clear);
+    const sync = () => { clear.hidden = !input.value; };
+    clear.addEventListener('click', () => { input.value = ''; sync(); close(); input.focus(); });
+    input.addEventListener('input', sync);
+    sync();
     input.addEventListener('focus', () => loadIndex(search.dataset.index), { once: true });
     input.addEventListener('input', run);
     input.addEventListener('keydown', (e) => {

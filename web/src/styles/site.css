@@ -835,3 +835,10 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 /* the menu button has no box: just the icon and the word, like the header links */
 .site-head .menu-btn { background: transparent; border-color: transparent; padding: 0 6px; }
 .site-head .menu-btn:hover { background: transparent; color: var(--mango); }
+/* search: our clear button, inside the field on the right */
+.search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; color: var(--paper-mute); cursor: pointer; }
+.search > .search-clear { top: 20px; }
+.search.big > .search-clear { top: 24px; }
+.search-clear:hover { color: var(--paper); }
+.search-clear svg { width: 16px; height: 16px; fill: currentColor; }
+.search-clear[hidden] { display: none; }
