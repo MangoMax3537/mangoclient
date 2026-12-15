@@ -127,3 +127,19 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
 }
+
+// A game-free self-check of the presence-signature rules (PresenceTrust), run by `check` and so by `build`.
+// Plain main(), no test framework, so it needs nothing beyond what the build already has offline.
+sourceSets {
+	selfcheck {
+		java.srcDir '../mod/src/selfcheck/java'
+		compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+		runtimeClasspath += output + compileClasspath
+	}
+}
+
+tasks.register('trustCheck', JavaExec) {
+	classpath = sourceSets.selfcheck.runtimeClasspath
+	mainClass = 'gg.mangoclient.mangoconfig.PresenceTrustCheck'
+}
+tasks.named('check') { dependsOn 'trustCheck' }

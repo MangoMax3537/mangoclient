@@ -1,0 +1,3 @@
+# Ed25519 public keys of the MangoClient presence server, one base64 key (32 raw bytes) per line; '#' starts a comment.
+# Filled at release time with the output of `mango-presence pubkey` on the server. Empty = the mod trusts no rank, cosmetic or online answer.
+# For local testing only: -Dmangoconfig.trustKey=<base64 key> adds one more key (it only changes what that one player sees).

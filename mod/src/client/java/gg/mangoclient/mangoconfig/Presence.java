@@ -3,7 +3,6 @@ package gg.mangoclient.mangoconfig;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import gg.mangoclient.mangoconfig.compat.Compat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
@@ -16,13 +15,16 @@ import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -38,9 +40,22 @@ import java.util.concurrent.CompletableFuture;
  * the network.
  */
 public final class Presence {
+	private static final String DEFAULT_BASE = "https://stats.mangoclient.com";
 	private static final String LEGACY_BASE = "http://94.249.184.45:8880";
-	private static final String BASE = apiBase();
+	/**
+	 * Where to ask, in order: HTTPS first, the legacy address only when that
+	 * cannot be reached (answers from either must carry a valid signature).
+	 * An explicit mangoconfig.apiBase is used alone.
+	 */
+	private static final List<String> BASES = apiBases();
 	private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("MangoConfig");
+	/** The server keys we believe; see {@link PresenceTrust}. */
+	private static final PresenceTrust TRUST = loadTrust();
+	/** At most one "ignored an answer" warning per this long. */
+	private static final long WARN_MS = 10 * 60_000;
+	private static long lastWarn = -WARN_MS;
 
 	/** How often we tell the server we are here. */
 	private static final long BEAT_MS = 30_000;
@@ -115,19 +130,32 @@ public final class Presence {
 	private Presence() {
 	}
 
-	private static String apiBase() {
-		String raw = System.getProperty("mangoconfig.apiBase", LEGACY_BASE).replaceAll("/+$", "");
+	private static List<String> apiBases() {
+		String prop = System.getProperty("mangoconfig.apiBase");
+		if (prop == null || prop.isBlank()) return List.of(DEFAULT_BASE, LEGACY_BASE);
+		String raw = prop.trim().replaceAll("/+$", "");
 		try {
 			URI uri = URI.create(raw);
 			String path = uri.getRawPath();
 			boolean originOnly = uri.getHost() != null && uri.getUserInfo() == null
 				&& uri.getRawQuery() == null && uri.getRawFragment() == null
 				&& (path == null || path.isEmpty());
-			if (originOnly && ("https".equalsIgnoreCase(uri.getScheme()) || LEGACY_BASE.equals(raw))) return raw;
+			if (originOnly && ("https".equalsIgnoreCase(uri.getScheme()) || LEGACY_BASE.equals(raw))) return List.of(raw);
 		} catch (IllegalArgumentException ignored) {
 		}
-		System.err.println("[MangoConfig] mangoconfig.apiBase must be HTTPS; using the legacy presence endpoint");
-		return LEGACY_BASE;
+		System.err.println("[MangoConfig] mangoconfig.apiBase must be HTTPS; using the default presence endpoint");
+		return List.of(DEFAULT_BASE, LEGACY_BASE);
+	}
+
+	private static PresenceTrust loadTrust() {
+		List<String> problems = new ArrayList<>();
+		PresenceTrust trust = PresenceTrust.load(problems);
+		for (String problem : problems) LOG.warn("[MangoConfig] presence trust: {}", problem);
+		if (!trust.hasKeys()) {
+			LOG.warn("[MangoConfig] no trusted presence-server key in this build (assets/mangoconfig/trust.txt is empty):"
+				+ " ranks, cosmetics and other players' mangos from the server are not shown");
+		}
+		return trust;
 	}
 
 	public static void init() {
@@ -344,8 +372,12 @@ public final class Presence {
 		json.addProperty("mc", MC_VERSION);
 		json.addProperty("mod", MOD_VERSION);
 		json.addProperty("server", where);
-		String response = post(http, "/v1/heartbeat", json.toString());
-		JsonObject answer = JsonParser.parseString(response).getAsJsonObject();
+		String nonce = PresenceTrust.nonce();
+		json.addProperty("nonce", nonce);
+		// Sent even without a trusted key (others still see us online); only
+		// the answer is ignored then.
+		JsonObject answer = signed(http, "/v1/heartbeat", json.toString(), nonce, self.toString());
+		if (answer == null) return;
 		JsonElement rank = answer.get("rank");
 		selfRank = rank == null || rank.isJsonNull() ? "" : rank.getAsString();
 		// What the server has us wearing; absent means nothing.
@@ -353,12 +385,18 @@ public final class Presence {
 	}
 
 	private static void query(HttpClient http, Set<UUID> uuids) throws Exception {
+		// Nothing we could believe: do not even ask.
+		if (!TRUST.hasKeys()) return;
 		JsonArray array = new JsonArray();
 		for (UUID uuid : uuids) array.add(uuid.toString());
 		JsonObject body = new JsonObject();
 		body.add("uuids", array);
+		String nonce = PresenceTrust.nonce();
+		body.addProperty("nonce", nonce);
 
-		JsonObject answer = JsonParser.parseString(post(http, "/v1/query", body.toString())).getAsJsonObject();
+		// Not believable: keep the last good online set, ranks and looks.
+		JsonObject answer = signed(http, "/v1/query", body.toString(), nonce, null);
+		if (answer == null) return;
 
 		Set<UUID> fresh = new LinkedHashSet<>();
 		JsonArray onlineArray = answer.getAsJsonArray("online");
@@ -400,7 +438,11 @@ public final class Presence {
 
 	/** {"roles":[{"id":"owner","color":"#ffc83d","label":"Owner"}, ...]} */
 	private static void roles(HttpClient http) throws Exception {
-		JsonObject answer = JsonParser.parseString(get(http, "/v1/roles")).getAsJsonObject();
+		if (!TRUST.hasKeys()) return;
+		String nonce = PresenceTrust.nonce();
+		// The nonce is url-safe by construction, so it needs no escaping.
+		JsonObject answer = signed(http, "/v1/roles?nonce=" + nonce, null, nonce, null);
+		if (answer == null) return;
 		JsonArray list = answer.getAsJsonArray("roles");
 		if (list == null) throw new IllegalStateException("no roles");
 		Map<String, Integer> fresh = new HashMap<>(BUILTIN_COLORS);
@@ -434,35 +476,63 @@ public final class Presence {
 		}
 	}
 
-	private static String post(HttpClient http, String path, String body) throws Exception {
-		HttpResponse<String> response = send(http, path, body);
+	/**
+	 * A signed answer from the server (POST when {@code body} is set, GET
+	 * otherwise), or null when it is not believable (see {@link PresenceTrust}):
+	 * the caller then changes nothing. The signature is checked over the raw
+	 * bytes, before anything is parsed.
+	 */
+	private static JsonObject signed(HttpClient http, String path, String body, String nonce, String selfUuid) throws Exception {
+		HttpResponse<byte[]> response = exchange(http, path, body, HttpResponse.BodyHandlers.ofByteArray(), true);
 		if (response.statusCode() / 100 != 2) throw new IllegalStateException("HTTP " + response.statusCode());
-		return response.body();
+		try {
+			return TRUST.open(response.body(), response.headers().firstValue("X-Mango-Sig").orElse(null),
+				nonce, selfUuid);
+		} catch (PresenceTrust.Untrusted e) {
+			if (TRUST.hasKeys()) distrust(path, e.getMessage());
+			return null;
+		}
 	}
 
-	private static String get(HttpClient http, String path) throws Exception {
-		HttpRequest request = HttpRequest.newBuilder(URI.create(BASE + path))
-			.timeout(TIMEOUT)
-			.GET()
-			.build();
-		HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-		if (response.statusCode() / 100 != 2) throw new IllegalStateException("HTTP " + response.statusCode());
-		return response.body();
+	/** One warning per {@link #WARN_MS}, however many answers are ignored. */
+	private static synchronized void distrust(String path, String why) {
+		long now = System.currentTimeMillis();
+		if (now - lastWarn < WARN_MS) return;
+		lastWarn = now;
+		int q = path.indexOf('?');
+		LOG.warn("[MangoConfig] ignored an answer from the presence server ({}: {}); keeping the last good state",
+			q < 0 ? path : path.substring(0, q), why);
 	}
 
 	private static final HttpClient SHARED = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
 
-	/** A POST to the presence server, whatever it answers. */
+	/** A POST to the presence server, whatever it answers. HTTPS only (no legacy fallback): it carries the cosmetics login. */
 	static HttpResponse<String> request(String path, String body) throws Exception {
-		return send(SHARED, path, body);
+		return exchange(SHARED, path, body, HttpResponse.BodyHandlers.ofString(), false);
 	}
 
-	private static HttpResponse<String> send(HttpClient http, String path, String body) throws Exception {
-		HttpRequest request = HttpRequest.newBuilder(URI.create(BASE + path))
-			.timeout(TIMEOUT)
-			.header("Content-Type", "application/json")
-			.POST(HttpRequest.BodyPublishers.ofString(body))
-			.build();
-		return http.send(request, HttpResponse.BodyHandlers.ofString());
+	/**
+	 * Tries each base in turn, moving on only when one cannot be reached at
+	 * all (connect failure, timeout, TLS failure). Any answer, even an error
+	 * status, ends the search: a bad answer is not a reason to try HTTP.
+	 */
+	private static <T> HttpResponse<T> exchange(HttpClient http, String path, String body,
+			HttpResponse.BodyHandler<T> handler, boolean fallback) throws Exception {
+		IOException failure = null;
+		for (int i = 0; i < BASES.size(); i++) {
+			if (i > 0 && !fallback) break;
+			HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(BASES.get(i) + path)).timeout(TIMEOUT);
+			if (body == null) {
+				request.GET();
+			} else {
+				request.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
+			}
+			try {
+				return http.send(request.build(), handler);
+			} catch (IOException e) {
+				failure = e;
+			}
+		}
+		throw failure;
 	}
 }
