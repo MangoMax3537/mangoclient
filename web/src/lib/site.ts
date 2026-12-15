@@ -47,6 +47,15 @@ export function brand(name: string, cls = 'icon brand'): string {
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 }
 
+// ---- operating system marks: the real Apple logo and Tux (Simple Icons); Windows' logo is not in Simple Icons (Microsoft asked for its
+// removal), so the filled Phosphor Windows mark stands in: the same four panes.
+export function osIcon(os: string, cls = 'icon os'): string {
+  if (os === 'mac') return brand('apple', `${cls} brand`);
+  if (os === 'linux') return brand('linux', `${cls} brand`);
+  const svg = readFileSync(join(ROOT, 'node_modules/@phosphor-icons/core/assets/fill/windows-logo-fill.svg'), 'utf8');
+  return `<svg class="${cls}" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${svg.replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace('<rect width="256" height="256" fill="none"/>', '')}</svg>`;
+}
+
 // ---- facts
 export interface Build { id: string; os: string; arch: string; kind: string; asset: { name: string; size: number; url: string } }
 export const release = releaseJson as { version: string; published: string; url: string; builds: Build[]; checksums: { url: string } | null };
@@ -75,7 +84,7 @@ export function shot(lang: Lang, name: string, alt: string, { cls = 'notch', siz
 /** Data the page script needs for the download button and rows; site.js refreshes it live from GitHub. */
 export function releaseData(lang: Lang) {
   const builds = Object.fromEntries(release.builds.map((b) => [b.id, { url: b.asset.url, name: b.asset.name, size: fmtSize(b.asset.size, lang) }]));
-  const icons = Object.fromEntries(['tag', 'app-window', 'package', 'cpu', 'hard-drive', 'windows-logo', 'apple-logo', 'linux-logo'].map((n) => [n, icon(n)]));
+  const icons = { ...Object.fromEntries(['tag', 'app-window', 'package', 'cpu', 'hard-drive', 'download-simple'].map((n) => [n, icon(n)])), 'windows-logo': osIcon('windows'), 'apple-logo': osIcon('mac'), 'linux-logo': osIcon('linux') };
   return JSON.stringify({
     icons, repo: 'MangoMax3537/mangoclient', lang, builds,
     os: Object.fromEntries(['windows', 'mac', 'linux'].map((o) => [o, t(lang, 'cta.download', { os: t(lang, `os.${o}`) })])),

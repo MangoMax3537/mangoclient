@@ -1,7 +1,7 @@
 ---
 // Every build of the latest release, grouped by system, with the real file name and size (live from GitHub through site.js),
 // the visitor's system marked, and what to do on first start.
-import { t, icon, brand, release, fmtSize, releaseData, LINKS, type Lang, type Build } from '../lib/site';
+import { t, icon, brand, osIcon, release, fmtSize, releaseData, LINKS, type Lang, type Build } from '../lib/site';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const OS = { windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' } as Record<string, string>;
@@ -17,7 +17,7 @@ const cards = [
 <div class="dl-grid">
   {cards.map((c) => (
     <article class="dl-os nb" data-os={c.os}>
-      <h3><Fragment set:html={icon(OS[c.os])} />{t(lang, `os.${c.os}`)}<span class="mine-tag" hidden>{t(lang, 'dl.mine')}</span></h3>
+      <h3><Fragment set:html={osIcon(c.os)} />{t(lang, `os.${c.os}`)}<span class="mine-tag" hidden>{t(lang, 'dl.mine')}</span></h3>
       <p class="req" data-nomark>{t(lang, c.req)}</p>
       <ul class="dl-files">
         {by(c.os).map((b) => (

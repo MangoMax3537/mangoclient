@@ -1,7 +1,7 @@
 // Runs over every page as it is built: loader and Modrinth names in running text get their logo in front (like in the launcher),
 // and links to other sites open in a new tab. Only text inside <main> is touched, never attributes, code or scripts.
 import { defineMiddleware } from 'astro:middleware';
-import { icon, brand } from './lib/site';
+import { icon, brand, osIcon } from './lib/site';
 
 const MARKS: Record<string, string> = {
   NeoForge: '<img class="mark" src="/assets/loaders/neoforge.png" width="16" height="16" alt="">',
@@ -10,9 +10,9 @@ const MARKS: Record<string, string> = {
   Quilt: '<img class="mark" src="/assets/loaders/quilt.png" width="16" height="16" alt="">',
   Vanilla: icon('cube', 'icon mark'),
   Modrinth: brand('modrinth', 'icon brand mark modrinth'),
-  Windows: icon('windows-logo', 'icon mark'),
-  macOS: icon('apple-logo', 'icon mark'),
-  Linux: icon('linux-logo', 'icon mark'),
+  Windows: osIcon('windows', 'icon mark'),
+  macOS: osIcon('mac', 'icon mark'),
+  Linux: osIcon('linux', 'icon mark'),
   GitHub: brand('github', 'icon brand mark'),
   Discord: brand('discord', 'icon brand mark discord'),
 };

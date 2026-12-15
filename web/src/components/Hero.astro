@@ -1,7 +1,7 @@
 ---
 // The home stage: a wallpaper from the launcher's set (site.js picks another per visit), name, one line, the download for
 // the visitor's system (site.js, live from GitHub), and the real launcher window with Cosmetics over its corner.
-import { t, icon, shot, walls, HERO_WALL, release, releaseData, type Lang } from '../lib/site';
+import { t, icon, osIcon, shot, walls, HERO_WALL, release, releaseData, type Lang } from '../lib/site';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const wall = HERO_WALL.file;
@@ -14,14 +14,14 @@ const wall = HERO_WALL.file;
       <p class="hero-lede">{t(lang, 'hero.lede')}</p>
       <div class="hero-actions">
         <div class="hero-cta">
-          <a class="btn accent big" href={`/${lang}/download/`} data-primary><Fragment set:html={icon('download-simple')} /><span data-primary-label>{t(lang, 'cta.downloads')}</span></a>
+          <a class="btn accent big" href={`/${lang}/download/`} data-primary><span class="cta-icon" data-primary-icon set:html={icon('download-simple')} /><span data-primary-label>{t(lang, 'cta.downloads')}</span></a>
           <a class="link" href={`/${lang}/download/`} data-other>{t(lang, 'hero.other')}</a>
         </div>
         <ul class="facts icons" data-primary-facts>
           <li><Fragment set:html={icon('tag')} /><span data-rel-version>{release.version}</span></li>
-          <li><Fragment set:html={icon('windows-logo')} />Windows</li>
-          <li><Fragment set:html={icon('apple-logo')} />macOS</li>
-          <li><Fragment set:html={icon('linux-logo')} />Linux</li>
+          <li><Fragment set:html={osIcon('windows')} />Windows</li>
+          <li><Fragment set:html={osIcon('mac')} />macOS</li>
+          <li><Fragment set:html={osIcon('linux')} />Linux</li>
         </ul>
       </div>
       <p class="hero-note" data-primary-note hidden></p>
