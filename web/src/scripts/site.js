@@ -132,44 +132,6 @@
     if (nm) nm.textContent = nm.dataset.tpl.replace('{name}', label);
   }
 
-  // ---- a thin dashed arrow from one element to another (the last feature of a list to the block it explains). Drawn from the
-  // real positions and redrawn on every resize; hidden when the two columns stack.
-  for (const box of $$('[data-connector]')) {
-    const from = box.querySelector('.feat > li:last-child h3');
-    const to = box.querySelector('[data-connector-to]');
-    if (!from || !to) continue;
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'connector'); svg.setAttribute('aria-hidden', 'true');
-    const line = document.createElementNS(NS, 'path'); line.setAttribute('class', 'connector-line');
-    const head = document.createElementNS(NS, 'path'); head.setAttribute('class', 'connector-head');
-    svg.append(line, head); box.append(svg);
-    const draw = () => {
-      const b = box.getBoundingClientRect(); const t = to.getBoundingClientRect();
-      const list = from.closest('.feat').getBoundingClientRect();
-      const range = document.createRange(); range.selectNodeContents(from); const fr = range.getBoundingClientRect();
-      // like a stroke drawn by hand: from the end of the heading along its line into the gap between the columns, up the gap with a
-      // slight wobble, and a hook into the target's heading. It never crosses text.
-      const x0 = fr.right - b.left + 10; const y0 = fr.top + fr.height / 2 - b.top;
-      const gl = list.right - b.left; const gr = t.left - b.left; // the free gap
-      const ex = gr - 8; const ey = t.top + t.height / 2 - b.top;
-      if (gr - gl < 28 || y0 - ey < 40) { svg.style.display = 'none'; return; } // stacked or too narrow
-      svg.style.display = '';
-      svg.setAttribute('width', b.width); svg.setAttribute('height', b.height); svg.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`);
-      const gx = gl + (gr - gl) * 0.45; const w = Math.min(7, (gr - gl) / 6); const h = y0 - ey;
-      line.setAttribute('d', [
-        `M ${x0} ${y0 + 1}`,
-        `C ${x0 + (gx - x0) * 0.5} ${y0 + 4}, ${gx - 2} ${y0 + 2}, ${gx} ${y0 - 16}`,
-        `C ${gx + w} ${y0 - h * 0.3}, ${gx - w} ${y0 - h * 0.6}, ${gx + w * 0.4} ${ey + 26}`,
-        `C ${gx + w} ${ey + 6}, ${ex - 22} ${ey + 1}, ${ex} ${ey}`,
-      ].join(' '));
-      head.setAttribute('d', `M ${ex - 10} ${ey - 7} Q ${ex - 4} ${ey - 2}, ${ex} ${ey} Q ${ex - 5} ${ey + 3}, ${ex - 9} ${ey + 8}`);
-    };
-    draw();
-    new ResizeObserver(draw).observe(box);
-    addEventListener('resize', draw);
-  }
-
   // ---- copy buttons ----
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-copy]');
