@@ -64,6 +64,11 @@ func main() {
 		os.Stdout.WriteString(k.publicKey() + "\n")
 		return
 	}
+	// mango-presence login add|role <name> <role>: panel logins from the shell
+	if len(os.Args) >= 2 && os.Args[1] == "login" {
+		loginFromShell(dir, os.Args[2:])
+		return
+	}
 	// mango-presence unlock <login>: release a held or paused panel login (run as the service user)
 	if len(os.Args) == 3 && os.Args[1] == "unlock" {
 		unlockFromShell(dir, os.Args[2])
