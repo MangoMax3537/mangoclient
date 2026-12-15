@@ -244,7 +244,8 @@
   "mcs.cos.f4.t": "Same as the launcher",
   "mcs.cos.f4.d": "What you pick in game stays picked in the launcher, and the other way round.",
   "mc.sup.install": "Install",
-  "mc.sup.installD": "Nothing to do: the launcher adds it to your profiles",
+  "mc.sup.installD": "The launcher does it",
   "mc.sup.updates": "Updates",
-  "mc.sup.updatesD": "Come with every launcher update"
+  "mc.sup.updatesD": "Automatic with the launcher",
+  "mc.sup.range": "{from} to {to}"
 }

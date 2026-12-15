@@ -244,7 +244,8 @@
   "mcs.cos.f4.t": "Wie im Launcher",
   "mcs.cos.f4.d": "Was du im Spiel auswählst, bleibt im Launcher ausgewählt, und andersrum.",
   "mc.sup.install": "Installieren",
-  "mc.sup.installD": "Nichts zu tun: Der Launcher packt sie in deine Profile",
+  "mc.sup.installD": "Macht der Launcher",
   "mc.sup.updates": "Updates",
-  "mc.sup.updatesD": "Kommen mit jedem Launcher-Update"
+  "mc.sup.updatesD": "Automatisch mit dem Launcher",
+  "mc.sup.range": "{from} bis {to}"
 }
