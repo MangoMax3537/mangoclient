@@ -6,13 +6,24 @@ MangoClient ist kostenlos, zeigt keine Werbung, bündelt keine andere Software u
 
 ## Deine Microsoft-Anmeldung
 
-- Gespeichert wird nur das Microsoft-**Refresh-Token**. Access-Tokens bleiben im RAM und werden nie auf die Festplatte oder in Logs geschrieben.
-- Das Refresh-Token ist mit **XChaCha20-Poly1305** verschlüsselt. Der Schlüssel besteht aus 256 Zufallsbits, die beim ersten Mal auf deinem Gerät erzeugt werden. Er liegt nur im Keystore des Betriebssystems (Windows-Anmeldeinformationsverwaltung, macOS-Keystore, Secret Service unter Linux) und wird nie in eine Datei geschrieben.
-- Eine kopierte `accounts.json` lässt sich deshalb auf einem anderen Computer oder von einem anderen Benutzer nicht lesen.
-- Ist kein Keystore verfügbar oder ist er gesperrt, wird nichts gespeichert: Die Anmeldung hält, bis du den Launcher schließt.
+So schützt MangoClient deinen Login:
+
+1. **Geräteschlüssel:** Beim ersten Start erzeugt der Launcher einen zufälligen 256-Bit-Schlüssel. Der landet nur im Schlüsselbund deines Systems, nie als Datei auf der Platte. Er liegt unter dem Namen `dev.mangomax.mangoclient`:
+   - unter Windows in der Anmeldeinformationsverwaltung,
+   - unter macOS im Schlüsselbund,
+   - unter Linux im Secret Service (GNOME Keyring oder KWallet).
+2. **Was gespeichert wird:** Nach dem Microsoft-Login bewahrt der Launcher nur das Refresh-Token dauerhaft auf. Es wird mit diesem Schlüssel verschlüsselt (XChaCha20-Poly1305) und als Umschlag mit `mc2:` am Anfang in `accounts.json` geschrieben. In die Verschlüsselung ist die Account-UUID eingebunden. Deshalb kann man einen Umschlag nicht einfach einem anderen Account unterschieben.
+3. **Beim Start:** Der Launcher holt den Schlüssel aus dem Schlüsselbund, entschlüsselt das Refresh-Token und besorgt sich damit frische Zugangstokens von Microsoft, Xbox und Minecraft. Die liegen nur im RAM, werden nach Gebrauch überschrieben und tauchen nie in Logs auf.
+
+**Was das bringt:**
+
+- `accounts.json` ist die Datei im [MangoClient-Ordner](doc:data-folder/), in der deine Accounts und Profile stehen. Kopiert jemand sie auf einen anderen PC, kann er deinen Login darin nicht lesen, weil dort der Schlüssel fehlt.
+- Das schützt auch vor anderen Benutzern am selben PC, vor kopierten Profilen und Backups und vor Datenrettung von der Festplatte.
+
+**Angemeldet bleiben:** Normalerweise bleibst du angemeldet, auch wenn du den Launcher schließt oder den PC neu startest. Nur wenn dein System gar keinen Schlüsselbund hat oder er gesperrt ist (das kommt vor allem bei manchen Linux-Setups ohne GNOME Keyring oder KWallet vor), speichert der Launcher deinen Login nicht und sagt dir das. Dann meldest du dich nach jedem Neustart des Launchers neu an, bis ein Schlüsselbund da ist.
 
 > [!NOTE]
-> Ehrliche Grenze: Schadsoftware, die als du in deiner Sitzung läuft, kann den Keystore oft genauso fragen wie der Launcher. Die Verschlüsselung schützt vor kopierten Dateien, anderen Benutzern am Computer und alten Festplatten.
+> Ehrliche Grenze: Schadsoftware, die als du in deiner Sitzung läuft, kann den Schlüsselbund oft genauso fragen wie der Launcher. Die Verschlüsselung schützt vor kopierten Dateien, anderen Benutzern am PC und alten Festplatten.
 
 ## Der Nutzungs-Ping
 

@@ -6,10 +6,21 @@ MangoClient is free, shows no ads, bundles no other software and sells no data. 
 
 ## Your Microsoft login
 
-- Only the Microsoft **refresh token** is saved. Access tokens stay in memory and are never written to disk or logs.
-- The refresh token is encrypted with **XChaCha20-Poly1305**. The key is 256 random bits made on your device the first time, kept only in the OS keystore (Windows Credential Manager, macOS Keychain, Secret Service on Linux) and never written to a file.
-- A copied `accounts.json` therefore cannot be read on another computer or by another user.
-- If no keystore is available or it is locked, nothing is saved: the login lasts until you close the launcher.
+How MangoClient protects your login:
+
+1. **Device key:** On first start the launcher creates a random 256-bit key. It is kept only in your system's keystore, never as a file on disk, under the name `dev.mangomax.mangoclient`:
+   - on Windows in the Credential Manager,
+   - on macOS in the Keychain,
+   - on Linux in the Secret Service (GNOME Keyring or KWallet).
+2. **What is saved:** After the Microsoft sign-in, only the refresh token is kept. It is encrypted with that key (XChaCha20-Poly1305) and written to `accounts.json` as an envelope starting with `mc2:`. The account UUID is bound into the encryption, so an envelope cannot be swapped onto another account.
+3. **On start:** The launcher takes the key from the keystore, decrypts the refresh token and gets fresh access tokens from Microsoft, Xbox and Minecraft with it. Those stay in memory only, are overwritten after use and never show up in logs.
+
+**What that gives you:**
+
+- `accounts.json` is the file in the [MangoClient folder](doc:data-folder/) that holds your accounts and profiles. If someone copies it to another computer, they cannot read your login in it, because the key is missing there.
+- It also protects against other users on the same computer, copied profiles and backups, and data recovery from the disk.
+
+**Staying signed in:** Normally you stay signed in, also after closing the launcher or restarting your computer. Only if your system has no keystore at all, or it is locked (this mostly happens on some Linux setups without GNOME Keyring or KWallet), the launcher does not save your login and tells you so. Then you sign in again after each launcher start until a keystore is there.
 
 > [!NOTE]
 > Honest limit: malware that runs as you, in your session, can often ask the keystore the same way the launcher does. The encryption protects against copied files, other users on the computer and old disks.
