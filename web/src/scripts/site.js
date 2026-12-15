@@ -43,10 +43,12 @@
     btn.href = build.url;
     // "Download for <logo> Linux": the system's logo sits right before its name (icon markup comes from the build)
     const label = $('[data-primary-label]');
+    // "Download for <logo>": the system shows as its logo only, big enough to read; screen readers get the full name
     const [before, after] = hero.os[os].split(hero.osName[os]);
-    label.replaceChildren(document.createTextNode(before));
-    label.insertAdjacentHTML('beforeend', `<span class="os-in">${hero.icons[{ windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' }[os]]}</span>`);
-    label.append(document.createTextNode(hero.osName[os] + (after ?? '')));
+    label.replaceChildren(document.createTextNode(before.trimEnd()));
+    label.insertAdjacentHTML('beforeend', `<span class="os-in" title="${hero.osName[os]}">${hero.icons[{ windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' }[os]]}</span>`);
+    if (after?.trim()) label.append(document.createTextNode(after));
+    btn.setAttribute('aria-label', hero.os[os]);
     const rows = {
       windows: [['tag', rel.version], ['windows-logo', 'Windows 10, 11'], ['cpu', '64-bit'], ['hard-drive', build.size]],
       mac: [['tag', rel.version], ['apple-logo', 'Apple Silicon'], ['app-window', 'macOS 11+'], ['hard-drive', build.size]],
