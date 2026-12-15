@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import Downloads from '../../components/Downloads.astro';
+import { t, release, fmtDate, langPaths, SITE, type Lang } from '../../lib/site';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const lede = t(lang, 'dl.lede', { version: `<span data-rel-version>${release.version}</span>`, date: `<span data-rel-date>${fmtDate(release.published, lang)}</span>` });
+const jsonLd = [{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MangoClient', applicationCategory: 'GameApplication', operatingSystem: 'Windows 10, Windows 11, macOS 11+, Linux', softwareVersion: release.version, downloadUrl: `${SITE}/${lang}/download/`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, license: 'https://opensource.org/licenses/MIT' }];
+---
+<Base lang={lang} path={`/${lang}/download/`} current="download" title={`${t(lang, 'nav.download')} MangoClient ${release.version} · Windows, macOS, Linux`} description={t(lang, 'dl.lede', { version: release.version, date: fmtDate(release.published, lang) })} jsonLd={jsonLd}>
+  <section class="sec page-top" id="download" aria-labelledby="dl-title">
+    <div class="wrap">
+      <SectionHead level={1} id="dl-title" icon="download-simple" kicker={t(lang, 'dl.kicker')} title={t(lang, 'dl.title')} lede={lede} />
+      <Downloads lang={lang} />
+    </div>
+  </section>
+</Base>

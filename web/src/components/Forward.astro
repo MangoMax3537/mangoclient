@@ -1,0 +1,23 @@
+---
+// / and the old addresses: German browsers go to /de/, everyone else to /en/ (root.js; without script a refresh to /en/).
+import { SITE } from '../lib/site';
+interface Props { to: string }
+const { to } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MangoClient</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={`${SITE}/en${to}`} />
+    <link rel="alternate" hreflang="en" href={`${SITE}/en${to}`} />
+    <link rel="alternate" hreflang="de" href={`${SITE}/de${to}`} />
+    <link rel="alternate" hreflang="x-default" href={`${SITE}/en${to}`} />
+    <script is:inline src="/scripts/root.js" data-to={to}></script>
+    <meta http-equiv="refresh" content={`1; url=/en${to}`} />
+  </head>
+  <body style="background:#0b0c0e;color:#f4f1ea;font-family:system-ui,sans-serif;padding:48px">
+    <p><a style="color:#ffad32" href={`/en${to}`}>MangoClient (English)</a> · <a style="color:#ffad32" href={`/de${to}`} hreflang="de" lang="de">MangoClient (Deutsch)</a></p>
+  </body>
+</html>

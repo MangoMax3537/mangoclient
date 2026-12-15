@@ -1,0 +1,9 @@
+---
+// A list of features: icon, short title, one sentence. Strings come from `${base}.f<n>.t` / `.d`.
+import { t, icon, type Lang } from '../lib/site';
+interface Props { lang: Lang; base: string; icons: string[]; class?: string }
+const { lang, base, icons, class: cls = '' } = Astro.props;
+---
+<ul class={`feat ${cls}`}>
+  {icons.map((ic, i) => <li><Fragment set:html={icon(ic)} /><h3>{t(lang, `${base}.f${i + 1}.t`)}</h3><p>{t(lang, `${base}.f${i + 1}.d`)}</p></li>)}
+</ul>

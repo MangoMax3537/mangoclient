@@ -1,0 +1,24 @@
+---
+// A working copy of the in-game modules page: real module names, descriptions and defaults from the MangoConfig source
+// (scripts/extract-mangoconfig.mjs); tabs with arrow keys, one wide ENABLED / DISABLED button per card.
+import { t, icon, mango, type Lang } from '../lib/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<section class="menu nb" aria-label={t(lang, 'mc.menuLabel')}>
+  <div class="menu-top"><img src="/assets/brand/64x64.png" width="28" height="28" alt="" /><b>MangoConfig</b><span class="facts" style="margin-left:auto"><span>{mango.modVersion}</span></span></div>
+  <div class="menu-tabs" role="tablist" aria-label="MangoConfig">
+    {mango.categories.map((c, i) => <button type="button" role="tab" id={`mt-${c.id}`} aria-controls={`mp-${c.id}`} aria-selected={String(i === 0)} tabindex={i === 0 ? 0 : -1}>{c.name[lang]}</button>)}
+  </div>
+  {mango.categories.map((c, i) => (
+    <div role="tabpanel" id={`mp-${c.id}`} aria-labelledby={`mt-${c.id}`} hidden={i !== 0}>
+      <p class="menu-foot" style="margin:0 0 12px">{c.desc[lang]}</p>
+      <ul class="mods" style="list-style:none;margin:0;padding:0">
+        {c.entries.map((e) => (
+          <li class="mod nb"><span class={`mod-icon${e.slash ? ' slash' : ''}`} set:html={icon(e.icon)} /><h4>{e.name[lang]}</h4><p>{e.desc[lang]}</p><button class="toggle" type="button" aria-pressed={String(e.on)} aria-label={e.name[lang]} data-on={t(lang, 'mc.enabled')} data-off={t(lang, 'mc.disabled')}>{t(lang, e.on ? 'mc.enabled' : 'mc.disabled')}</button></li>
+        ))}
+      </ul>
+    </div>
+  ))}
+  <p class="menu-foot">{t(lang, 'mc.menuFoot')}</p>
+</section>

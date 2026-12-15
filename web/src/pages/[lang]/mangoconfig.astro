@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import ModuleBoard from '../../components/ModuleBoard.astro';
+import VersionPicker from '../../components/VersionPicker.astro';
+import { t, icon, shot, langPaths, type Lang } from '../../lib/site';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const items = ['cards', 'layout', 'sliders-horizontal', 'monitor', 'music-notes', 'toggle-left'];
+---
+<Base lang={lang} path={`/${lang}/mangoconfig/`} current="mangoconfig" title={`MangoConfig: ${t(lang, 'mc.title')}`} description={t(lang, 'mc.lede')} image={`/assets/og/og-mc-${lang}.png`}>
+  <section class="sec page-top mc" id="mangoconfig" aria-labelledby="mc-title">
+    <div class="mc-wall"><img data-mc-wall src="/assets/wallpapers/badlands.webp" srcset="/assets/wallpapers/badlands-800.webp 800w, /assets/wallpapers/badlands.webp 1920w" sizes="100vw" alt="" loading="lazy" /></div>
+    <div class="wrap">
+      <SectionHead level={1} id="mc-title" icon="game-controller" kicker={t(lang, 'mc.kicker')} title={t(lang, 'mc.title')} lede={t(lang, 'mc.lede')} />
+      <figure class="mc-shot"><Fragment set:html={shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'), { sizes: '(max-width: 1280px) 100vw, 880px' })} /><figcaption>{t(lang, 'mc.shotCaption')}</figcaption></figure>
+      <div class="board">
+        <ModuleBoard lang={lang} />
+        <div>
+          <VersionPicker lang={lang} />
+          <ul class="feat" style="margin-top:var(--s-6)">
+            {items.map((ic, i) => <li><Fragment set:html={icon(ic)} /><h3>{t(lang, `mc.i${i + 1}.t`)}</h3><p>{t(lang, `mc.i${i + 1}.d`)}</p></li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

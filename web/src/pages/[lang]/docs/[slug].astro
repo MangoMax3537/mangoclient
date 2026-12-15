@@ -1,0 +1,7 @@
+---
+import DocsLayout from '../../../components/DocsLayout.astro';
+import { LANGS, type Lang } from '../../../lib/site';
+import { ORDER } from '../../../lib/docs';
+export const getStaticPaths = () => LANGS.flatMap((lang) => ORDER.map((slug) => ({ params: { lang, slug } })));
+---
+<DocsLayout lang={Astro.params.lang as Lang} slug={Astro.params.slug!} />

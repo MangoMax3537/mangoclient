@@ -1,0 +1,32 @@
+---
+// The page frame: head with SEO, language hint, header, the page, footer. Every page of the site uses it.
+import '../styles/site.css';
+import Seo from '../components/Seo.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import type { Lang } from '../lib/site';
+interface Props { lang: Lang; path: string; title: string; description: string; current?: string; wallName?: string | null; jsonLd?: object[]; image?: string; bodyClass?: string; plain?: boolean }
+const { lang, path, title, description, current = '', wallName = null, jsonLd, image, plain = false } = Astro.props;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo lang={lang} path={path} title={title} description={description} jsonLd={jsonLd} image={image} />
+    <meta name="theme-color" content="#0b0c0e" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/32x32.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/brand/256x256.png" />
+    <link rel="apple-touch-icon" href="/assets/brand/256x256.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href="/assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <Header lang={lang} path={path} current={current} />
+    {plain ? <slot /> : <main id="main"><slot /></main>}
+    <Footer lang={lang} path={path} wallName={wallName} />
+    <script>import '../scripts/site.js';</script>
+  </body>
+</html>

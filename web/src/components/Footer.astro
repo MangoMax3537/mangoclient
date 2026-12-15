@@ -1,0 +1,42 @@
+---
+import { t, icon, brand, other, altPath, LINKS, type Lang } from '../lib/site';
+import { docTitle } from '../lib/docs';
+interface Props { lang: Lang; path: string; wallName: string | null }
+const { lang, path, wallName } = Astro.props;
+const p = `/${lang}`;
+const alt = other(lang);
+---
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href={`${p}/`}><img src="/assets/brand/64x64.png" width="28" height="28" alt="" />MangoClient</a>
+        <p style="margin-top:12px;max-width:32em">{t(lang, 'foot.tag')}</p>
+      </div>
+      <div><h2>{t(lang, 'foot.product')}</h2><ul>
+        <li><a href={`${p}/download/`}>{t(lang, 'nav.download')}</a></li>
+        <li><a href={`${p}/launcher/`}>{t(lang, 'nav.launcher')}</a></li>
+        <li><a href={`${p}/mangoconfig/`}>{t(lang, 'nav.mangoconfig')}</a></li>
+        <li><a href={`${p}/docs/changelog/`}>{t(lang, 'nav.changelog')}</a></li>
+      </ul></div>
+      <div><h2>{t(lang, 'foot.docs')}</h2><ul>
+        <li><a href={`${p}/docs/`}>{t(lang, 'docs.home')}</a></li>
+        <li><a href={`${p}/docs/install/`}>{t(lang, 'dl.docs')}</a></li>
+        <li><a href={`${p}/docs/troubleshooting/`}>{docTitle(lang, 'troubleshooting')}</a></li>
+        <li><a href={`${p}/docs/privacy/`}>{docTitle(lang, 'privacy')}</a></li>
+      </ul></div>
+      <div><h2>{t(lang, 'foot.community')}</h2><ul>
+        <li><a href={LINKS.github}><Fragment set:html={brand('github')} /> GitHub</a></li>
+        <li><a href={LINKS.discord}><Fragment set:html={brand('discord')} /> Discord</a></li>
+        <li><a href={LINKS.issues}>Issues</a></li>
+        <li><a href={`${p}/impressum/`}>{t(lang, 'foot.impressum')}</a></li>
+        <li><a href={altPath(path, lang)} hreflang={alt} lang={alt}><Fragment set:html={icon('translate')} /> {t(alt, 'langName')}</a></li>
+      </ul></div>
+    </div>
+    <div class="foot-small">
+      <span>© {new Date().getFullYear()} MangoClient. {t(lang, 'foot.rights')}</span>
+      <span>{t(lang, 'foot.disclaimer')}</span>
+      {wallName && <span data-wall-name data-tpl={t(lang, 'foot.wallpaper', { name: '{name}' })}>{t(lang, 'foot.wallpaper', { name: wallName })}</span>}
+    </div>
+  </div>
+</footer>

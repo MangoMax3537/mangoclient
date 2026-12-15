@@ -1,0 +1,22 @@
+---
+// Home: the three things MangoClient is about, each with a link to its page, and the Discover screen.
+import { t, icon, shot, type Lang } from '../lib/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const points = [['stack', 1, '/launcher/'], ['game-controller', 2, '/mangoconfig/'], ['lock-key', 3, '/launcher/#privacy']] as const;
+---
+<section class="sec" id="what" aria-labelledby="what-title">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <h2 id="what-title" class="sr-only">{t(lang, 'home.keyTitle')}</h2>
+        <ul class="feat key">
+          {points.map(([ic, i, href]) => (
+            <li><Fragment set:html={icon(ic)} /><h3>{t(lang, `home.key${i}.t`)}</h3><p>{t(lang, `home.key${i}.d`)} <a class="link" href={`/${lang}${href}`}>{t(lang, `home.key${i}.more`)}</a></p></li>
+          ))}
+        </ul>
+      </div>
+      <figure class="shot"><Fragment set:html={shot(lang, 'discover', t(lang, 'launcher.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
+    </div>
+  </div>
+</section>

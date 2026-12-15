@@ -1,0 +1,17 @@
+---
+// "Does MangoConfig run on my version?": the launcher's real rules, and the background it would show for that version.
+import { t, mango, walls, type Lang } from '../lib/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const shown = ['26.4', '26.3', '26.2', '26.1.2', '1.21.11', '1.21.10', '1.21.4', '1.20.6', '1.20.1', '1.19.4'].filter((v) => mango.versions.includes(v));
+const LN: Record<string, string> = { fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
+const data = JSON.stringify({ versions: mango.versions, web: mango.webMenu, mod: mango.modVersion, walls, loaders: LN,
+  s: Object.fromEntries(['mc.v.web', 'mc.v.webD', 'mc.v.noweb', 'mc.v.nowebD', 'mc.v.loader', 'mc.v.loaderD', 'mc.v.wall'].map((k) => [k, t(lang, k)])) }).replace(/</g, '\\u003c');
+---
+<form class="picker" data-picker>
+  <h3 style="font-size:var(--fs-xl)">{t(lang, 'mc.pickTitle')}</h3>
+  <fieldset><legend>{t(lang, 'mc.pickVersion')}</legend><div class="seg">{shown.map((v) => <label><input type="radio" name="mcv" value={v} checked={v === '1.21.11'} /><span>{v}</span></label>)}</div></fieldset>
+  <fieldset><legend>{t(lang, 'mc.pickLoader')}</legend><div class="seg">{Object.entries(LN).map(([l, n]) => <label><input type="radio" name="mcl" value={l} checked={l === 'fabric'} /><span>{n}</span></label>)}</div></fieldset>
+  <div class="verdict nb" aria-live="polite" data-verdict><b><span class="sq ok"></span><span data-v-title>{t(lang, 'mc.v.web')}</span></b><p data-v-text>{t(lang, 'mc.v.webD', { mod: mango.modVersion, mc: '1.21.11' })}</p><span class="wall-name" data-v-wall></span></div>
+  <script type="application/json" data-picker-data set:html={data} />
+</form>

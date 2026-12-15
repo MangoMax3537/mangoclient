@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
+import KeyPoints from '../../components/KeyPoints.astro';
+import WhoBehind from '../../components/WhoBehind.astro';
+import { t, langPaths, HERO_WALL, SITE, LINKS, release, contributors, type Lang } from '../../lib/site';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+// structured data: the app itself (Google shows name, price, OS and rating-free facts), and the site
+const jsonLd = [
+  {
+    '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MangoClient', applicationCategory: 'GameApplication', applicationSubCategory: 'Minecraft launcher',
+    operatingSystem: 'Windows 10, Windows 11, macOS 11+, Linux', softwareVersion: release.version, datePublished: release.published.slice(0, 10),
+    description: t(lang, 'meta.description'), url: `${SITE}/${lang}/`, downloadUrl: `${SITE}/${lang}/download/`, image: `${SITE}/assets/brand/512x512.png`,
+    screenshot: `${SITE}/assets/shots/${lang}/home.webp`, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, inLanguage: lang,
+    author: contributors.map((c) => ({ '@type': 'Person', name: c.login, url: c.url })),
+  },
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'MangoClient', url: `${SITE}/${lang}/`, inLanguage: lang, sameAs: [LINKS.github, LINKS.discord] },
+];
+---
+<Base lang={lang} path={`/${lang}/`} title={t(lang, 'meta.title')} description={t(lang, 'meta.description')} wallName={HERO_WALL.label} jsonLd={jsonLd}>
+  <Hero lang={lang} />
+  <KeyPoints lang={lang} />
+  <WhoBehind lang={lang} />
+</Base>

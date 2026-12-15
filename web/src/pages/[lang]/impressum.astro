@@ -1,0 +1,13 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Base from '../../layouts/Base.astro';
+import { langPaths, type Lang } from '../../lib/site';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+// the legal text: the German original word for word, and its English version
+const body = readFileSync(join(process.cwd(), `src/content/legal/impressum${lang === 'en' ? '-en' : ''}.html`), 'utf8').replace(/<!--[\s\S]*?-->\n?/, '').replace('<h2>Impressum</h2>\n', '');
+---
+<Base lang={lang} path={`/${lang}/impressum/`} current="impressum" title="Impressum · MangoClient" description="Impressum">
+  <section class="sec page-top"><div class="wrap"><div class="doc" style="padding:0"><h1>Impressum</h1><div class="prose" set:html={body} /></div></div></section>
+</Base>

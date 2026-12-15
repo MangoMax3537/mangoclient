@@ -1,0 +1,31 @@
+---
+// Skip link, the language hint (shown by site.js only when the browser speaks the other language, written in that
+// language), and the sticky header with the main navigation.
+import { t, icon, brand, other, altPath, LINKS, type Lang } from '../lib/site';
+interface Props { lang: Lang; path: string; current: string }
+const { lang, path, current } = Astro.props;
+const alt = other(lang);
+const nav = [['launcher', `/${lang}/launcher/`], ['mangoconfig', `/${lang}/mangoconfig/`], ['docs', `/${lang}/docs/`], ['changelog', `/${lang}/docs/changelog/`], ['download', `/${lang}/download/`]];
+---
+<a class="skip" href="#main">{t(lang, 'skip')}</a>
+<div class="lang-hint" lang={alt} data-lang-hint={alt} hidden>
+  <div class="wrap">
+    <Fragment set:html={icon('translate')} />
+    <span>{t(alt, 'langhint.text')}</span>
+    <a class="link" href={altPath(path, lang)} hreflang={alt} data-lang-go>{t(alt, 'langhint.go')}</a>
+    <button class="btn ghost small" type="button" data-lang-close aria-label={t(alt, 'langhint.close')} set:html={icon('x')} />
+  </div>
+</div>
+<header class="site-head" data-open="false">
+  <div class="wrap">
+    <a class="brand" href={`/${lang}/`}><img src="/assets/brand/64x64.png" width="28" height="28" alt="" />MangoClient</a>
+    <nav class="nav" id="site-nav" aria-label={t(lang, 'nav.label')}>
+      {nav.map(([k, href]) => <a href={href} aria-current={current === k ? 'page' : undefined}>{t(lang, `nav.${k}`)}</a>)}
+    </nav>
+    <button class="btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu><Fragment set:html={icon('list')} /><span>{t(lang, 'nav.menu')}</span></button>
+    <div class="head-end">
+      <a class="btn ghost small hide-sm" href={LINKS.github}><Fragment set:html={brand('github')} /><span>{t(lang, 'nav.github')}</span></a>
+      <a class="btn ghost small hide-sm" href={LINKS.discord}><Fragment set:html={brand('discord')} /><span>{t(lang, 'nav.discord')}</span></a>
+    </div>
+  </div>
+</header>

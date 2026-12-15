@@ -1,0 +1,36 @@
+---
+// The home stage: a wallpaper from the launcher's set (site.js picks another per visit), name, one line, the download for
+// the visitor's system (site.js, live from GitHub), and the real launcher window with Cosmetics over its corner.
+import { t, icon, shot, walls, HERO_WALL, release, releaseData, type Lang } from '../lib/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const wall = HERO_WALL.file;
+---
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-wall"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${wall}.webp`} srcset={`/assets/wallpapers/${wall}-800.webp 800w, /assets/wallpapers/${wall}.webp 1920w`} sizes="100vw" alt="" /></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1 id="hero-title"><img class="hero-mark" src="/assets/brand/256x256.png" width="256" height="256" alt="" />{t(lang, 'hero.title')}</h1>
+      <p class="hero-lede">{t(lang, 'hero.lede')}</p>
+      <div class="hero-actions">
+        <div class="hero-cta">
+          <a class="btn accent big" href={`/${lang}/download/`} data-primary><Fragment set:html={icon('download-simple')} /><span data-primary-label>{t(lang, 'cta.downloads')}</span></a>
+          <a class="link" href={`/${lang}/download/`} data-other>{t(lang, 'hero.other')}</a>
+        </div>
+        <ul class="facts icons" data-primary-facts>
+          <li><Fragment set:html={icon('tag')} /><span data-rel-version>{release.version}</span></li>
+          <li><Fragment set:html={icon('windows-logo')} />Windows</li>
+          <li><Fragment set:html={icon('apple-logo')} />macOS</li>
+          <li><Fragment set:html={icon('linux-logo')} />Linux</li>
+        </ul>
+      </div>
+      <p class="hero-note" data-primary-note hidden></p>
+      <script type="application/json" data-hero-data set:html={releaseData(lang)} />
+    </div>
+    <div class="hero-shots">
+      <figure class="hero-shot back" set:html={shot(lang, 'home', t(lang, 'hero.shotAlt'), { cls: 'shot-img', eager: true, sizes: '(max-width: 899px) 92vw, 52vw' })} />
+      <figure class="hero-shot front" set:html={shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'), { cls: 'shot-img', sizes: '(max-width: 899px) 60vw, 28vw' })} />
+    </div>
+  </div>
+  <div class="hero-edge step-edge" aria-hidden="true"></div>
+</section>

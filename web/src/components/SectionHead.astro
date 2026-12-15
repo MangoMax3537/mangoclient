@@ -1,0 +1,8 @@
+---
+// A section's kicker, title and lead. The first section of a sub page passes level 1, so the page has exactly one h1.
+import { icon } from '../lib/site';
+interface Props { id: string; icon: string; kicker: string; title: string; lede: string; level?: 1 | 2 }
+const { id, icon: ic, kicker, title, lede, level = 2 } = Astro.props;
+const H = level === 1 ? 'h1' : 'h2';
+---
+<div class="sec-head"><p class="kicker"><Fragment set:html={icon(ic)} />{kicker}</p><H id={id}>{title}</H><p set:html={lede} /></div>

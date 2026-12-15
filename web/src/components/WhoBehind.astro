@@ -1,0 +1,26 @@
+---
+// Home: the people behind it (GitHub contributors, avatars stored with the site), the GitHub link, and the licences.
+import { t, icon, brand, contributors, LINKS, type Lang } from '../lib/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<section class="sec gh" aria-labelledby="gh-title">
+  <div class="wrap">
+    <div class="gh-head">
+      <div class="gh-left">
+        <h2 id="gh-title">{t(lang, 'gh.title')}</h2>
+        <ul class="avatars" aria-label={t(lang, 'gh.people')}>
+          {contributors.map((c) => <li><a href={c.url} data-name={c.login} aria-label={c.login}><img src={c.avatar} width="56" height="56" alt="" loading="lazy" /></a></li>)}
+        </ul>
+        <p class="gh-bug"><Fragment set:html={icon('bug')} />{t(lang, 'gh.bug')} <a class="link" href={LINKS.issues}>{t(lang, 'gh.bugLink')}</a></p>
+      </div>
+      <a class="btn accent big" href={LINKS.github}><Fragment set:html={brand('github')} /><span>{t(lang, 'gh.cta')}</span></a>
+    </div>
+    <div class="legal">
+      <h3>{t(lang, 'gh.l.title')}</h3>
+      <p set:html={t(lang, 'gh.l.code', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.codeLink')}</a>` })} />
+      <p>{t(lang, 'gh.l.assets')}</p>
+      <p set:html={t(lang, 'gh.l.site', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.siteLink')}</a>` })} />
+    </div>
+  </div>
+</section>

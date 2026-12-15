@@ -1,0 +1,6 @@
+---
+import DocsLayout from '../../../components/DocsLayout.astro';
+import { langPaths, type Lang } from '../../../lib/site';
+export const getStaticPaths = langPaths;
+---
+<DocsLayout lang={Astro.params.lang as Lang} slug="index" />
