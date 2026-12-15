@@ -122,6 +122,16 @@ Set `MANGOCLIENT_HOME` to use a separate data directory while developing.
 
 ## License
 
-MangoClient is licensed under the MIT License.
+MangoClient is licensed under the MIT License: the code, the logo, the wallpapers and the cosmetics may be used, changed and shared.
+
+### Forks
+
+You are welcome to fork MangoClient. A fork is a different project, so please:
+
+- give it its own name and do not call it MangoClient or MangoConfig,
+- point it at your own servers: the MangoClient servers serve the official launcher and mod, and their ranks, roles and cosmetics are signed with a key only the official build trusts,
+- do not present it as the official MangoClient or as made by its team.
+
+The MIT License covers copying the code and assets; it does not grant the right to use the MangoClient name to stand for your project.
 
 MangoClient is not affiliated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.
