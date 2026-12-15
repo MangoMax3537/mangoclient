@@ -146,7 +146,31 @@ function footer(lang, wallName, path) {
 </footer>`;
 }
 
-const page = (file, html) => { const f = join(OUT, file); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); };
+// loader and Modrinth names in running text get their logo in front, like in the launcher. Only text between tags inside
+// <main> is touched (never attributes, code, scripts); Vanilla gets the launcher's own fallback, a cube.
+const MARKS = {
+  NeoForge: '<img class="mark" src="/assets/loaders/neoforge.png" width="16" height="16" alt="">',
+  Forge: '<img class="mark" src="/assets/loaders/forge.svg" width="16" height="16" alt="">',
+  Fabric: '<img class="mark" src="/assets/loaders/fabric.png" width="16" height="16" alt="">',
+  Quilt: '<img class="mark" src="/assets/loaders/quilt.png" width="16" height="16" alt="">',
+};
+function markNames(html) {
+  const a = html.indexOf('<main'); const b = html.lastIndexOf('</main>');
+  if (a < 0 || b < 0) return html;
+  const parts = html.slice(a, b).split(/(<[^>]+>)/);
+  let skip = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.startsWith('<')) { if (/^<(code|pre|script|kbd|title|figcaption|h1)\b/.test(p)) skip++; else if (/^<\/(code|pre|script|kbd|title|figcaption|h1)>/.test(p)) skip--; continue; }
+    if (skip > 0 || !p.trim()) continue;
+    parts[i] = p.replace(/\b(NeoForge|Forge|Fabric|Quilt|Vanilla|Modrinth)\b(?! API)/g, (m) => {
+      const mk = m === 'Vanilla' ? icon('cube', 'icon mark') : m === 'Modrinth' ? brand('modrinth').replace('class="icon brand"', 'class="icon brand mark modrinth"') : MARKS[m];
+      return `<span class="named">${mk}${m}</span>`;
+    });
+  }
+  return html.slice(0, a) + parts.join('') + html.slice(b);
+}
+const page = (file, html) => { html = markNames(html); const f = join(OUT, file); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); };
 
 // ---------------------------------------------------------------------------------------------------- home
 const OS = { windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' };
