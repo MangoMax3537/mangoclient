@@ -7,150 +7,217 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/go-webauthn/webauthn/protocol"
-	"github.com/go-webauthn/webauthn/webauthn"
+	"golang.org/x/crypto/bcrypt"
 )
 
 /*
 The team panel on its own host (intern.mangoclient.com).
 
-Who may sign in is decided by the in-game ranks: Owner and Support. There are
-no passwords. Signing in takes two proofs:
+Logins are made in the panel: an owner or engineer creates one with a name, a
+role (Owner, Engineer, Support) and a start password. On the first sign-in the
+person picks their own password and sets up two-factor codes with any
+authenticator app (Google Authenticator, Aegis, 1Password ...). From then on a
+sign-in is name + password + the six-digit code.
 
- 1. The Minecraft account. The browser shows a short code; the team member
-    types it into the launcher, which proves its account to us the way a
-    Minecraft server checks a player at join (Mojang's session server). Only
-    then does the browser learn whose sign-in it is.
- 2. A passkey (fingerprint, Windows Hello, phone, security key), bound to this
-    host so a look-alike site cannot use it. Someone with no passkey yet
-    registers one at this step; that is the only moment the Minecraft account
-    alone is enough, and it is logged.
+The very first login comes from the server's environment: MANGO_ADMIN_LOGIN
+(name, default "admin") and MANGO_ADMIN_PASSWORD, made an owner once while no
+login exists at all. It too must set a new password and 2FA on first use.
 
-Sessions are random tokens; the database keeps only their SHA-256. A session
-dies after 12 hours, after 2 idle hours, on sign-out, or the moment its owner
-loses the Owner / Support rank. Every change goes into the audit log.
+Passwords are kept as bcrypt hashes; sessions as SHA-256 of a random token. A
+session dies after 12 hours, after 2 idle hours, on sign-out, or when its login
+is disabled, deleted, demoted below the panel or has its password reset.
+Wrong passwords or codes slow the guesser down per address and per login.
+Every change goes into the audit log.
 
-Support may see everything and hand out or take back Mango+. Owner may also
-change Owner and Support, reset someone's passkeys, and read the audit log.
+Rights follow the login's role: Support sees everything and hands out Mango+
+and custom roles; Engineer also the higher ranks except Owner, manages roles
+and Support / Engineer logins; Owner everything.
 */
 
 const (
-	loginLife      = 5 * time.Minute
+	loginLife      = 10 * time.Minute
 	sessionMaxLife = 12 * time.Hour
 	sessionIdle    = 2 * time.Hour
 	sessionCookie  = "__Host-mango_intern"
 	loginCookie    = "__Host-mango_login"
-	codeAlphabet   = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O, 1/I
 	pendingCap     = 2000
+	minPassword    = 12
+	failLimit      = 8 // per login before it locks for a while
 )
 
 type Intern struct {
-	host   string // intern.mangoclient.com (or localhost:port in dev)
-	origin string // https://intern.mangoclient.com
-	dev    bool   // plain http on localhost, for testing on a laptop
+	host   string
+	origin string
+	dev    bool
 	db     *sql.DB
-	wa     *webauthn.WebAuthn
 
 	mu      sync.Mutex
 	pending map[string]*pendingLogin // by browser secret
-	byCode  map[string]*pendingLogin
-	adding  map[string]*webauthn.SessionData // passkey being added while signed in, by session hash
-	codeLim *ipLimiter
 	authLim *ipLimiter
 }
 
 type pendingLogin struct {
 	secret   string
-	code     string
+	login    string
 	expires  time.Time
-	serverID string
-	tries    int
-	uuid     string // set once the launcher proved the account
-	name     string
-	ceremony *webauthn.SessionData
-	register bool
+	pwOK     bool   // password checked
+	newPW    bool   // must set a new password first
+	setup    string // TOTP secret being set up
+	attempts int
 }
 
-// staffUser is what the passkey library needs to know about a team member.
-type staffUser struct {
-	uuid  string
-	name  string
-	creds []webauthn.Credential
+type account struct {
+	Login     string    `json:"login"`
+	Role      string    `json:"role"`
+	TwoFA     bool      `json:"twoFactor"`
+	MustReset bool      `json:"mustChangePassword"`
+	Disabled  bool      `json:"disabled"`
+	Created   time.Time `json:"created"`
+	CreatedBy string    `json:"createdBy"`
+	LastLogin time.Time `json:"lastLogin"`
+	hash      string
+	secret    string
+	lastStep  int64
+	fails     int
+	lockUntil time.Time
 }
 
-func (u staffUser) WebAuthnID() []byte                         { b, _ := hex.DecodeString(u.uuid); return b }
-func (u staffUser) WebAuthnName() string                       { return u.name }
-func (u staffUser) WebAuthnDisplayName() string                { return u.name }
-func (u staffUser) WebAuthnCredentials() []webauthn.Credential { return u.creds }
+const accountSchema = `
+CREATE TABLE IF NOT EXISTS staff (
+	login      TEXT PRIMARY KEY,
+	role       TEXT NOT NULL,
+	pw_hash    TEXT NOT NULL,
+	must_reset INTEGER NOT NULL DEFAULT 1,
+	totp       TEXT NOT NULL DEFAULT '',
+	last_step  INTEGER NOT NULL DEFAULT 0,
+	fails      INTEGER NOT NULL DEFAULT 0,
+	lock_until INTEGER NOT NULL DEFAULT 0,
+	disabled   INTEGER NOT NULL DEFAULT 0,
+	created    INTEGER NOT NULL,
+	created_by TEXT NOT NULL DEFAULT '',
+	last_login INTEGER NOT NULL DEFAULT 0
+);`
 
 func NewIntern(host string, dev bool, db *sql.DB) (*Intern, error) {
+	if _, err := db.Exec(accountSchema); err != nil {
+		return nil, err
+	}
 	scheme := "https://"
 	if dev {
 		scheme = "http://"
 	}
-	rpid := host
-	if i := strings.LastIndex(rpid, ":"); i >= 0 {
-		rpid = rpid[:i]
-	}
-	wa, err := webauthn.New(&webauthn.Config{
-		RPID:          rpid,
-		RPDisplayName: "MangoClient Intern",
-		RPOrigins:     []string{scheme + host},
-	})
-	if err != nil {
-		return nil, err
-	}
 	return &Intern{
-		host: host, origin: scheme + host, dev: dev, db: db, wa: wa,
-		pending: map[string]*pendingLogin{}, byCode: map[string]*pendingLogin{}, adding: map[string]*webauthn.SessionData{},
-		codeLim: newIPLimiter(20, 10, 10_000), authLim: newIPLimiter(30, 15, 10_000),
+		host: host, origin: scheme + host, dev: dev, db: db,
+		pending: map[string]*pendingLogin{},
+		authLim: newIPLimiter(30, 10, 10_000),
 	}, nil
 }
 
-// EnsureOwner makes sure the owner named in the environment holds the Owner
-// rank, so the very first sign-in is possible.
-func (in *Intern) EnsureOwner(uuid string) {
-	if normaliseUUID(uuid) != "" {
-		ApplyStaffEnv(in.db, "owner:"+uuid)
+// Bootstrap makes the first login from the environment, once, while there is
+// no login at all.
+func (in *Intern) Bootstrap(login, password string) {
+	var n int
+	_ = in.db.QueryRow(`SELECT COUNT(*) FROM staff`).Scan(&n)
+	if n > 0 {
+		return
 	}
+	if password == "" {
+		log.Print("intern: no login exists and MANGO_ADMIN_PASSWORD is unset - nobody can sign in")
+		return
+	}
+	login = cleanLogin(login)
+	if login == "" {
+		login = "admin"
+	}
+	if err := in.createAccount(login, "owner", password, "env"); err != nil {
+		log.Printf("intern: first login: %v", err)
+		return
+	}
+	Audit(in.db, "env", "staff.create", login, map[string]string{"role": "owner"}, "")
+	log.Printf("intern: first login %q created from the environment (owner); it must set a new password and 2FA", login)
+}
+
+var loginRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{1,31}$`)
+
+func cleanLogin(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if !loginRe.MatchString(s) {
+		return ""
+	}
+	return s
+}
+
+func (in *Intern) createAccount(login, role, password, by string) error {
+	if !panelRole(role) {
+		return errors.New("role: owner, engineer or support")
+	}
+	if len(password) < minPassword {
+		return errors.New("password: at least 12 characters")
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	if err != nil {
+		return err
+	}
+	_, err = in.db.Exec(`INSERT INTO staff (login, role, pw_hash, must_reset, created, created_by) VALUES (?, ?, ?, 1, ?, ?)`,
+		login, role, string(hash), time.Now().Unix(), by)
+	if err != nil && strings.Contains(err.Error(), "UNIQUE") {
+		return errors.New("this login exists already")
+	}
+	return err
+}
+
+func (in *Intern) account(login string) (*account, bool) {
+	var a account
+	var must, dis int
+	var created, last, lock int64
+	err := in.db.QueryRow(`SELECT login, role, pw_hash, must_reset, totp, last_step, fails, lock_until, disabled, created, created_by, last_login FROM staff WHERE login = ?`, login).
+		Scan(&a.Login, &a.Role, &a.hash, &must, &a.secret, &a.lastStep, &a.fails, &lock, &dis, &created, &a.CreatedBy, &last)
+	if err != nil {
+		return nil, false
+	}
+	a.MustReset, a.Disabled, a.TwoFA = must == 1, dis == 1, a.secret != ""
+	a.Created, a.lockUntil = time.Unix(created, 0), time.Unix(lock, 0)
+	if last > 0 {
+		a.LastLogin = time.Unix(last, 0)
+	}
+	return &a, true
 }
 
 func (in *Intern) Handler() http.Handler {
 	mux := http.NewServeMux()
-	// the launcher (no cookies, no browser)
-	mux.Handle("/api/device/challenge", in.limit(in.codeLim, method(http.MethodPost, http.HandlerFunc(in.deviceChallenge))))
-	mux.Handle("/api/device/confirm", in.limit(in.codeLim, method(http.MethodPost, http.HandlerFunc(in.deviceConfirm))))
-	// the browser, before a session
-	mux.Handle("/api/login/start", in.limit(in.authLim, in.browser(method(http.MethodPost, http.HandlerFunc(in.loginStart)))))
+	lim := func(h http.Handler) http.Handler { return in.authLim.wrap(h) }
+	// signing in, step by step
 	mux.Handle("/api/login/status", in.browser(method(http.MethodGet, http.HandlerFunc(in.loginStatus))))
-	mux.Handle("/api/login/passkey/options", in.limit(in.authLim, in.browser(method(http.MethodPost, http.HandlerFunc(in.passkeyOptions)))))
-	mux.Handle("/api/login/passkey/finish", in.limit(in.authLim, in.browser(method(http.MethodPost, http.HandlerFunc(in.passkeyFinish)))))
+	mux.Handle("/api/login", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginPassword)))))
+	mux.Handle("/api/login/password", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginNewPassword)))))
+	mux.Handle("/api/login/setup", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginSetup)))))
+	mux.Handle("/api/login/code", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginCode)))))
+	mux.Handle("/api/login/cancel", in.browser(method(http.MethodPost, http.HandlerFunc(in.loginCancel))))
 	// signed in
 	mux.Handle("/api/logout", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.logout)))))
 	mux.Handle("/api/me", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(in.me)))))
-	mux.Handle("/api/me/passkeys/options", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.addPasskeyOptions)))))
-	mux.Handle("/api/me/passkeys/finish", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.addPasskeyFinish)))))
-	mux.Handle("/api/me/passkeys/remove", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.removePasskey)))))
+	mux.Handle("/api/me/password", lim(in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.changePassword))))))
 	mux.Handle("/api/me/sessions/revoke", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.revokeSessions)))))
 	mux.Handle("/api/overview", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminOverview)))))
+	mux.Handle("/api/activity", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminActivity)))))
 	mux.Handle("/api/live", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminLive)))))
 	mux.Handle("/api/players", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminPlayers)))))
-	mux.Handle("/api/activity", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminActivity)))))
 	mux.Handle("/api/installs", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminInstalls)))))
 	mux.Handle("/api/system", in.browser(in.signedIn(levelEngineer, method(http.MethodGet, http.HandlerFunc(handleAdminSystem)))))
 	mux.Handle("/api/ranks", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.ranksAPI)))))
 	mux.Handle("/api/roles", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.rolesAPI)))))
-	mux.Handle("/api/staff/reset", in.browser(in.signedIn(levelEngineer, method(http.MethodPost, http.HandlerFunc(in.resetStaff)))))
+	mux.Handle("/api/staff", in.browser(in.signedIn(levelEngineer, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.staffAPI)))))
 	mux.Handle("/api/audit", in.browser(in.signedIn(levelEngineer, method(http.MethodGet, http.HandlerFunc(in.audit)))))
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", methods([]string{http.MethodGet, http.MethodHead}, http.HandlerFunc(handleInternSite)))
@@ -164,7 +231,7 @@ func internHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self)")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Robots-Tag", "noindex, nofollow")
@@ -175,28 +242,32 @@ func internHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// internFiles is everything the panel page loads; nothing else is served.
+var internFiles = map[string]bool{
+	"admin.html": true, "admin.js": true, "admin.css": true, "icon.png": true,
+	"mango-owner.png": true, "mango-engineer.png": true, "mango-support.png": true, "mango-mangoplus.png": true, "mango-member.png": true,
+	"fonts/inter-latin.woff2": true, "fonts/bricolage-latin.woff2": true,
+	"fonts/jetbrains-mono-latin-400-normal.woff2": true, "fonts/jetbrains-mono-latin-500-normal.woff2": true,
+}
+
 func handleInternSite(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/")
-	switch path {
-	case "", "index.html":
+	if path == "" || path == "index.html" {
 		path = "admin.html"
-	case "admin.html", "admin.js", "admin.css", "icon.png", "webauthn.js",
-		"mango-owner.png", "mango-engineer.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png",
-		"fonts/inter-latin.woff2", "fonts/bricolage-latin.woff2",
-		"fonts/jetbrains-mono-latin-400-normal.woff2", "fonts/jetbrains-mono-latin-500-normal.woff2":
-	default:
+	}
+	wallpaper := strings.HasPrefix(path, "wallpapers/") && strings.HasSuffix(path, ".webp") && !strings.Contains(path, "..")
+	if !internFiles[path] && !wallpaper {
 		http.NotFound(w, r)
 		return
+	}
+	if wallpaper || strings.HasPrefix(path, "fonts/") {
+		w.Header().Set("Cache-Control", "public, max-age=604800")
 	}
 	serveEmbedded(w, r, path)
 }
 
-func (in *Intern) limit(l *ipLimiter, next http.Handler) http.Handler {
-	return l.wrap(next)
-}
-
-// browser guards everything a page calls: right host, HTTPS (outside dev), and
-// for POST the page's own origin with a JSON body (no form can forge that).
+// browser guards everything a page calls: HTTPS (outside dev), and for POST the
+// page's own origin with a JSON body (no form on another site can forge that).
 func (in *Intern) browser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !in.dev && r.TLS == nil {
@@ -218,16 +289,14 @@ func (in *Intern) browser(next http.Handler) http.Handler {
 }
 
 func (in *Intern) setCookie(w http.ResponseWriter, name, value string, life time.Duration) {
-	c := &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: int(life.Seconds())}
-	if in.dev { // browsers allow Secure cookies on http://localhost, but not the __Host- prefix rules everywhere; keep it simple
-		c.Secure = false
-	}
+	c := &http.Cookie{Name: in.cookieName(name), Value: value, Path: "/", HttpOnly: true, Secure: !in.dev, SameSite: http.SameSiteStrictMode, MaxAge: int(life.Seconds())}
 	if life < 0 {
 		c.MaxAge = -1
 	}
 	http.SetCookie(w, c)
 }
 
+// __Host- cookies need HTTPS; a laptop test on http://localhost drops the prefix.
 func (in *Intern) cookieName(name string) string {
 	if in.dev {
 		return strings.TrimPrefix(name, "__Host-")
@@ -240,143 +309,12 @@ func hashToken(t string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func newCode() string {
-	b := make([]byte, 8)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-	for i := range b {
-		b[i] = codeAlphabet[int(b[i])%len(codeAlphabet)] // 256 % 32 == 0: no bias
-	}
-	return string(b)
-}
-
-func normaliseCode(s string) string {
-	s = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(s))
-	if len(s) != 8 {
-		return ""
-	}
-	for _, c := range s {
-		if !strings.ContainsRune(codeAlphabet, c) {
-			return ""
-		}
-	}
-	return s
-}
-
 func (in *Intern) pruneLocked(now time.Time) {
 	for k, p := range in.pending {
 		if now.After(p.expires) {
 			delete(in.pending, k)
-			delete(in.byCode, p.code)
 		}
 	}
-}
-
-// --- the launcher's half ------------------------------------------------------
-
-func (in *Intern) deviceChallenge(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Code string `json:"code"`
-	}
-	if !readJSON(w, r, &body) {
-		return
-	}
-	code := normaliseCode(body.Code)
-	in.mu.Lock()
-	defer in.mu.Unlock()
-	in.pruneLocked(time.Now())
-	p := in.byCode[code]
-	if code == "" || p == nil || p.uuid != "" {
-		fail(w, http.StatusNotFound, "code unknown or expired")
-		return
-	}
-	if p.tries >= 5 {
-		fail(w, http.StatusTooManyRequests, "too many tries for this code")
-		return
-	}
-	p.tries++
-	p.serverID = randomToken()[:40]
-	writeJSON(w, map[string]string{"serverId": p.serverID})
-}
-
-func (in *Intern) deviceConfirm(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Code     string `json:"code"`
-		Name     string `json:"name"`
-		ServerID string `json:"serverId"`
-	}
-	if !readJSON(w, r, &body) {
-		return
-	}
-	code := normaliseCode(body.Code)
-	name := clip(body.Name, 16)
-	in.mu.Lock()
-	p := in.byCode[code]
-	if code == "" || p == nil || time.Now().After(p.expires) || p.uuid != "" {
-		in.mu.Unlock()
-		fail(w, http.StatusNotFound, "code unknown or expired")
-		return
-	}
-	if p.serverID == "" || body.ServerID != p.serverID || name == "" {
-		in.mu.Unlock()
-		fail(w, http.StatusBadRequest, "ask for a challenge first")
-		return
-	}
-	serverID := p.serverID
-	p.serverID = "" // one use
-	in.mu.Unlock()
-
-	uuid, err := hasJoined(name, serverID)
-	if err != nil || uuid == "" {
-		fail(w, http.StatusForbidden, "Mojang could not confirm this account")
-		return
-	}
-	uuid = normaliseUUID(uuid)
-	role := ranks.Of(uuid)
-	if !panelRole(role) {
-		Audit(in.db, uuid, "login.denied", uuid, map[string]string{"name": name}, clientIP(r))
-		fail(w, http.StatusForbidden, "this account is not on the team")
-		return
-	}
-	in.mu.Lock()
-	if cur := in.byCode[code]; cur == p && time.Now().Before(p.expires) {
-		p.uuid, p.name = uuid, name
-	}
-	in.mu.Unlock()
-	Audit(in.db, uuid, "login.account", uuid, map[string]string{"name": name}, clientIP(r))
-	writeJSON(w, map[string]any{"ok": true, "name": name, "role": role})
-}
-
-// --- the browser's half -------------------------------------------------------
-
-func (in *Intern) loginStart(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
-	in.mu.Lock()
-	in.pruneLocked(now)
-	if len(in.pending) >= pendingCap {
-		in.mu.Unlock()
-		fail(w, http.StatusServiceUnavailable, "too many sign-ins at once, try again in a minute")
-		return
-	}
-	if c, err := r.Cookie(in.cookieName(loginCookie)); err == nil { // a fresh code replaces this browser's old one
-		if old := in.pending[c.Value]; old != nil {
-			delete(in.byCode, old.code)
-			delete(in.pending, c.Value)
-		}
-	}
-	p := &pendingLogin{secret: randomToken(), expires: now.Add(loginLife)}
-	for {
-		p.code = newCode()
-		if in.byCode[p.code] == nil {
-			break
-		}
-	}
-	in.pending[p.secret] = p
-	in.byCode[p.code] = p
-	in.mu.Unlock()
-	in.setCookie(w, in.cookieName(loginCookie), p.secret, loginLife)
-	writeJSON(w, map[string]any{"code": p.code[:4] + "-" + p.code[4:], "expires": p.expires})
 }
 
 func (in *Intern) pendingFor(r *http.Request) *pendingLogin {
@@ -393,192 +331,289 @@ func (in *Intern) pendingFor(r *http.Request) *pendingLogin {
 	return p
 }
 
+func (in *Intern) dropPending(w http.ResponseWriter, p *pendingLogin) {
+	in.mu.Lock()
+	delete(in.pending, p.secret)
+	in.mu.Unlock()
+	in.setCookie(w, loginCookie, "", -1)
+}
+
+// --- signing in -------------------------------------------------------------------
+
+// next says what the sign-in needs now, and everything the page shows for it.
+func (in *Intern) next(p *pendingLogin) map[string]any {
+	a, ok := in.account(p.login)
+	if !ok {
+		return map[string]any{"state": "none"}
+	}
+	in.mu.Lock()
+	newPW := p.newPW
+	in.mu.Unlock()
+	switch {
+	case newPW:
+		return map[string]any{"state": "password", "login": a.Login}
+	case !a.TwoFA:
+		in.mu.Lock()
+		if p.setup == "" {
+			p.setup = newTOTPSecret()
+		}
+		secret := p.setup
+		in.mu.Unlock()
+		uri := totpURI(a.Login, secret)
+		svg, _ := qrSVG(uri)
+		return map[string]any{"state": "setup", "login": a.Login, "secret": secret, "uri": uri,
+			"qr": "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg))}
+	default:
+		return map[string]any{"state": "code", "login": a.Login}
+	}
+}
+
 func (in *Intern) loginStatus(w http.ResponseWriter, r *http.Request) {
 	if s := in.session(r); s != nil {
 		writeJSON(w, map[string]any{"state": "signedin"})
 		return
 	}
 	p := in.pendingFor(r)
-	if p == nil {
+	if p == nil || !p.pwOK {
 		writeJSON(w, map[string]any{"state": "none"})
 		return
 	}
+	writeJSON(w, in.next(p))
+}
+
+// bad counts a wrong password or code against the login and locks it for a
+// while after failLimit misses in a row.
+func (in *Intern) bad(a *account, r *http.Request, what string) {
+	fails := a.fails + 1
+	lock := int64(0)
+	if fails >= failLimit {
+		lock = time.Now().Add(time.Duration(fails-failLimit+1) * 5 * time.Minute).Unix()
+	}
+	_, _ = in.db.Exec(`UPDATE staff SET fails = ?, lock_until = ? WHERE login = ?`, fails, lock, a.Login)
+	Audit(in.db, a.Login, what, a.Login, map[string]int{"fails": fails}, clientIP(r))
+}
+
+// dummyHash makes an unknown login cost the same bcrypt work as a known one.
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("no such login, same work"), 12)
+
+func (in *Intern) loginPassword(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Login    string `json:"login"`
+		Password string `json:"password"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	a, ok := in.account(cleanLogin(body.Login))
+	if !ok {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(body.Password))
+		fail(w, http.StatusUnauthorized, "wrong login or password")
+		return
+	}
+	if time.Now().Before(a.lockUntil) {
+		fail(w, http.StatusTooManyRequests, "too many wrong tries; this login is locked for a few minutes")
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(a.hash), []byte(body.Password)) != nil {
+		in.bad(a, r, "login.password.failed")
+		fail(w, http.StatusUnauthorized, "wrong login or password")
+		return
+	}
+	if a.Disabled {
+		fail(w, http.StatusForbidden, "this login is disabled")
+		return
+	}
+	now := time.Now()
 	in.mu.Lock()
-	uuid, name := p.uuid, p.name
+	in.pruneLocked(now)
+	if len(in.pending) >= pendingCap {
+		in.mu.Unlock()
+		fail(w, http.StatusServiceUnavailable, "too many sign-ins at once, try again in a minute")
+		return
+	}
+	if c, err := r.Cookie(in.cookieName(loginCookie)); err == nil {
+		delete(in.pending, c.Value)
+	}
+	p := &pendingLogin{secret: randomToken(), login: a.Login, expires: now.Add(loginLife), pwOK: true, newPW: a.MustReset}
+	in.pending[p.secret] = p
 	in.mu.Unlock()
-	if uuid == "" {
-		writeJSON(w, map[string]any{"state": "waiting", "expires": p.expires})
-		return
-	}
-	writeJSON(w, map[string]any{"state": "account", "name": name, "role": ranks.Of(uuid), "hasPasskey": len(in.credentials(uuid)) > 0})
+	in.setCookie(w, loginCookie, p.secret, loginLife)
+	writeJSON(w, in.next(p))
 }
 
-func (in *Intern) credentials(uuid string) []webauthn.Credential {
-	rows, err := in.db.Query(`SELECT credential FROM passkeys WHERE uuid = ?`, uuid)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-	var out []webauthn.Credential
-	for rows.Next() {
-		var raw string
-		var c webauthn.Credential
-		if rows.Scan(&raw) == nil && json.Unmarshal([]byte(raw), &c) == nil {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
-func (in *Intern) user(uuid, name string) staffUser {
-	return staffUser{uuid: uuid, name: name, creds: in.credentials(uuid)}
-}
-
-func (in *Intern) passkeyOptions(w http.ResponseWriter, r *http.Request) {
+func (in *Intern) loginNewPassword(w http.ResponseWriter, r *http.Request) {
 	p := in.pendingFor(r)
-	if p == nil || p.uuid == "" {
-		fail(w, http.StatusUnauthorized, "confirm the code in the launcher first")
-		return
-	}
-	u := in.user(p.uuid, p.name)
-	var options any
-	var data *webauthn.SessionData
-	var err error
-	register := len(u.creds) == 0
-	if register {
-		options, data, err = in.wa.BeginRegistration(u,
-			webauthn.WithResidentKeyRequirement(protocol.ResidentKeyRequirementPreferred),
-			webauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{UserVerification: protocol.VerificationRequired, ResidentKey: protocol.ResidentKeyRequirementPreferred}))
-	} else {
-		options, data, err = in.wa.BeginLogin(u, webauthn.WithUserVerification(protocol.VerificationRequired))
-	}
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "passkey: "+err.Error())
-		return
-	}
-	in.mu.Lock()
-	p.ceremony, p.register = data, register
-	in.mu.Unlock()
-	writeJSON(w, map[string]any{"mode": map[bool]string{true: "register", false: "login"}[register], "options": options})
-}
-
-func (in *Intern) passkeyFinish(w http.ResponseWriter, r *http.Request) {
-	p := in.pendingFor(r)
-	if p == nil || p.uuid == "" || p.ceremony == nil {
+	if p == nil || !p.pwOK || !p.newPW {
 		fail(w, http.StatusUnauthorized, "start again")
 		return
 	}
-	in.mu.Lock()
-	data, register, uuid, name := *p.ceremony, p.register, p.uuid, p.name
-	p.ceremony = nil // one try per ceremony
-	in.mu.Unlock()
-	role := ranks.Of(uuid)
-	if !panelRole(role) {
-		fail(w, http.StatusForbidden, "this account is not on the team")
+	var body struct {
+		Password string `json:"password"`
+	}
+	if !readJSON(w, r, &body) {
 		return
 	}
-	u := in.user(uuid, name)
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-	if register {
-		if len(u.creds) > 0 { // someone registered meanwhile: never a second first passkey
-			fail(w, http.StatusConflict, "this account already has a passkey")
-			return
-		}
-		cred, err := in.wa.FinishRegistration(u, data, r)
-		if err != nil {
-			Audit(in.db, uuid, "passkey.register.failed", uuid, map[string]string{"error": errText(err)}, clientIP(r))
-			fail(w, http.StatusBadRequest, "the passkey was not accepted")
-			return
-		}
-		if err := in.storeCredential(uuid, cred, "Passkey 1"); err != nil {
-			fail(w, http.StatusInternalServerError, "could not save the passkey")
-			return
-		}
-		Audit(in.db, uuid, "passkey.register.first", uuid, nil, clientIP(r))
-	} else {
-		cred, err := in.wa.FinishLogin(u, data, r)
-		if err != nil {
-			Audit(in.db, uuid, "login.passkey.failed", uuid, map[string]string{"error": errText(err)}, clientIP(r))
-			fail(w, http.StatusUnauthorized, "the passkey did not match")
-			return
-		}
-		if cred.Authenticator.CloneWarning {
-			Audit(in.db, uuid, "passkey.clone-warning", uuid, nil, clientIP(r))
-			fail(w, http.StatusUnauthorized, "this passkey looks copied; sign-in refused")
-			return
-		}
-		in.updateCredential(uuid, cred)
+	a, ok := in.account(p.login)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "start again")
+		return
 	}
+	if err := checkPassword(body.Password, a.Login); err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(a.hash), []byte(body.Password)) == nil {
+		fail(w, http.StatusBadRequest, "pick a password other than the start password")
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(body.Password), 12)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "could not save the password")
+		return
+	}
+	_, _ = in.db.Exec(`UPDATE staff SET pw_hash = ?, must_reset = 0 WHERE login = ?`, string(hash), a.Login)
 	in.mu.Lock()
-	delete(in.byCode, p.code)
-	delete(in.pending, p.secret)
+	p.newPW = false
 	in.mu.Unlock()
-	in.setCookie(w, in.cookieName(loginCookie), "", -1)
-	in.startSession(w, r, uuid)
-	Audit(in.db, uuid, "login", uuid, map[string]string{"name": name, "role": role}, clientIP(r))
+	Audit(in.db, a.Login, "password.set", a.Login, nil, clientIP(r))
+	writeJSON(w, in.next(p))
+}
+
+func checkPassword(pw, login string) error {
+	if len([]rune(pw)) < minPassword {
+		return errors.New("password: at least 12 characters")
+	}
+	if len(pw) > 200 {
+		return errors.New("password: at most 200 characters")
+	}
+	if strings.Contains(strings.ToLower(pw), login) {
+		return errors.New("password: must not contain the login name")
+	}
+	return nil
+}
+
+func (in *Intern) loginSetup(w http.ResponseWriter, r *http.Request) {
+	p := in.pendingFor(r)
+	if p == nil || !p.pwOK || p.newPW || p.setup == "" {
+		fail(w, http.StatusUnauthorized, "start again")
+		return
+	}
+	var body struct {
+		Code string `json:"code"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	a, ok := in.account(p.login)
+	if !ok || a.TwoFA {
+		fail(w, http.StatusConflict, "2FA is already set up for this login")
+		return
+	}
+	step, good := checkTOTP(p.setup, body.Code, 0, time.Now())
+	if !good {
+		in.mu.Lock()
+		p.attempts++
+		tooMany := p.attempts >= 6
+		in.mu.Unlock()
+		if tooMany {
+			in.dropPending(w, p)
+			fail(w, http.StatusTooManyRequests, "too many wrong codes, sign in again")
+			return
+		}
+		fail(w, http.StatusUnauthorized, "wrong code - check the time on your phone")
+		return
+	}
+	_, _ = in.db.Exec(`UPDATE staff SET totp = ?, last_step = ? WHERE login = ? AND totp = ''`, p.setup, step, a.Login)
+	Audit(in.db, a.Login, "2fa.setup", a.Login, nil, clientIP(r))
+	in.finish(w, r, p, a)
+}
+
+func (in *Intern) loginCode(w http.ResponseWriter, r *http.Request) {
+	p := in.pendingFor(r)
+	if p == nil || !p.pwOK || p.newPW {
+		fail(w, http.StatusUnauthorized, "start again")
+		return
+	}
+	var body struct {
+		Code string `json:"code"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	a, ok := in.account(p.login)
+	if !ok || !a.TwoFA {
+		fail(w, http.StatusUnauthorized, "start again")
+		return
+	}
+	if time.Now().Before(a.lockUntil) {
+		fail(w, http.StatusTooManyRequests, "too many wrong tries; this login is locked for a few minutes")
+		return
+	}
+	step, good := checkTOTP(a.secret, body.Code, a.lastStep, time.Now())
+	if !good {
+		in.bad(a, r, "login.code.failed")
+		fail(w, http.StatusUnauthorized, "wrong code")
+		return
+	}
+	// the step is stored only if it is newer: two tabs cannot use one code twice
+	res, err := in.db.Exec(`UPDATE staff SET last_step = ? WHERE login = ? AND last_step < ?`, step, a.Login, step)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "try again")
+		return
+	}
+	if k, _ := res.RowsAffected(); k == 0 {
+		fail(w, http.StatusUnauthorized, "this code was used already, wait for the next one")
+		return
+	}
+	in.finish(w, r, p, a)
+}
+
+func (in *Intern) finish(w http.ResponseWriter, r *http.Request, p *pendingLogin, a *account) {
+	in.dropPending(w, p)
+	_, _ = in.db.Exec(`UPDATE staff SET fails = 0, lock_until = 0, last_login = ? WHERE login = ?`, time.Now().Unix(), a.Login)
+	in.startSession(w, r, a.Login)
+	Audit(in.db, a.Login, "login", a.Login, map[string]string{"role": a.Role}, clientIP(r))
 	writeJSON(w, map[string]any{"ok": true})
 }
 
-func errText(err error) string {
-	var pe *protocol.Error
-	if errors.As(err, &pe) {
-		return pe.Type + ": " + pe.Details
+func (in *Intern) loginCancel(w http.ResponseWriter, r *http.Request) {
+	if p := in.pendingFor(r); p != nil {
+		in.dropPending(w, p)
 	}
-	return err.Error()
-}
-
-func credID(c *webauthn.Credential) string { return base64.RawURLEncoding.EncodeToString(c.ID) }
-
-func (in *Intern) storeCredential(uuid string, c *webauthn.Credential, name string) error {
-	raw, err := json.Marshal(c)
-	if err != nil {
-		return err
-	}
-	_, err = in.db.Exec(`INSERT INTO passkeys (id, uuid, name, credential, created, last_used) VALUES (?, ?, ?, ?, ?, ?)`,
-		credID(c), uuid, name, string(raw), time.Now().Unix(), time.Now().Unix())
-	return err
-}
-
-func (in *Intern) updateCredential(uuid string, c *webauthn.Credential) {
-	raw, err := json.Marshal(c)
-	if err != nil {
-		return
-	}
-	_, _ = in.db.Exec(`UPDATE passkeys SET credential = ?, last_used = ? WHERE id = ? AND uuid = ?`, string(raw), time.Now().Unix(), credID(c), uuid)
+	writeJSON(w, map[string]any{"ok": true})
 }
 
 // --- sessions -------------------------------------------------------------------
 
 type session struct {
-	hash string
-	uuid string
-	role string
-	name string
+	hash  string
+	login string
+	role  string
 }
 
-func (in *Intern) startSession(w http.ResponseWriter, r *http.Request, uuid string) {
+func (in *Intern) startSession(w http.ResponseWriter, r *http.Request, login string) {
 	token := randomToken()
 	now := time.Now()
 	_, err := in.db.Exec(`INSERT INTO sessions (hash, uuid, created, expires, seen, ip, agent) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		hashToken(token), uuid, now.Unix(), now.Add(sessionMaxLife).Unix(), now.Unix(), clientIP(r), clip(r.UserAgent(), 200))
+		hashToken(token), login, now.Unix(), now.Add(sessionMaxLife).Unix(), now.Unix(), clientIP(r), clip(r.UserAgent(), 200))
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "could not start a session")
 		return
 	}
-	in.setCookie(w, in.cookieName(sessionCookie), token, sessionMaxLife)
+	in.setCookie(w, sessionCookie, token, sessionMaxLife)
 }
 
-// session is the signed-in team member behind this request, or nil. The rank is
-// read live: taking someone's rank away signs them out on their next click.
+// session is the signed-in login behind this request, or nil. Role and state
+// are read live: disabling or demoting a login ends its sessions at once.
 func (in *Intern) session(r *http.Request) *session {
 	c, err := r.Cookie(in.cookieName(sessionCookie))
 	if err != nil || len(c.Value) < 32 {
 		return nil
 	}
 	h := hashToken(c.Value)
-	var uuid string
+	var login string
 	var expires, seen int64
-	if in.db.QueryRow(`SELECT uuid, expires, seen FROM sessions WHERE hash = ?`, h).Scan(&uuid, &expires, &seen) != nil {
+	if in.db.QueryRow(`SELECT uuid, expires, seen FROM sessions WHERE hash = ?`, h).Scan(&login, &expires, &seen) != nil {
 		return nil
 	}
 	now := time.Now()
@@ -586,15 +621,15 @@ func (in *Intern) session(r *http.Request) *session {
 		_, _ = in.db.Exec(`DELETE FROM sessions WHERE hash = ?`, h)
 		return nil
 	}
-	role := ranks.Of(uuid)
-	if !panelRole(role) {
-		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, uuid)
+	a, ok := in.account(login)
+	if !ok || a.Disabled || !panelRole(a.Role) || !a.TwoFA || a.MustReset {
+		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, login)
 		return nil
 	}
 	if now.Sub(time.Unix(seen, 0)) > time.Minute {
 		_, _ = in.db.Exec(`UPDATE sessions SET seen = ? WHERE hash = ?`, now.Unix(), h)
 	}
-	return &session{hash: h, uuid: uuid, role: role, name: ranks.NameOf(uuid)}
+	return &session{hash: h, login: a.Login, role: a.Role}
 }
 
 func (in *Intern) signedIn(need int, next http.Handler) http.Handler {
@@ -608,26 +643,28 @@ func (in *Intern) signedIn(need int, next http.Handler) http.Handler {
 			fail(w, http.StatusForbidden, "your role may not do this")
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(contextWith(r, s)))
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionCtx{}, s)))
 	})
+}
+
+type sessionCtx struct{}
+
+func sessionOf(r *http.Request) *session {
+	s, _ := r.Context().Value(sessionCtx{}).(*session)
+	return s
 }
 
 func (in *Intern) logout(w http.ResponseWriter, r *http.Request) {
 	s := sessionOf(r)
 	_, _ = in.db.Exec(`DELETE FROM sessions WHERE hash = ?`, s.hash)
-	in.setCookie(w, in.cookieName(sessionCookie), "", -1)
-	Audit(in.db, s.uuid, "logout", s.uuid, nil, clientIP(r))
+	in.setCookie(w, sessionCookie, "", -1)
+	Audit(in.db, s.login, "logout", s.login, nil, clientIP(r))
 	writeJSON(w, map[string]any{"ok": true})
 }
 
 func (in *Intern) me(w http.ResponseWriter, r *http.Request) {
 	s := sessionOf(r)
-	type pk struct {
-		ID       string    `json:"id"`
-		Name     string    `json:"name"`
-		Created  time.Time `json:"created"`
-		LastUsed time.Time `json:"lastUsed"`
-	}
+	a, _ := in.account(s.login)
 	type sess struct {
 		ID      string    `json:"id"`
 		Created time.Time `json:"created"`
@@ -636,20 +673,8 @@ func (in *Intern) me(w http.ResponseWriter, r *http.Request) {
 		Agent   string    `json:"agent"`
 		Current bool      `json:"current"`
 	}
-	keys := []pk{}
-	if rows, err := in.db.Query(`SELECT id, name, created, last_used FROM passkeys WHERE uuid = ? ORDER BY created`, s.uuid); err == nil {
-		for rows.Next() {
-			var k pk
-			var c, u int64
-			if rows.Scan(&k.ID, &k.Name, &c, &u) == nil {
-				k.Created, k.LastUsed = time.Unix(c, 0), time.Unix(u, 0)
-				keys = append(keys, k)
-			}
-		}
-		rows.Close()
-	}
 	sessions := []sess{}
-	if rows, err := in.db.Query(`SELECT hash, created, seen, ip, agent FROM sessions WHERE uuid = ? ORDER BY seen DESC`, s.uuid); err == nil {
+	if rows, err := in.db.Query(`SELECT hash, created, seen, ip, agent FROM sessions WHERE uuid = ? ORDER BY seen DESC`, s.login); err == nil {
 		for rows.Next() {
 			var x sess
 			var h string
@@ -661,78 +686,43 @@ func (in *Intern) me(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
-	writeJSON(w, map[string]any{"uuid": s.uuid, "name": s.name, "role": s.role, "passkeys": keys, "sessions": sessions})
+	writeJSON(w, map[string]any{"login": s.login, "role": s.role, "level": levelOf(s.role), "account": a, "sessions": sessions})
 }
 
-func (in *Intern) addPasskeyOptions(w http.ResponseWriter, r *http.Request) {
-	s := sessionOf(r)
-	u := in.user(s.uuid, s.name)
-	var exclude []protocol.CredentialDescriptor
-	for i := range u.creds {
-		exclude = append(exclude, u.creds[i].Descriptor())
-	}
-	options, data, err := in.wa.BeginRegistration(u, webauthn.WithExclusions(exclude),
-		webauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{UserVerification: protocol.VerificationRequired, ResidentKey: protocol.ResidentKeyRequirementPreferred}))
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "passkey: "+err.Error())
-		return
-	}
-	in.mu.Lock()
-	in.adding[s.hash] = data
-	in.mu.Unlock()
-	writeJSON(w, map[string]any{"options": options})
-}
-
-func (in *Intern) addPasskeyFinish(w http.ResponseWriter, r *http.Request) {
-	s := sessionOf(r)
-	in.mu.Lock()
-	data := in.adding[s.hash]
-	delete(in.adding, s.hash)
-	in.mu.Unlock()
-	if data == nil {
-		fail(w, http.StatusBadRequest, "start again")
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-	cred, err := in.wa.FinishRegistration(in.user(s.uuid, s.name), *data, r)
-	if err != nil {
-		fail(w, http.StatusBadRequest, "the passkey was not accepted")
-		return
-	}
-	var n int
-	_ = in.db.QueryRow(`SELECT COUNT(*) FROM passkeys WHERE uuid = ?`, s.uuid).Scan(&n)
-	if err := in.storeCredential(s.uuid, cred, "Passkey "+itoa(n+1)); err != nil {
-		fail(w, http.StatusInternalServerError, "could not save the passkey")
-		return
-	}
-	Audit(in.db, s.uuid, "passkey.add", s.uuid, nil, clientIP(r))
-	writeJSON(w, map[string]any{"ok": true})
-}
-
-func (in *Intern) removePasskey(w http.ResponseWriter, r *http.Request) {
+func (in *Intern) changePassword(w http.ResponseWriter, r *http.Request) {
 	s := sessionOf(r)
 	var body struct {
-		ID string `json:"id"`
+		Current string `json:"current"`
+		New     string `json:"new"`
+		Code    string `json:"code"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	var n int
-	_ = in.db.QueryRow(`SELECT COUNT(*) FROM passkeys WHERE uuid = ?`, s.uuid).Scan(&n)
-	if n <= 1 {
-		fail(w, http.StatusBadRequest, "add another passkey before removing your last one")
+	a, _ := in.account(s.login)
+	if bcrypt.CompareHashAndPassword([]byte(a.hash), []byte(body.Current)) != nil {
+		in.bad(a, r, "password.change.failed")
+		fail(w, http.StatusUnauthorized, "the current password is wrong")
 		return
 	}
-	res, err := in.db.Exec(`DELETE FROM passkeys WHERE id = ? AND uuid = ?`, body.ID, s.uuid)
+	step, good := checkTOTP(a.secret, body.Code, a.lastStep, time.Now())
+	if !good {
+		in.bad(a, r, "password.change.failed")
+		fail(w, http.StatusUnauthorized, "wrong code")
+		return
+	}
+	if err := checkPassword(body.New, a.Login); err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(body.New), 12)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "could not remove it")
+		fail(w, http.StatusInternalServerError, "could not save the password")
 		return
 	}
-	if k, _ := res.RowsAffected(); k == 0 {
-		fail(w, http.StatusNotFound, "no such passkey")
-		return
-	}
-	Audit(in.db, s.uuid, "passkey.remove", s.uuid, map[string]string{"id": body.ID}, clientIP(r))
+	_, _ = in.db.Exec(`UPDATE staff SET pw_hash = ?, last_step = ?, fails = 0 WHERE login = ?`, string(hash), step, a.Login)
+	_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND hash <> ?`, a.Login, s.hash)
+	Audit(in.db, a.Login, "password.change", a.Login, nil, clientIP(r))
 	writeJSON(w, map[string]any{"ok": true})
 }
 
@@ -746,20 +736,177 @@ func (in *Intern) revokeSessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Others {
-		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND hash <> ?`, s.uuid, s.hash)
+		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND hash <> ?`, s.login, s.hash)
 	} else if len(body.ID) == 16 {
-		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND substr(hash, 1, 16) = ? AND hash <> ?`, s.uuid, body.ID, s.hash)
+		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND substr(hash, 1, 16) = ? AND hash <> ?`, s.login, body.ID, s.hash)
 	}
-	Audit(in.db, s.uuid, "sessions.revoke", s.uuid, body, clientIP(r))
+	Audit(in.db, s.login, "sessions.revoke", s.login, body, clientIP(r))
 	writeJSON(w, map[string]any{"ok": true})
 }
 
-// --- ranks, staff, audit ------------------------------------------------------
+// --- logins (owner and engineer) ------------------------------------------------------
+
+// mayManage: owners manage every login; engineers manage support and engineer
+// logins, never an owner.
+func mayManage(actor, targetRole string) bool {
+	if actor == "owner" {
+		return true
+	}
+	return actor == "engineer" && targetRole != "owner"
+}
+
+func newStartPassword() string {
+	b := make([]byte, 12)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b) // 16 characters
+}
+
+func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
+	s := sessionOf(r)
+	if r.Method == http.MethodGet {
+		rows, err := in.db.Query(`SELECT login FROM staff ORDER BY created`)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "could not read the logins")
+			return
+		}
+		var logins []string
+		for rows.Next() {
+			var l string
+			if rows.Scan(&l) == nil {
+				logins = append(logins, l)
+			}
+		}
+		rows.Close()
+		out := []*account{}
+		for _, l := range logins {
+			if a, ok := in.account(l); ok {
+				out = append(out, a)
+			}
+		}
+		writeJSON(w, map[string]any{"logins": out, "you": map[string]any{"login": s.login, "role": s.role}})
+		return
+	}
+	var body struct {
+		Action   string `json:"action"`
+		Login    string `json:"login"`
+		Role     string `json:"role"`
+		Password string `json:"password"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	login := cleanLogin(body.Login)
+	if login == "" {
+		fail(w, http.StatusBadRequest, "login: 2 to 32 characters, a-z 0-9 . _ -")
+		return
+	}
+	ip := clientIP(r)
+	if body.Action == "create" {
+		if !panelRole(body.Role) || !mayManage(s.role, body.Role) {
+			fail(w, http.StatusForbidden, "your role may not create this login")
+			return
+		}
+		pw := body.Password
+		generated := pw == ""
+		if generated {
+			pw = newStartPassword()
+		}
+		if err := in.createAccount(login, body.Role, pw, s.login); err != nil {
+			fail(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		Audit(in.db, s.login, "staff.create", login, map[string]string{"role": body.Role}, ip)
+		out := map[string]any{"ok": true}
+		if generated {
+			out["password"] = pw // shown once, never stored in clear
+		}
+		writeJSON(w, out)
+		return
+	}
+	a, ok := in.account(login)
+	if !ok {
+		fail(w, http.StatusNotFound, "no such login")
+		return
+	}
+	if login == s.login {
+		fail(w, http.StatusBadRequest, "change your own login under Konto")
+		return
+	}
+	if !mayManage(s.role, a.Role) {
+		fail(w, http.StatusForbidden, "your role may not change this login")
+		return
+	}
+	endSessions := func() { _, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, login) }
+	switch body.Action {
+	case "reset-password":
+		pw := newStartPassword()
+		hash, err := bcrypt.GenerateFromPassword([]byte(pw), 12)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "could not reset")
+			return
+		}
+		_, _ = in.db.Exec(`UPDATE staff SET pw_hash = ?, must_reset = 1, fails = 0, lock_until = 0 WHERE login = ?`, string(hash), login)
+		endSessions()
+		Audit(in.db, s.login, "staff.reset-password", login, nil, ip)
+		writeJSON(w, map[string]any{"ok": true, "password": pw})
+	case "reset-2fa":
+		_, _ = in.db.Exec(`UPDATE staff SET totp = '', last_step = 0 WHERE login = ?`, login)
+		endSessions()
+		Audit(in.db, s.login, "staff.reset-2fa", login, nil, ip)
+		writeJSON(w, map[string]any{"ok": true})
+	case "role":
+		if !panelRole(body.Role) || !mayManage(s.role, body.Role) {
+			fail(w, http.StatusForbidden, "your role may not give this role")
+			return
+		}
+		if a.Role == "owner" && body.Role != "owner" && in.owners() <= 1 {
+			fail(w, http.StatusBadRequest, "there must always be one owner")
+			return
+		}
+		_, _ = in.db.Exec(`UPDATE staff SET role = ? WHERE login = ?`, body.Role, login)
+		Audit(in.db, s.login, "staff.role", login, map[string]string{"from": a.Role, "to": body.Role}, ip)
+		writeJSON(w, map[string]any{"ok": true})
+	case "disable", "enable":
+		if body.Action == "disable" && a.Role == "owner" && in.owners() <= 1 {
+			fail(w, http.StatusBadRequest, "there must always be one owner")
+			return
+		}
+		dis := 0
+		if body.Action == "disable" {
+			dis = 1
+			endSessions()
+		}
+		_, _ = in.db.Exec(`UPDATE staff SET disabled = ? WHERE login = ?`, dis, login)
+		Audit(in.db, s.login, "staff."+body.Action, login, nil, ip)
+		writeJSON(w, map[string]any{"ok": true})
+	case "delete":
+		if a.Role == "owner" && in.owners() <= 1 {
+			fail(w, http.StatusBadRequest, "there must always be one owner")
+			return
+		}
+		_, _ = in.db.Exec(`DELETE FROM staff WHERE login = ?`, login)
+		endSessions()
+		Audit(in.db, s.login, "staff.delete", login, map[string]string{"role": a.Role}, ip)
+		writeJSON(w, map[string]any{"ok": true})
+	default:
+		fail(w, http.StatusBadRequest, "unknown action")
+	}
+}
+
+func (in *Intern) owners() int {
+	var n int
+	_ = in.db.QueryRow(`SELECT COUNT(*) FROM staff WHERE role = 'owner' AND disabled = 0`).Scan(&n)
+	return n
+}
+
+// --- in-game ranks and roles ----------------------------------------------------------
 
 func (in *Intern) ranksAPI(w http.ResponseWriter, r *http.Request) {
 	s := sessionOf(r)
 	if r.Method == http.MethodGet {
-		writeJSON(w, map[string]any{"ranks": ranks.All(), "order": rankOrderNow(), "labels": rankLabelsNow(), "roles": roleList(), "you": map[string]any{"uuid": s.uuid, "role": s.role, "level": levelOf(s.role)}})
+		writeJSON(w, map[string]any{"ranks": ranks.All(), "order": rankOrderNow(), "labels": rankLabelsNow(), "roles": roleList(), "you": map[string]any{"login": s.login, "role": s.role, "level": levelOf(s.role)}})
 		return
 	}
 	var body struct {
@@ -779,12 +926,13 @@ func (in *Intern) ranksAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		// moving someone out of a rank you may not touch is not allowed either
 		if p, err := resolveName(clip(body.Name, 16)); err == nil {
-			if cur := ranks.Of(p.UUID); cur != "" && !mayGive(s.role, cur) {
+			cur := ranks.Of(p.UUID)
+			if cur != "" && !mayGive(s.role, cur) {
 				fail(w, http.StatusForbidden, "this player holds a rank your role may not change")
 				return
 			}
-			if p.UUID == s.uuid && body.Rank != "owner" && s.role == "owner" && ranks.Count("owner") <= 1 {
-				fail(w, http.StatusBadRequest, "you are the last owner")
+			if cur == "owner" && body.Rank != "owner" && ranks.Count("owner") <= 1 {
+				fail(w, http.StatusBadRequest, "there must always be one owner")
 				return
 			}
 		}
@@ -793,7 +941,7 @@ func (in *Intern) ranksAPI(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		Audit(in.db, s.uuid, "rank.add", member.UUID, map[string]string{"rank": body.Rank, "name": member.Name}, clientIP(r))
+		Audit(in.db, s.login, "rank.add", member.UUID, map[string]string{"rank": body.Rank, "name": member.Name}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true, "member": member})
 	case "remove":
 		if !mayGive(s.role, body.Rank) {
@@ -810,86 +958,13 @@ func (in *Intern) ranksAPI(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		if panelRole(body.Rank) {
-			_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, uuid)
-		}
-		Audit(in.db, s.uuid, "rank.remove", uuid, map[string]string{"rank": body.Rank, "name": name}, clientIP(r))
+		Audit(in.db, s.login, "rank.remove", uuid, map[string]string{"rank": body.Rank, "name": name}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true})
 	default:
 		fail(w, http.StatusBadRequest, "unknown action")
 	}
 }
 
-// resetStaff removes a team member's passkeys and sessions, so they register a
-// new passkey on their next sign-in (lost phone, new PC).
-func (in *Intern) resetStaff(w http.ResponseWriter, r *http.Request) {
-	s := sessionOf(r)
-	var body struct {
-		UUID string `json:"uuid"`
-	}
-	if !readJSON(w, r, &body) {
-		return
-	}
-	uuid := normaliseUUID(body.UUID)
-	if uuid == "" || uuid == s.uuid {
-		fail(w, http.StatusBadRequest, "pick someone else")
-		return
-	}
-	if s.role != "owner" && levelOf(ranks.Of(uuid)) >= levelOf(s.role) {
-		fail(w, http.StatusForbidden, "your role may not reset this person")
-		return
-	}
-	_, _ = in.db.Exec(`DELETE FROM passkeys WHERE uuid = ?`, uuid)
-	_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, uuid)
-	Audit(in.db, s.uuid, "staff.reset", uuid, map[string]string{"name": ranks.NameOf(uuid)}, clientIP(r))
-	writeJSON(w, map[string]any{"ok": true})
-}
-
-func (in *Intern) audit(w http.ResponseWriter, r *http.Request) {
-	rows := AuditLog(in.db, 300)
-	names := map[string]string{}
-	for _, row := range rows {
-		for _, u := range []string{row.Actor, row.Target} {
-			if _, ok := names[u]; !ok && len(u) == 32 {
-				names[u] = ranks.NameOf(u)
-			}
-		}
-	}
-	writeJSON(w, map[string]any{"entries": rows, "names": names})
-}
-
-// The host the panel lives on, as the server sees it.
-func internHost() (string, bool) {
-	if h := strings.TrimSpace(strings.ToLower(osGetenv("MANGO_INTERN_DOMAIN"))); h != "" {
-		return h, false
-	}
-	if dev := osGetenv("MANGO_INTERN_DEV"); dev != "" { // e.g. MANGO_INTERN_DEV=localhost:8443
-		if u, err := url.Parse("http://" + dev); err == nil {
-			return u.Host, true
-		}
-	}
-	return "", false
-}
-
-// --- small helpers --------------------------------------------------------------
-
-type sessionCtx struct{}
-
-func contextWith(r *http.Request, s *session) context.Context {
-	return context.WithValue(r.Context(), sessionCtx{}, s)
-}
-
-func sessionOf(r *http.Request) *session {
-	s, _ := r.Context().Value(sessionCtx{}).(*session)
-	return s
-}
-
-func itoa(n int) string { return strconv.Itoa(n) }
-
-var osGetenv = os.Getenv
-
-// rolesAPI lists the roles; engineers and owners add, change and remove the
-// custom ones.
 func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 	s := sessionOf(r)
 	if r.Method == http.MethodGet {
@@ -925,14 +1000,14 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		Audit(in.db, s.uuid, "role.create", x.ID, map[string]string{"label": x.Label, "color": x.Color}, clientIP(r))
+		Audit(in.db, s.login, "role.create", x.ID, map[string]string{"label": x.Label, "color": x.Color}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true, "role": x})
 	case "update":
 		if err := ranks.UpdateRole(body.ID, body.Label, body.Color); err != nil {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		Audit(in.db, s.uuid, "role.update", body.ID, map[string]string{"label": body.Label, "color": body.Color}, clientIP(r))
+		Audit(in.db, s.login, "role.update", body.ID, map[string]string{"label": body.Label, "color": body.Color}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true})
 	case "delete":
 		label := rankLabelsNow()[body.ID]
@@ -941,9 +1016,37 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		Audit(in.db, s.uuid, "role.delete", body.ID, map[string]any{"label": label, "members": n}, clientIP(r))
+		Audit(in.db, s.login, "role.delete", body.ID, map[string]any{"label": label, "members": n}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true})
 	default:
 		fail(w, http.StatusBadRequest, "unknown action")
 	}
 }
+
+func (in *Intern) audit(w http.ResponseWriter, r *http.Request) {
+	rows := AuditLog(in.db, 300)
+	names := map[string]string{}
+	for _, row := range rows {
+		for _, u := range []string{row.Actor, row.Target} {
+			if _, ok := names[u]; !ok && len(u) == 32 {
+				names[u] = ranks.NameOf(u)
+			}
+		}
+	}
+	writeJSON(w, map[string]any{"entries": rows, "names": names})
+}
+
+// The host the panel lives on, as the server sees it.
+func internHost() (string, bool) {
+	if h := strings.TrimSpace(strings.ToLower(os.Getenv("MANGO_INTERN_DOMAIN"))); h != "" {
+		return h, false
+	}
+	if dev := os.Getenv("MANGO_INTERN_DEV"); dev != "" { // e.g. MANGO_INTERN_DEV=localhost:8455
+		if u, err := url.Parse("http://" + dev); err == nil {
+			return u.Host, true
+		}
+	}
+	return "", false
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }

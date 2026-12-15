@@ -13,31 +13,22 @@ import (
 )
 
 const (
-	ownerUUID   = "11111111111111111111111111111111"
-	supportUUID = "22222222222222222222222222222222"
-	playerUUID  = "33333333333333333333333333333333"
-	internName  = "intern.mango.example"
+	playerUUID = "33333333333333333333333333333333"
+	internName = "intern.mango.example"
 )
 
-// setupIntern builds the panel on a fresh database with one owner and one
-// support, and Mojang replaced by a table of who "joined" what.
-func setupIntern(t *testing.T) (*Intern, http.Handler, map[string]string) {
+func setupIntern(t *testing.T) (*Intern, http.Handler) {
 	t.Helper()
 	dir := t.TempDir()
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
 	cosmetics = NewCosmetics(dir)
-	ranks.Put("owner", Member{Name: "Owner", UUID: ownerUUID, Added: time.Now()})
-	ranks.Put("support", Member{Name: "Helper", UUID: supportUUID, Added: time.Now()})
 	in, err := NewIntern(internName, false, dbFor(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined := map[string]string{} // serverId -> uuid
-	old := hasJoined
-	hasJoined = func(name, serverID string) (string, error) { return joined[serverID], nil }
-	t.Cleanup(func() { hasJoined = old })
-	return in, in.Handler(), joined
+	in.authLim = newIPLimiter(10_000, 10_000, 10) // the tests make many calls from one address
+	return in, in.Handler()
 }
 
 func call(h http.Handler, method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -47,7 +38,9 @@ func call(h http.Handler, method, path, body string, cookies ...*http.Cookie) *h
 	r.Header.Set("Origin", "https://"+internName)
 	r.Header.Set("Content-Type", "application/json")
 	for _, c := range cookies {
-		r.AddCookie(c)
+		if c != nil {
+			r.AddCookie(c)
+		}
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -56,29 +49,151 @@ func call(h http.Handler, method, path, body string, cookies ...*http.Cookie) *h
 
 func cookieFrom(w *httptest.ResponseRecorder, name string) *http.Cookie {
 	for _, c := range w.Result().Cookies() {
-		if c.Name == name {
+		if c.Name == name && c.MaxAge >= 0 {
 			return c
 		}
 	}
 	return nil
 }
 
-// signIn puts a session for uuid straight into the database, as a finished
-// passkey sign-in would.
-func signIn(t *testing.T, in *Intern, uuid string) *http.Cookie {
+func decode(t *testing.T, w *httptest.ResponseRecorder) map[string]any {
 	t.Helper()
-	token := randomToken()
-	now := time.Now()
-	if _, err := in.db.Exec(`INSERT INTO sessions (hash, uuid, created, expires, seen) VALUES (?, ?, ?, ?, ?)`,
-		hashToken(token), uuid, now.Unix(), now.Add(time.Hour).Unix(), now.Unix()); err != nil {
+	var out map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	return out
+}
+
+// codeNow is what an authenticator app would show (offset steps from now).
+func codeNow(t *testing.T, secret string, offset int64) string {
+	t.Helper()
+	c, err := totpAt(secret, uint64(time.Now().Unix()/totpStep+offset))
+	if err != nil {
 		t.Fatal(err)
 	}
-	return &http.Cookie{Name: sessionCookie, Value: token}
+	return c
+}
+
+// ready makes a login that has finished its first sign-in and returns its 2FA secret.
+func ready(t *testing.T, in *Intern, login, role, password string) string {
+	t.Helper()
+	if err := in.createAccount(login, role, password, "test"); err != nil {
+		t.Fatal(err)
+	}
+	secret := newTOTPSecret()
+	if _, err := in.db.Exec(`UPDATE staff SET must_reset = 0, totp = ? WHERE login = ?`, secret, login); err != nil {
+		t.Fatal(err)
+	}
+	return secret
+}
+
+// signIn runs the whole sign-in and returns the session cookie.
+func signIn(t *testing.T, h http.Handler, login, password, secret string) *http.Cookie {
+	t.Helper()
+	w := call(h, http.MethodPost, "/api/login", `{"login":"`+login+`","password":"`+password+`"}`)
+	if w.Code != http.StatusOK || decode(t, w)["state"] != "code" {
+		t.Fatalf("password step = %d %s", w.Code, w.Body)
+	}
+	pending := cookieFrom(w, loginCookie)
+	w = call(h, http.MethodPost, "/api/login/code", `{"code":"`+codeNow(t, secret, 0)+`"}`, pending)
+	if w.Code != http.StatusOK {
+		t.Fatalf("code step = %d %s", w.Code, w.Body)
+	}
+	c := cookieFrom(w, sessionCookie)
+	if c == nil || !c.HttpOnly || !c.Secure || c.SameSite != http.SameSiteStrictMode {
+		t.Fatalf("session cookie = %+v", c)
+	}
+	return c
+}
+
+func TestTOTPMatchesTheRFC(t *testing.T) {
+	// RFC 6238 vector: secret "12345678901234567890", T = 59 s -> 94287082, six digits 287082
+	secret := b32.EncodeToString([]byte("12345678901234567890"))
+	got, err := totpAt(secret, 59/30)
+	if err != nil || got != "287082" {
+		t.Fatalf("totp = %s %v", got, err)
+	}
+	if _, ok := checkTOTP(secret, "287082", 1, time.Unix(59, 0)); ok {
+		t.Fatal("a used step was accepted again")
+	}
+	if svg, err := qrSVG(totpURI("max", secret)); err != nil || !strings.HasPrefix(svg, "<svg") {
+		t.Fatal("qr")
+	}
+}
+
+func TestFirstSignInSetsPasswordAnd2FA(t *testing.T) {
+	in, h := setupIntern(t)
+	in.Bootstrap("Max", "start-password-123")
+	in.Bootstrap("other", "another-password-1") // only while no login exists
+	if _, ok := in.account("other"); ok {
+		t.Fatal("bootstrap ran twice")
+	}
+	if w := call(h, http.MethodPost, "/api/login", `{"login":"max","password":"wrong-password-000"}`); w.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong password = %d", w.Code)
+	}
+	w := call(h, http.MethodPost, "/api/login", `{"login":"max","password":"start-password-123"}`)
+	if decode(t, w)["state"] != "password" {
+		t.Fatalf("first step = %s", w.Body)
+	}
+	pending := cookieFrom(w, loginCookie)
+	if got := call(h, http.MethodGet, "/api/overview", "", pending).Code; got != http.StatusUnauthorized {
+		t.Fatalf("overview mid sign-in = %d", got)
+	}
+	if w := call(h, http.MethodPost, "/api/login/password", `{"password":"short"}`, pending); w.Code != http.StatusBadRequest {
+		t.Fatalf("short password = %d", w.Code)
+	}
+	if w := call(h, http.MethodPost, "/api/login/password", `{"password":"start-password-123"}`, pending); w.Code != http.StatusBadRequest {
+		t.Fatalf("same as start password = %d", w.Code)
+	}
+	w = call(h, http.MethodPost, "/api/login/password", `{"password":"my-own-password-456"}`, pending)
+	st := decode(t, w)
+	if st["state"] != "setup" || !strings.HasPrefix(st["qr"].(string), "data:image/svg+xml;base64,") || !strings.HasPrefix(st["uri"].(string), "otpauth://totp/") {
+		t.Fatalf("setup step = %s", w.Body)
+	}
+	secret := st["secret"].(string)
+	if w := call(h, http.MethodPost, "/api/login/setup", `{"code":"000000"}`, pending); w.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong setup code = %d", w.Code)
+	}
+	w = call(h, http.MethodPost, "/api/login/setup", `{"code":"`+codeNow(t, secret, 0)+`"}`, pending)
+	session := cookieFrom(w, sessionCookie)
+	if w.Code != http.StatusOK || session == nil {
+		t.Fatalf("setup = %d %s", w.Code, w.Body)
+	}
+	if got := call(h, http.MethodGet, "/api/overview", "", session).Code; got != http.StatusOK {
+		t.Fatalf("overview signed in = %d", got)
+	}
+	if w := call(h, http.MethodPost, "/api/login", `{"login":"max","password":"start-password-123"}`); w.Code != http.StatusUnauthorized {
+		t.Fatalf("start password still works = %d", w.Code)
+	}
+	w = call(h, http.MethodPost, "/api/login", `{"login":"max","password":"my-own-password-456"}`)
+	if decode(t, w)["state"] != "code" {
+		t.Fatalf("second sign-in = %s", w.Body)
+	}
+	p2 := cookieFrom(w, loginCookie)
+	if w := call(h, http.MethodPost, "/api/login/code", `{"code":"`+codeNow(t, secret, 0)+`"}`, p2); w.Code != http.StatusUnauthorized {
+		t.Fatalf("reused code = %d", w.Code)
+	}
+	if w := call(h, http.MethodPost, "/api/login/code", `{"code":"`+codeNow(t, secret, 1)+`"}`, p2); w.Code != http.StatusOK {
+		t.Fatalf("next code = %d %s", w.Code, w.Body)
+	}
+}
+
+func TestWrongTriesLockTheLogin(t *testing.T) {
+	in, h := setupIntern(t)
+	ready(t, in, "max", "owner", "good-password-123")
+	for i := 0; i < failLimit; i++ {
+		call(h, http.MethodPost, "/api/login", `{"login":"max","password":"bad-password-000"}`)
+	}
+	if w := call(h, http.MethodPost, "/api/login", `{"login":"max","password":"good-password-123"}`); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("after %d misses = %d", failLimit, w.Code)
+	}
+	if w := call(h, http.MethodPost, "/api/login", `{"login":"nobody","password":"good-password-123"}`); w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "wrong login or password") {
+		t.Fatalf("unknown login = %d %s", w.Code, w.Body)
+	}
 }
 
 func TestInternDataNeedsASession(t *testing.T) {
-	_, h, _ := setupIntern(t)
-	for _, path := range []string{"/api/overview", "/api/live", "/api/players", "/api/installs", "/api/system", "/api/ranks", "/api/audit", "/api/me"} {
+	_, h := setupIntern(t)
+	for _, path := range []string{"/api/overview", "/api/activity", "/api/live", "/api/players", "/api/installs", "/api/system", "/api/ranks", "/api/roles", "/api/staff", "/api/audit", "/api/me"} {
 		if got := call(h, http.MethodGet, path, "").Code; got != http.StatusUnauthorized {
 			t.Fatalf("%s without session = %d", path, got)
 		}
@@ -86,8 +201,8 @@ func TestInternDataNeedsASession(t *testing.T) {
 }
 
 func TestInternRefusesPlainHTTPForeignOriginsAndForms(t *testing.T) {
-	_, h, _ := setupIntern(t)
-	r := httptest.NewRequest(http.MethodPost, "http://"+internName+"/api/login/start", strings.NewReader(`{}`))
+	_, h := setupIntern(t)
+	r := httptest.NewRequest(http.MethodPost, "http://"+internName+"/api/login", strings.NewReader(`{}`))
 	r.Header.Set("Origin", "https://"+internName)
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -95,7 +210,7 @@ func TestInternRefusesPlainHTTPForeignOriginsAndForms(t *testing.T) {
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("plain http = %d", w.Code)
 	}
-	r = httptest.NewRequest(http.MethodPost, "https://"+internName+"/api/login/start", strings.NewReader(`{}`))
+	r = httptest.NewRequest(http.MethodPost, "https://"+internName+"/api/login", strings.NewReader(`{}`))
 	r.TLS = &tls.ConnectionState{}
 	r.Header.Set("Origin", "https://evil.example")
 	r.Header.Set("Content-Type", "application/json")
@@ -104,7 +219,7 @@ func TestInternRefusesPlainHTTPForeignOriginsAndForms(t *testing.T) {
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("foreign origin = %d", w.Code)
 	}
-	r = httptest.NewRequest(http.MethodPost, "https://"+internName+"/api/login/start", strings.NewReader(`a=b`))
+	r = httptest.NewRequest(http.MethodPost, "https://"+internName+"/api/login", strings.NewReader(`a=b`))
 	r.TLS = &tls.ConnectionState{}
 	r.Header.Set("Origin", "https://"+internName)
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -116,132 +231,130 @@ func TestInternRefusesPlainHTTPForeignOriginsAndForms(t *testing.T) {
 	if got := call(h, http.MethodGet, "/", "").Header().Get("Content-Security-Policy"); !strings.Contains(got, "frame-ancestors 'none'") {
 		t.Fatalf("CSP = %q", got)
 	}
+	if got := call(h, http.MethodGet, "/wallpapers/../main.go", "").Code; got == http.StatusOK {
+		t.Fatalf("path escape = %d", got)
+	}
 }
 
-func TestLauncherConfirmsOnlyTeamAccounts(t *testing.T) {
-	in, h, joined := setupIntern(t)
+func TestLoginsAreManagedByRole(t *testing.T) {
+	in, h := setupIntern(t)
+	ownerSecret := ready(t, in, "max", "owner", "owner-password-123")
+	engSecret := ready(t, in, "henrik", "engineer", "engineer-password-1")
+	supSecret := ready(t, in, "helper", "support", "support-password-1")
+	owner := signIn(t, h, "max", "owner-password-123", ownerSecret)
+	eng := signIn(t, h, "henrik", "engineer-password-1", engSecret)
+	sup := signIn(t, h, "helper", "support-password-1", supSecret)
 
-	start := call(h, http.MethodPost, "/api/login/start", `{}`)
-	if start.Code != http.StatusOK {
-		t.Fatalf("start = %d", start.Code)
+	if w := call(h, http.MethodGet, "/api/staff", "", sup); w.Code != http.StatusForbidden {
+		t.Fatalf("support listing logins = %d", w.Code)
 	}
-	var got struct{ Code string }
-	_ = json.Unmarshal(start.Body.Bytes(), &got)
-	browser := cookieFrom(start, loginCookie)
-	if browser == nil || !browser.HttpOnly || !browser.Secure || browser.SameSite != http.SameSiteStrictMode {
-		t.Fatalf("login cookie = %+v", browser)
+	if w := call(h, http.MethodPost, "/api/staff", `{"action":"create","login":"boss2","role":"owner"}`, eng); w.Code != http.StatusForbidden {
+		t.Fatalf("engineer creating an owner = %d", w.Code)
 	}
-
-	// a player who is not on the team proves their account: refused
-	ch := call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+strings.ToLower(got.Code)+`"}`)
-	var c struct{ ServerID string }
-	_ = json.Unmarshal(ch.Body.Bytes(), &c)
-	if ch.Code != http.StatusOK || c.ServerID == "" {
-		t.Fatalf("challenge = %d %s", ch.Code, ch.Body)
+	w := call(h, http.MethodPost, "/api/staff", `{"action":"create","login":"New.Person","role":"support"}`, eng)
+	pw, _ := decode(t, w)["password"].(string)
+	if w.Code != http.StatusOK || len(pw) < 12 {
+		t.Fatalf("engineer creating support = %d %s", w.Code, w.Body)
 	}
-	joined[c.ServerID] = playerUUID
-	if w := call(h, http.MethodPost, "/api/device/confirm", `{"code":"`+got.Code+`","name":"Someone","serverId":"`+c.ServerID+`"}`); w.Code != http.StatusForbidden {
-		t.Fatalf("non-team confirm = %d", w.Code)
+	if a, ok := in.account("new.person"); !ok || !a.MustReset || a.TwoFA {
+		t.Fatalf("new login = %+v", a)
 	}
-	// the same serverId cannot be used twice
-	if w := call(h, http.MethodPost, "/api/device/confirm", `{"code":"`+got.Code+`","name":"Helper","serverId":"`+c.ServerID+`"}`); w.Code != http.StatusBadRequest {
-		t.Fatalf("reused serverId = %d", w.Code)
+	if st := decode(t, call(h, http.MethodPost, "/api/login", `{"login":"new.person","password":"`+pw+`"}`)); st["state"] != "password" {
+		t.Fatalf("new person's first step = %v", st)
 	}
-	// Mojang says nobody joined: refused
-	ch = call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+got.Code+`"}`)
-	_ = json.Unmarshal(ch.Body.Bytes(), &c)
-	if w := call(h, http.MethodPost, "/api/device/confirm", `{"code":"`+got.Code+`","name":"Helper","serverId":"`+c.ServerID+`"}`); w.Code != http.StatusForbidden {
-		t.Fatalf("unproven confirm = %d", w.Code)
+	if w := call(h, http.MethodPost, "/api/staff", `{"action":"reset-2fa","login":"max"}`, eng); w.Code != http.StatusForbidden {
+		t.Fatalf("engineer resetting the owner = %d", w.Code)
 	}
-	// support proves their account: the browser learns who it is, nothing more
-	ch = call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+got.Code+`"}`)
-	_ = json.Unmarshal(ch.Body.Bytes(), &c)
-	joined[c.ServerID] = supportUUID
-	if w := call(h, http.MethodPost, "/api/device/confirm", `{"code":"`+got.Code+`","name":"Helper","serverId":"`+c.ServerID+`"}`); w.Code != http.StatusOK {
-		t.Fatalf("team confirm = %d %s", w.Code, w.Body)
+	if w := call(h, http.MethodPost, "/api/staff", `{"action":"reset-2fa","login":"henrik"}`, owner); w.Code != http.StatusOK {
+		t.Fatalf("owner resetting 2FA = %d", w.Code)
 	}
-	st := call(h, http.MethodGet, "/api/login/status", "", browser)
-	if !strings.Contains(st.Body.String(), `"state":"account"`) || !strings.Contains(st.Body.String(), `"hasPasskey":false`) {
-		t.Fatalf("status = %s", st.Body)
+	if got := call(h, http.MethodGet, "/api/me", "", eng).Code; got != http.StatusUnauthorized {
+		t.Fatalf("session after a 2FA reset = %d", got)
 	}
-	// still no session: the data stays closed until a passkey
-	if got := call(h, http.MethodGet, "/api/overview", "", browser).Code; got != http.StatusUnauthorized {
-		t.Fatalf("overview before passkey = %d", got)
+	if w := call(h, http.MethodPost, "/api/staff", `{"action":"disable","login":"helper"}`, owner); w.Code != http.StatusOK {
+		t.Fatalf("disable = %d", w.Code)
 	}
-	opt := call(h, http.MethodPost, "/api/login/passkey/options", `{}`, browser)
-	if opt.Code != http.StatusOK || !strings.Contains(opt.Body.String(), `"mode":"register"`) || !strings.Contains(opt.Body.String(), internName) {
-		t.Fatalf("passkey options = %d %s", opt.Code, opt.Body)
+	if got := call(h, http.MethodGet, "/api/me", "", sup).Code; got != http.StatusUnauthorized {
+		t.Fatalf("session of a disabled login = %d", got)
 	}
-	// a finished code cannot be claimed by another launcher
-	if w := call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+got.Code+`"}`); w.Code != http.StatusNotFound {
-		t.Fatalf("challenge after confirm = %d", w.Code)
+	if w := call(h, http.MethodPost, "/api/staff", `{"action":"role","login":"max","role":"support"}`, owner); w.Code != http.StatusBadRequest {
+		t.Fatalf("own role change = %d", w.Code)
 	}
-	_ = in
+	a := call(h, http.MethodGet, "/api/audit", "", owner).Body.String()
+	for _, want := range []string{`"staff.create"`, `"staff.reset-2fa"`, `"staff.disable"`, `"login"`} {
+		if !strings.Contains(a, want) {
+			t.Fatalf("audit lacks %s: %s", want, a)
+		}
+	}
 }
 
-func TestCodesExpireAndAreLimited(t *testing.T) {
-	in, h, _ := setupIntern(t)
-	start := call(h, http.MethodPost, "/api/login/start", `{}`)
-	var got struct{ Code string }
-	_ = json.Unmarshal(start.Body.Bytes(), &got)
-	for i := 0; i < 5; i++ {
-		call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+got.Code+`"}`)
+func TestChangingTheOwnPasswordNeedsTheOldOneAndACode(t *testing.T) {
+	in, h := setupIntern(t)
+	secret := ready(t, in, "max", "owner", "owner-password-123")
+	s := signIn(t, h, "max", "owner-password-123", secret)
+	if w := call(h, http.MethodPost, "/api/me/password", `{"current":"wrong-one-123456","new":"brand-new-pass-789","code":"`+codeNow(t, secret, 1)+`"}`, s); w.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong current = %d", w.Code)
 	}
-	if w := call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+got.Code+`"}`); w.Code != http.StatusTooManyRequests {
-		t.Fatalf("sixth challenge = %d", w.Code)
-	}
-	in.mu.Lock()
-	for _, p := range in.pending {
-		p.expires = time.Now().Add(-time.Second)
-	}
-	in.mu.Unlock()
-	if w := call(h, http.MethodPost, "/api/device/challenge", `{"code":"`+got.Code+`"}`); w.Code != http.StatusNotFound {
-		t.Fatalf("expired code = %d", w.Code)
-	}
-	if normaliseCode("abcd-efgh") != "ABCDEFGH" || normaliseCode("ABCD0FGH") != "" || normaliseCode("short") != "" {
-		t.Fatal("code normalisation")
+	if w := call(h, http.MethodPost, "/api/me/password", `{"current":"owner-password-123","new":"brand-new-pass-789","code":"`+codeNow(t, secret, 1)+`"}`, s); w.Code != http.StatusOK {
+		t.Fatalf("change = %d %s", w.Code, w.Body)
 	}
 }
 
 func TestRolesDecideWhoGivesWhichRank(t *testing.T) {
-	in, h, _ := setupIntern(t)
+	in, h := setupIntern(t)
 	old := resolveName
 	resolveName = func(name string) (profile, error) { return profile{Name: name, UUID: playerUUID}, nil }
 	t.Cleanup(func() { resolveName = old })
-	support := signIn(t, in, supportUUID)
+	supSecret := ready(t, in, "helper", "support", "support-password-1")
+	engSecret := ready(t, in, "henrik", "engineer", "engineer-password-1")
+	sup := signIn(t, h, "helper", "support-password-1", supSecret)
+	eng := signIn(t, h, "henrik", "engineer-password-1", engSecret)
 
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"support","name":"Someone"}`, support); w.Code != http.StatusForbidden {
+	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"support","name":"Someone"}`, sup); w.Code != http.StatusForbidden {
 		t.Fatalf("support giving support = %d", w.Code)
 	}
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"mangoplus","name":"Someone"}`, support); w.Code != http.StatusOK {
+	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"mangoplus","name":"Someone"}`, sup); w.Code != http.StatusOK {
 		t.Fatalf("support giving mango+ = %d %s", w.Code, w.Body)
 	}
-	if ranks.Of(playerUUID) != "mangoplus" {
-		t.Fatal("rank not given")
+	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"owner","name":"Someone"}`, eng); w.Code != http.StatusForbidden {
+		t.Fatalf("engineer giving owner = %d", w.Code)
 	}
-	if w := call(h, http.MethodGet, "/api/audit", "", support); w.Code != http.StatusForbidden {
-		t.Fatalf("support reading audit = %d", w.Code)
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, sup); w.Code != http.StatusForbidden {
+		t.Fatalf("support creating a role = %d", w.Code)
 	}
-	owner := signIn(t, in, ownerUUID)
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"remove","rank":"owner","uuid":"`+ownerUUID+`"}`, owner); w.Code != http.StatusBadRequest {
-		t.Fatalf("removing the last owner = %d", w.Code)
+	w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, eng)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"id":"builder"`) {
+		t.Fatalf("engineer creating a role = %d %s", w.Code, w.Body)
 	}
-	// taking support away ends their session at once
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"remove","rank":"support","uuid":"`+supportUUID+`"}`, owner); w.Code != http.StatusOK {
-		t.Fatalf("owner removing support = %d", w.Code)
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"<b>","color":"red"}`, eng); w.Code != http.StatusBadRequest {
+		t.Fatalf("bad role = %d", w.Code)
 	}
-	if w := call(h, http.MethodGet, "/api/me", "", support); w.Code != http.StatusUnauthorized {
-		t.Fatalf("session after losing the rank = %d", w.Code)
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"delete","id":"support"}`, eng); w.Code != http.StatusBadRequest {
+		t.Fatalf("deleting a built-in role = %d", w.Code)
 	}
-	a := call(h, http.MethodGet, "/api/audit", "", owner)
-	if !strings.Contains(a.Body.String(), `"rank.add"`) || !strings.Contains(a.Body.String(), `"rank.remove"`) {
-		t.Fatalf("audit = %s", a.Body)
+	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"builder","name":"Someone"}`, sup); w.Code != http.StatusOK {
+		t.Fatalf("support giving a custom role = %d %s", w.Code, w.Body)
+	}
+	pub := httptest.NewRecorder()
+	handleRanks(pub, httptest.NewRequest(http.MethodGet, "/v1/ranks", nil))
+	if !strings.Contains(pub.Body.String(), `"#33cc99"`) || !strings.Contains(pub.Body.String(), `"engineer"`) {
+		t.Fatalf("public ranks = %s", pub.Body)
+	}
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"delete","id":"builder"}`, eng); w.Code != http.StatusOK {
+		t.Fatalf("deleting a custom role = %d", w.Code)
+	}
+	if ranks.Of(playerUUID) != "" {
+		t.Fatal("holder kept a deleted role")
+	}
+	if !allowed("cape", "staff", "engineer") || allowed("cape", "staff", "mangoplus") || !allowed("cape", "plus", "mangoplus") {
+		t.Fatal("cosmetic gates")
 	}
 }
 
 func TestSessionsExpireWhenIdle(t *testing.T) {
-	in, h, _ := setupIntern(t)
-	c := signIn(t, in, ownerUUID)
+	in, h := setupIntern(t)
+	secret := ready(t, in, "max", "owner", "owner-password-123")
+	c := signIn(t, h, "max", "owner-password-123", secret)
 	if _, err := in.db.Exec(`UPDATE sessions SET seen = ?`, time.Now().Add(-3*time.Hour).Unix()); err != nil {
 		t.Fatal(err)
 	}
@@ -277,60 +390,8 @@ func TestPublicHostDoesNotServeThePanel(t *testing.T) {
 	}
 }
 
-func TestRolesAndWhoMayHandThemOut(t *testing.T) {
-	in, h, _ := setupIntern(t)
-	old := resolveName
-	resolveName = func(name string) (profile, error) { return profile{Name: name, UUID: playerUUID}, nil }
-	t.Cleanup(func() { resolveName = old })
-	const engUUID = "55555555555555555555555555555555"
-	ranks.Put("engineer", Member{Name: "Eng", UUID: engUUID, Added: time.Now()})
-	eng := signIn(t, in, engUUID)
-	support := signIn(t, in, supportUUID)
-
-	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, support); w.Code != http.StatusForbidden {
-		t.Fatalf("support creating a role = %d", w.Code)
-	}
-	w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, eng)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"id":"builder"`) {
-		t.Fatalf("engineer creating a role = %d %s", w.Code, w.Body)
-	}
-	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"<b>","color":"red"}`, eng); w.Code != http.StatusBadRequest {
-		t.Fatalf("bad role = %d", w.Code)
-	}
-	if w := call(h, http.MethodPost, "/api/roles", `{"action":"delete","id":"support"}`, eng); w.Code != http.StatusBadRequest {
-		t.Fatalf("deleting a built-in role = %d", w.Code)
-	}
-	// support hands out the custom role, not engineer
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"builder","name":"Someone"}`, support); w.Code != http.StatusOK {
-		t.Fatalf("support giving a custom role = %d %s", w.Code, w.Body)
-	}
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"engineer","name":"Someone"}`, support); w.Code != http.StatusForbidden {
-		t.Fatalf("support giving engineer = %d", w.Code)
-	}
-	// engineer may not make owners
-	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"owner","name":"Someone"}`, eng); w.Code != http.StatusForbidden {
-		t.Fatalf("engineer giving owner = %d", w.Code)
-	}
-	// the public list carries the colours
-	pub := httptest.NewRecorder()
-	handleRanks(pub, httptest.NewRequest(http.MethodGet, "/v1/ranks", nil))
-	if !strings.Contains(pub.Body.String(), `"#33cc99"`) || !strings.Contains(pub.Body.String(), `"engineer"`) {
-		t.Fatalf("public ranks = %s", pub.Body)
-	}
-	// deleting the role takes it from its holders
-	if w := call(h, http.MethodPost, "/api/roles", `{"action":"delete","id":"builder"}`, eng); w.Code != http.StatusOK {
-		t.Fatalf("deleting a custom role = %d", w.Code)
-	}
-	if ranks.Of(playerUUID) != "" {
-		t.Fatal("holder kept a deleted role")
-	}
-	if !allowed("cape", "staff", "engineer") || allowed("cape", "staff", "mangoplus") || !allowed("cape", "plus", "mangoplus") {
-		t.Fatal("cosmetic gates")
-	}
-}
-
 func TestStaffFromTheEnvironmentAppliesOnce(t *testing.T) {
-	in, _, _ := setupIntern(t)
+	in, _ := setupIntern(t)
 	ApplyStaffEnv(in.db, "engineer:"+playerUUID)
 	if ranks.Of(playerUUID) != "engineer" {
 		t.Fatal("not applied")
@@ -339,5 +400,18 @@ func TestStaffFromTheEnvironmentAppliesOnce(t *testing.T) {
 	ApplyStaffEnv(in.db, "engineer:"+playerUUID)                                 // a restart
 	if ranks.Of(playerUUID) != "support" {
 		t.Fatal("the environment undid a panel change")
+	}
+}
+
+func TestTooManySignInsFromOneAddressAreSlowed(t *testing.T) {
+	in, _ := setupIntern(t)
+	in.authLim = newIPLimiter(30, 10, 10_000)
+	h := in.Handler()
+	var last int
+	for i := 0; i < 12; i++ {
+		last = call(h, http.MethodPost, "/api/login", `{"login":"x","password":"y"}`).Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("12th try = %d", last)
 	}
 }

@@ -73,7 +73,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("intern: %v", err)
 		}
-		in.EnsureOwner(os.Getenv("MANGO_OWNER_UUID"))
+		in.Bootstrap(os.Getenv("MANGO_ADMIN_LOGIN"), os.Getenv("MANGO_ADMIN_PASSWORD"))
 		ApplyStaffEnv(dbFor(dir), os.Getenv("MANGO_STAFF"))
 		panel = in.Handler()
 		if internDev {
@@ -344,6 +344,8 @@ func serveEmbedded(w http.ResponseWriter, r *http.Request, path string) {
 		w.Header().Set("Content-Type", "image/png")
 	case strings.HasSuffix(path, ".svg"):
 		w.Header().Set("Content-Type", "image/svg+xml")
+	case strings.HasSuffix(path, ".webp"):
+		w.Header().Set("Content-Type", "image/webp")
 	case strings.HasSuffix(path, ".woff2"):
 		w.Header().Set("Content-Type", "font/woff2")
 	}

@@ -16,7 +16,7 @@ import (
 The database: one SQLite file, mango.db, in the state directory.
 
 It holds what must never be lost or forged: the ranks, every player's
-cosmetics, the team's passkeys and sign-in sessions, and the audit log of who
+cosmetics, the team's panel logins and sessions, and the audit log of who
 changed what. The live analytics (installs, history) stay in their JSON files
 for now: they are rebuilt from heartbeats anyway.
 
@@ -45,15 +45,6 @@ CREATE TABLE IF NOT EXISTS cosmetics (
 	hat     TEXT NOT NULL DEFAULT '',
 	updated INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS passkeys (
-	id         TEXT PRIMARY KEY,
-	uuid       TEXT NOT NULL,
-	name       TEXT NOT NULL,
-	credential TEXT NOT NULL,
-	created    INTEGER NOT NULL,
-	last_used  INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS passkeys_uuid ON passkeys(uuid);
 CREATE TABLE IF NOT EXISTS sessions (
 	hash    TEXT PRIMARY KEY,
 	uuid    TEXT NOT NULL,
