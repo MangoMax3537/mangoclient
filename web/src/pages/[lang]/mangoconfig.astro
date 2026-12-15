@@ -9,9 +9,6 @@ export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
 const oldest = mango.versions[mango.versions.length - 1];
 const newest = mango.versions[0];
-// the launcher-style menu ships for 1.21.11 and 26.1 to 26.3 (see scripts/extract-mangoconfig.mjs)
-const web = mango.webMenu.slice().reverse();
-const webText = web.length > 1 ? `${web[0]}, ${web[1]} – ${web[web.length - 1]}` : web.join(', ');
 const want = `${t(lang, 'home.want')} <a class="link want" href="/${lang}/download/">${t(lang, 'home.wantLink')}</a>`;
 const sections = [
   { id: 'menu', shotName: 'ingame-menu-mods', icons: ['magnifying-glass-plus', 'crosshair', 'eye', 'sword'] },
@@ -27,8 +24,8 @@ const sections = [
         <dl class="support">
           <div><dt><Fragment set:html={icon('puzzle-piece')} />{t(lang, 'mc.sup.loader')}</dt><dd>Fabric, Quilt</dd></div>
           <div><dt><Fragment set:html={icon('tag')} />{t(lang, 'mc.sup.versions')}</dt><dd>{oldest} – {newest}</dd></div>
-          <div><dt><Fragment set:html={icon('app-window')} />{t(lang, 'mc.sup.menu')}</dt><dd>{webText}</dd></div>
-          <div><dt><Fragment set:html={icon('keyboard')} />{t(lang, 'mc.sup.key')}</dt><dd>{t(lang, 'mc.sup.keyD')}</dd></div>
+          <div><dt><Fragment set:html={icon('download-simple')} />{t(lang, 'mc.sup.install')}</dt><dd>{t(lang, 'mc.sup.installD')}</dd></div>
+          <div><dt><Fragment set:html={icon('arrows-clockwise')} />{t(lang, 'mc.sup.updates')}</dt><dd>{t(lang, 'mc.sup.updatesD')}</dd></div>
           <p class="support-note">{t(lang, 'mc.sup.note')}</p>
         </dl>
         <figure class="shot"><Fragment set:html={shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'))} /><figcaption set:html={want} /></figure>

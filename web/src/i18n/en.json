@@ -209,10 +209,7 @@
   "nav.home": "Home",
   "mc.sup.loader": "Loader",
   "mc.sup.versions": "Minecraft",
-  "mc.sup.menu": "Full in-game menu",
-  "mc.sup.key": "Open",
-  "mc.sup.keyD": "Right Shift, in game or on the title screen",
-  "mc.sup.note": "The launcher adds MangoConfig to your Fabric and Quilt profiles by itself. Vanilla, Forge and NeoForge profiles run without it.",
+  "mc.sup.note": "Vanilla, Forge and NeoForge profiles run without MangoConfig.",
   "mcs.menu.name": "Menu and modules",
   "mcs.menu.lede": "The launcher's menu over your game, with every module one click away.",
   "mcs.menu.alt": "The MangoConfig menu over the game: Mods page with Zoom, Freelook, Crosshair, Fullbright and Mango Badge.",
@@ -245,5 +242,9 @@
   "mcs.cos.f3.t": "Switch accounts",
   "mcs.cos.f3.d": "Change between your launcher accounts from the title screen.",
   "mcs.cos.f4.t": "Same as the launcher",
-  "mcs.cos.f4.d": "What you pick in game stays picked in the launcher, and the other way round."
+  "mcs.cos.f4.d": "What you pick in game stays picked in the launcher, and the other way round.",
+  "mc.sup.install": "Install",
+  "mc.sup.installD": "Nothing to do: the launcher adds it to your profiles",
+  "mc.sup.updates": "Updates",
+  "mc.sup.updatesD": "Come with every launcher update"
 }

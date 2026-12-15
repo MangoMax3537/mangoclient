@@ -209,10 +209,7 @@
   "nav.home": "Start",
   "mc.sup.loader": "Loader",
   "mc.sup.versions": "Minecraft",
-  "mc.sup.menu": "Volles Ingame-Menü",
-  "mc.sup.key": "Öffnen",
-  "mc.sup.keyD": "Rechts-Shift, im Spiel oder auf dem Titelbildschirm",
-  "mc.sup.note": "Der Launcher packt MangoConfig von selbst in deine Fabric- und Quilt-Profile. Vanilla-, Forge- und NeoForge-Profile laufen ohne.",
+  "mc.sup.note": "Vanilla-, Forge- und NeoForge-Profile laufen ohne MangoConfig.",
   "mcs.menu.name": "Menü und Module",
   "mcs.menu.lede": "Das Menü des Launchers über deinem Spiel, jedes Modul nur einen Klick entfernt.",
   "mcs.menu.alt": "Das MangoConfig-Menü über dem Spiel: Seite Mods mit Zoom, Freelook, Fadenkreuz, Fullbright und Mango-Abzeichen.",
@@ -245,5 +242,9 @@
   "mcs.cos.f3.t": "Accounts wechseln",
   "mcs.cos.f3.d": "Zwischen deinen Launcher-Accounts direkt vom Titelbildschirm aus.",
   "mcs.cos.f4.t": "Wie im Launcher",
-  "mcs.cos.f4.d": "Was du im Spiel auswählst, bleibt im Launcher ausgewählt, und andersrum."
+  "mcs.cos.f4.d": "Was du im Spiel auswählst, bleibt im Launcher ausgewählt, und andersrum.",
+  "mc.sup.install": "Installieren",
+  "mc.sup.installD": "Nichts zu tun: Der Launcher packt sie in deine Profile",
+  "mc.sup.updates": "Updates",
+  "mc.sup.updatesD": "Kommen mit jedem Launcher-Update"
 }
