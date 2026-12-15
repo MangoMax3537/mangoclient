@@ -237,11 +237,13 @@ function home(lang) {
 <div class="hero-copy">
 <h1 id="hero-title"><img class="hero-mark" src="/assets/brand/256x256.png" width="256" height="256" alt="">${t(lang, 'hero.title')}</h1>
 <p class="hero-lede">${t(lang, 'hero.lede')}</p>
+<div class="hero-actions">
 <div class="hero-cta">
 <a class="btn accent big" href="${p}/download/" data-primary>${icon('download-simple')}<span data-primary-label>${t(lang, 'cta.downloads')}</span></a>
 <a class="link" href="${p}/download/" data-other>${t(lang, 'hero.other')}</a>
 </div>
 <ul class="facts icons" data-primary-facts><li>${icon('tag')}<span data-rel-version>${release.version}</span></li><li>${icon('windows-logo')}Windows</li><li>${icon('apple-logo')}macOS</li><li>${icon('linux-logo')}Linux</li></ul>
+</div>
 <p class="hero-note" data-primary-note hidden></p>
 ${releaseData(lang)}
 </div>

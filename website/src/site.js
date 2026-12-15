@@ -85,11 +85,12 @@
   if (hero) {
     fillHero({ version: hero.builds.windows?.name.match(/_(\d+\.\d+\.\d+)_/)?.[1] ?? '', builds: hero.builds });
     const KEY = 'mango-release';
-    const cached = sessionStorage.getItem(KEY);
-    if (cached) applyRelease(JSON.parse(cached));
+    let cached = null;
+    try { const c = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (c && Date.now() - c.at < 10 * 60 * 1000) cached = c.rel; } catch { /* ignore */ }
+    if (cached) applyRelease(cached);
     else fetch(`https://api.github.com/repos/${hero.repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((r) => { const rel = fromGithub(r); sessionStorage.setItem(KEY, JSON.stringify(rel)); applyRelease(rel); })
+      .then((r) => { const rel = fromGithub(r); sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), rel })); applyRelease(rel); })
       .catch(() => { /* offline or rate-limited: the build's data stays */ });
   }
   for (const card of $$('.dl-os')) {

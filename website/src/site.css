@@ -445,3 +445,26 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.92em; font-varian
 .icon.brand { fill: currentColor; }
 .head-end .btn .icon.brand { color: var(--paper); }
 @media (max-width: 599px) { .hero-cta { flex-wrap: wrap; } }
+/* owner: the Home shot a bit taller than the text block and centred on it; Cosmetics only overlaps its bottom corner */
+.hero .wrap:not(.hero-foot) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; padding-bottom: clamp(72px, 8vw, 120px); }
+.hero-shots { padding: 0; align-self: center; }
+.hero-shot.back { width: 100%; }
+.hero-shot.front { position: absolute; left: -5%; bottom: -14%; width: 46%; }
+@media (max-width: 899px) { .hero-shots { padding: 0 0 16% 0; } .hero-shot.front { left: auto; right: 0; bottom: 0; width: 55%; } }
+/* owner: "gequetscht" - the hero uses the width of wide screens and keeps air between text and window */
+.hero .wrap { max-width: 1600px; }
+.hero .wrap:not(.hero-foot) { column-gap: clamp(40px, 6vw, 120px); }
+/* one width for header, hero and sections */
+:root { --max: 1440px; }
+.hero .wrap { max-width: var(--max); }
+/* owner: the big shot further right, towards the page edge (never past it) */
+.hero .wrap:not(.hero-foot) { column-gap: clamp(56px, 8vw, 160px); }
+.hero-shots { margin-right: calc(-1 * (var(--gutter) - 16px)); }
+@media (max-width: 899px) { .hero-shots { margin-right: 0; } }
+/* owner: only the small Cosmetics shot a little further left */
+.hero-shot.front { left: -12%; }
+@media (max-width: 899px) { .hero-shot.front { left: auto; } }
+/* the facts line spans exactly the width of the two calls to action */
+.hero-actions { display: inline-grid; grid-template-columns: max-content; margin-top: var(--s-6); }
+.hero-actions .hero-cta { margin-top: 0; }
+.hero-actions .facts.icons { justify-content: space-between; margin-top: var(--s-3); }
