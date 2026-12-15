@@ -16,6 +16,8 @@ Each module is a card with a short description and one wide **ENABLED / DISABLED
 
 ## Visuals
 
+![The Visuals page: Block Overlay, Brightness, Colour Saturation, Custom Chat, Custom F3, Custom Fog and more](shot:ingame-menu-visuals)
+
 All off by default.
 
 | Module | What it changes |
@@ -35,9 +37,13 @@ All off by default.
 
 ## PvP
 
+![The PvP page: Lower Shield, No Explosions, No Totem Pop, No Hurt Cam](shot:ingame-menu-pvp)
+
 All off by default: **Lower Shield** (shield sits lower on screen), **No Explosions**, **No Totem Pop** (no totem flash), **No Hurt Cam** (no camera shake on hits).
 
 ## Overlays
+
+![The Overlays page: cards for hiding scoreboard, boss bar, effects, portal, nausea, item name, fire, pumpkin and frost](shot:ingame-menu-overlays)
 
 Parts of the vanilla HUD you can drop, all off by default: **Hide Scoreboard**, **Hide Boss Bar**, **Hide Effects**, **Hide Portal** (the purple haze), **Hide Nausea** (the wobble), **Hide Item Name** (the name when you swap items), **Low Fire** (lower by 50%; 100% removes it), **Hide Pumpkin** (see normally with a carved pumpkin on), **Hide Frost**, **Hide Vignette** (the dark screen edges), **Hide Underwater** (the blue tint).
 
@@ -46,5 +52,7 @@ Parts of the vanilla HUD you can drop, all off by default: **Hide Scoreboard**, 
 22 modules you place yourself. See [HUD editor](doc:hud/).
 
 ## Settings
+
+![The menu Settings page: Show HUD, Open MangoConfig key, title screen, background dim, animations, click sounds](shot:ingame-menu-settings)
 
 The menu's own page: **Show HUD**, **Open MangoConfig** key, **MangoClient title screen**, **Background dim** (45%), **Animations** and **Animation speed**, **Click sounds**, and the active module count and version.

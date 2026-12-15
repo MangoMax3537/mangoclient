@@ -14,6 +14,8 @@ Manche Capes sind exklusiv und erscheinen nur, wenn dein Konto sie hat. Gegenst�
 
 ## Wo du sie wählst
 
+![Die Cosmetics-Seite im Spiel: die Spielfigur in 3D mit Flügeln und Heiligenschein, Skin-Bibliothek, Classic und Slim, Mango-Capes](shot:ingame-cosmetics)
+
 - Im Launcher: **Cosmetics**, mit einer 3D-Vorschau. Siehe [Konten, Skins und Cosmetics](doc:accounts-skins/).
 - Im Spiel: die Seite **Cosmetics** des Menüs (auf Versionen mit dem Menü im Launcher-Stil), mit deiner Skin-Bibliothek, Classic oder Slim, Skin-Upload, Mojang-Capes und Kontowechsel.
 

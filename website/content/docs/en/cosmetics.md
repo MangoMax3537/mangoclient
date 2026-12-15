@@ -14,6 +14,8 @@ Some capes are exclusive and only appear when your account has them. Items you d
 
 ## Where to pick them
 
+![The in-game Cosmetics page: the player in 3D with wings and halo, skin library, Classic and Slim, Mango capes](shot:ingame-cosmetics)
+
 - In the launcher: **Cosmetics**, with a live 3D preview. See [Accounts, skins and cosmetics](doc:accounts-skins/).
 - In game: the menu's **Cosmetics** page (on versions with the launcher-style menu), with your skin library, Classic or Slim, skin upload, Mojang capes and account switching.
 

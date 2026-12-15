@@ -16,7 +16,6 @@
   "nav.discord": "Discord",
   "nav.switchLang": "Deutsch",
   "nav.switchLangLabel": "Diese Seite auf Deutsch",
-
   "hero.kicker": "Free Minecraft launcher for Windows, macOS and Linux",
   "hero.title": "Mods, profiles and accounts. One launcher.",
   "hero.lede": "Search Modrinth from inside the launcher, keep every setup in its own profile, switch Microsoft accounts without restarting. MangoConfig, the mod that comes with it, opens the same menu inside your game.",
@@ -32,7 +31,6 @@
   "os.windows": "Windows",
   "os.mac": "macOS",
   "os.linux": "Linux",
-
   "launcher.kicker": "The launcher",
   "launcher.title": "One profile per setup, and Modrinth built in.",
   "launcher.lede": "Each profile keeps its own Minecraft version, loader, mods, memory, cover and play time. Discover searches Modrinth and installs into the profile you pick, with the dependencies it needs.",
@@ -48,7 +46,6 @@
   "launcher.f4.d": "Import .mrpack and Prism or MultiMC zips, export any profile as .mrpack.",
   "launcher.f5.t": "Servers, worlds, backups, logs",
   "launcher.f5.d": "Live ping and quick join, world backups, snapshots before changes, logs you can share on mclo.gs.",
-
   "accounts.kicker": "Accounts and cosmetics",
   "accounts.title": "Several accounts, one click apart.",
   "accounts.lede": "Microsoft and offline accounts sit side by side. Switch without restarting, change your skin with a 3D preview, and pick the MangoConfig cape, wings and hat everyone on MangoClient sees.",
@@ -60,7 +57,6 @@
   "accounts.f2.d": "3 to 16 letters, digits or underscores, for singleplayer and offline servers.",
   "accounts.f3.t": "Skins with a 3D viewer",
   "accounts.f3.d": "Save skins to a library, switch Classic and Slim, upload your own.",
-
   "mc.kicker": "MangoConfig, in your game",
   "mc.title": "The launcher's menu, over Minecraft.",
   "mc.lede": "MangoConfig comes with MangoClient and is added to Fabric and Quilt profiles for you. Press Right Shift in game: the menu is the launcher's own page, with the same background, your skin, cosmetics and accounts.",
@@ -90,7 +86,6 @@
   "mc.i5.d": "Now Playing and Sky Lyrics read Windows media, MPRIS on Linux and the Spotify and Music apps on macOS.",
   "mc.i6.t": "Off when you want",
   "mc.i6.d": "Set MangoConfig to Default, On or Off for each profile in its settings.",
-
   "perf.kicker": "Performance and Java",
   "perf.title": "Java and memory are set up for you.",
   "perf.lede": "The launcher picks the Java each Minecraft version needs and downloads Eclipse Temurin when you don't have it. Memory starts at a value that fits your computer.",
@@ -107,7 +102,6 @@
   "perf.ram.r3": "12 to 24 GB",
   "perf.ram.r4": "24 to 48 GB",
   "perf.ram.r5": "more than 48 GB",
-
   "priv.kicker": "Privacy and security",
   "priv.title": "No ads, no data sold, and a copied accounts file is useless.",
   "priv.lede": "MangoClient is free, has no ads and needs no account to install. What it stores and sends is listed here and in the docs.",
@@ -117,7 +111,6 @@
   "priv.pingT": "The usage ping",
   "priv.ping1": "Once a minute the launcher sends a random install id, its version and your platform. Nothing else. Turn it off in Settings under Send anonymous usage ping; it stops right away.",
   "priv.more": "What the launcher connects to",
-
   "dl.kicker": "Download",
   "dl.title": "Pick your build.",
   "dl.lede": "Version {version}, released {date}. Free, no sign-up. The file names and sizes come straight from the GitHub release.",
@@ -136,7 +129,6 @@
   "dl.sums": "SHA-256 checksums",
   "dl.all": "All releases on GitHub",
   "dl.docs": "Install guide",
-
   "foot.tag": "A free Minecraft launcher with its own in-game mod. Made by MangoMax.",
   "foot.product": "Product",
   "foot.docs": "Docs",
@@ -145,7 +137,6 @@
   "foot.impressum": "Impressum",
   "foot.disclaimer": "Not affiliated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.",
   "foot.wallpaper": "Background: {name}",
-
   "copy": "Copy",
   "copied": "Copied",
   "docs.title": "Docs",
@@ -166,5 +157,7 @@
   "call.note": "Note",
   "call.tip": "Tip",
   "call.warning": "Watch out",
-  "call.danger": "Important"
+  "call.danger": "Important",
+  "mc.shotAlt": "Minecraft 26.3 with MangoConfig: the player in third person with diamond armour, Ember wings and a halo; the HUD shows FPS, coordinates, armour durability and keystrokes.",
+  "mc.shotCaption": "In game: HUD modules placed with Edit HUD, wings and halo from Cosmetics."
 }

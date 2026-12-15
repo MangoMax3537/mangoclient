@@ -6,6 +6,8 @@ MangoConfig is a Fabric mod made for MangoClient. The launcher ships it ({{mod}}
 
 ## Open the menu
 
+![The MangoConfig menu over the game: Mods page with Zoom, Freelook, Crosshair, Fullbright and Mango Badge](shot:ingame-menu-mods "The menu in game, here on Minecraft 26.3.")
+
 Press <kbd>Right Shift</kbd> in a world, on the title screen or on the pause menu. Press it again or <kbd>Esc</kbd> to close. You can change the key in the menu's **Settings** page (**Open MangoConfig**).
 
 On Minecraft {{webMenu}} the menu is the launcher's own page, drawn by Chromium inside the game: the same cards, fonts and background as the launcher, your 3D skin, cosmetics and account switching. It follows the launcher's language when the game is in neither English nor German.
@@ -27,6 +29,8 @@ MangoConfig {{mod}} is bundled for every Minecraft version from {{mcOldest}} to 
 > MangoConfig is added only to **Fabric** and **Quilt** profiles whose Minecraft version has a bundled jar, matched exactly. Vanilla, Forge and NeoForge profiles run without it. A vanilla profile is switched to Fabric only if you set its MangoConfig to **On** yourself.
 
 ## Title, pause and loading screens
+
+![The MangoClient title screen on 1.21.11 with the account chip, MangoConfig button and Phosphor icons](shot:ingame-title "The title screen; the account chip is top right.")
 
 MangoConfig replaces Mojang's loading screen with the MangoClient icon and a thin mango progress line, and gives the title screen and pause menu MangoClient's look with Phosphor icons. Text stays in Minecraft's own font. The title screen's account chip switches between your launcher accounts without going back to the launcher. **MangoClient title screen** in the menu's Settings turns the title screen off.
 

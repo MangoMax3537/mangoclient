@@ -8,7 +8,11 @@ How to take them:
 - **In game**: Minecraft **1.21.11** Fabric with MangoConfig 1.14.2, window **1920 x 1080**, GUI scale Auto, press **F2** (lands in `instances/<id>/screenshots`). Game language English, then German for the `de` copy. A daytime world with some terrain behind the menu reads best.
 - Name each file as in the first column, then `node scripts/import-shots.mjs en <files>` (and `de`); it writes the WebP sizes into `assets/shots/<lang>/`.
 
-## In game (MangoConfig): needed for the home page and the MangoConfig docs
+## In game (MangoConfig)
+
+Taken on 15 December 2026 together with the owner (English game language, 1280 x 720 window, cropped to the game): `ingame-menu-mods`, `-hud`, `-overlays`, `-pvp`, `-visuals`, `-music`, `-settings`, `ingame-cosmetics`, `ingame-options`, `ingame-keybinds`, `ingame-hud-edit`, `ingame-hud-play` (26.3), `ingame-pause`, `ingame-title` (1.21.11). Still open: the same in German, and the rows below marked open.
+
+### Original list
 
 | File | Screen | State |
 | --- | --- | --- |

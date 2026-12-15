@@ -61,9 +61,12 @@ const other = (lang) => (lang === 'en' ? 'de' : 'en');
 
 // a screenshot of the real app, per language: assets/shots/<lang>/<name>.webp (+ -960)
 function shot(lang, name, alt, { cls = 'notch', sizes = '(max-width: 899px) 120vw, 60vw', eager = false } = {}) {
-  const base = `/assets/shots/${lang}/${name}`;
-  if (!existsSync(join(HERE, `assets/shots/${lang}/${name}.webp`))) throw new Error(`missing screenshot ${lang}/${name}`);
-  return `<img class="${cls}" src="${base}.webp" srcset="${base}-960.webp 960w, ${base}.webp 1440w" sizes="${sizes}" width="1440" height="900" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
+  // in-game shots exist in the game's language only (English so far); a page in another language shows those rather than nothing
+  const l = existsSync(join(HERE, `assets/shots/${lang}/${name}.webp`)) ? lang : 'en';
+  const base = `/assets/shots/${l}/${name}`;
+  if (!existsSync(join(HERE, `assets/shots/${l}/${name}.webp`))) throw new Error(`missing screenshot ${lang}/${name}`);
+  const [w, h] = name.startsWith('ingame-') ? [1280, 720] : [1440, 900];
+  return `<img class="${cls}" src="${base}.webp" srcset="${base}-960.webp 960w, ${base}.webp ${w}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}"${l !== lang ? ` lang="${l}"` : ''}${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
 }
 
 function head(lang, { title, description, path, extra = '' }) {
@@ -249,6 +252,7 @@ ${feats(lang, 'accounts', 3, ['microsoft-outlook-logo', 'user', 't-shirt'])}
 <div class="mc-wall"><img data-mc-wall src="/assets/wallpapers/badlands.webp" srcset="/assets/wallpapers/badlands-800.webp 800w, /assets/wallpapers/badlands.webp 1920w" sizes="100vw" alt="" loading="lazy"></div>
 <div class="wrap">
 <div class="sec-head"><p class="kicker">${icon('game-controller')}${t(lang, 'mc.kicker')}</p><h2 id="mc-title">${t(lang, 'mc.title')}</h2><p>${t(lang, 'mc.lede')}</p></div>
+<figure class="mc-shot">${shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'), { sizes: '(max-width: 1280px) 100vw, 1280px' })}<figcaption>${t(lang, 'mc.shotCaption')}</figcaption></figure>
 <div class="board">
 ${moduleBoard(lang)}
 <div>

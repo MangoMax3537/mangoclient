@@ -6,6 +6,8 @@ MangoConfig kann zeigen, was du gerade hörst. Die Seite **Musik** hat **Songtex
 
 ## Musikquelle
 
+![Die Seite Music: Sky Lyrics, Lyric Style, Now Playing, Song & Lyrics, Music Source und Custom Sky](shot:ingame-menu-music)
+
 | Quelle | Liest |
 | --- | --- |
 | Windows | Die Mediensteuerung von Windows (was dort gerade läuft) |

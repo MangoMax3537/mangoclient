@@ -16,7 +16,6 @@
   "nav.discord": "Discord",
   "nav.switchLang": "English",
   "nav.switchLangLabel": "This page in English",
-
   "hero.kicker": "Kostenloser Minecraft-Launcher für Windows, macOS und Linux",
   "hero.title": "Mods, Profile und Konten. Ein Launcher.",
   "hero.lede": "Modrinth direkt im Launcher durchsuchen, jedes Setup in einem eigenen Profil, Microsoft-Konten ohne Neustart wechseln. MangoConfig, die mitgelieferte Mod, öffnet dasselbe Menü im Spiel.",
@@ -32,7 +31,6 @@
   "os.windows": "Windows",
   "os.mac": "macOS",
   "os.linux": "Linux",
-
   "launcher.kicker": "Der Launcher",
   "launcher.title": "Ein Profil pro Setup, Modrinth eingebaut.",
   "launcher.lede": "Jedes Profil hat seine eigene Minecraft-Version, seinen Loader, seine Mods, seinen Speicher, sein Titelbild und seine Spielzeit. Entdecken durchsucht Modrinth und installiert ins gewählte Profil, mit den nötigen Abhängigkeiten.",
@@ -48,7 +46,6 @@
   "launcher.f4.d": ".mrpack sowie Prism- und MultiMC-Zips importieren, jedes Profil als .mrpack exportieren.",
   "launcher.f5.t": "Server, Welten, Backups, Logs",
   "launcher.f5.d": "Live-Ping und Schnellbeitritt, Welt-Backups, Snapshots vor Änderungen, Logs zum Teilen über mclo.gs.",
-
   "accounts.kicker": "Konten und Cosmetics",
   "accounts.title": "Mehrere Konten, ein Klick dazwischen.",
   "accounts.lede": "Microsoft- und Offline-Konten stehen nebeneinander. Ohne Neustart wechseln, den Skin mit 3D-Vorschau ändern und den MangoConfig-Umhang, Flügel und Hut wählen, die alle auf MangoClient sehen.",
@@ -60,7 +57,6 @@
   "accounts.f2.d": "3 bis 16 Buchstaben, Ziffern oder Unterstriche, für Einzelspieler und Offline-Server.",
   "accounts.f3.t": "Skins mit 3D-Ansicht",
   "accounts.f3.d": "Skins in einer Bibliothek speichern, zwischen Classic und Slim wechseln, eigene hochladen.",
-
   "mc.kicker": "MangoConfig, im Spiel",
   "mc.title": "Das Menü des Launchers, über Minecraft.",
   "mc.lede": "MangoConfig gehört zu MangoClient und wird Fabric- und Quilt-Profilen automatisch hinzugefügt. Drück im Spiel die rechte Umschalttaste: Das Menü ist die Seite des Launchers, mit demselben Hintergrund, deinem Skin, deinen Cosmetics und Konten.",
@@ -90,7 +86,6 @@
   "mc.i5.d": "Now Playing und Sky Lyrics lesen Windows-Medien, MPRIS unter Linux sowie die Spotify- und Musik-App auf dem Mac.",
   "mc.i6.t": "Aus, wenn du willst",
   "mc.i6.d": "MangoConfig lässt sich in den Einstellungen jedes Profils auf Standard, An oder Aus stellen.",
-
   "perf.kicker": "Leistung und Java",
   "perf.title": "Java und Speicher richtet der Launcher ein.",
   "perf.lede": "Der Launcher wählt das Java, das jede Minecraft-Version braucht, und lädt Eclipse Temurin, wenn es fehlt. Der Speicher startet bei einem Wert, der zu deinem Computer passt.",
@@ -107,7 +102,6 @@
   "perf.ram.r3": "12 bis 24 GB",
   "perf.ram.r4": "24 bis 48 GB",
   "perf.ram.r5": "mehr als 48 GB",
-
   "priv.kicker": "Datenschutz und Sicherheit",
   "priv.title": "Keine Werbung, keine verkauften Daten, und eine kopierte Kontodatei nützt niemandem.",
   "priv.lede": "MangoClient ist kostenlos, ohne Werbung und braucht zum Installieren kein Konto. Was er speichert und sendet, steht hier und in der Doku.",
@@ -117,7 +111,6 @@
   "priv.pingT": "Der Nutzungs-Ping",
   "priv.ping1": "Einmal pro Minute sendet der Launcher eine zufällige Installations-ID, seine Version und deine Plattform. Sonst nichts. Abschalten unter Einstellungen, Anonymen Nutzungs-Ping senden; er hört sofort auf.",
   "priv.more": "Womit sich der Launcher verbindet",
-
   "dl.kicker": "Download",
   "dl.title": "Such dir deinen Build aus.",
   "dl.lede": "Version {version}, erschienen am {date}. Kostenlos, ohne Anmeldung. Dateinamen und Größen kommen direkt aus dem GitHub-Release.",
@@ -136,7 +129,6 @@
   "dl.sums": "SHA-256-Prüfsummen",
   "dl.all": "Alle Releases auf GitHub",
   "dl.docs": "Installationsanleitung",
-
   "foot.tag": "Ein kostenloser Minecraft-Launcher mit eigener Ingame-Mod. Von MangoMax.",
   "foot.product": "Produkt",
   "foot.docs": "Doku",
@@ -145,7 +137,6 @@
   "foot.impressum": "Impressum",
   "foot.disclaimer": "Nicht verbunden mit Mojang Studios oder Microsoft. Minecraft ist eine Marke von Mojang Studios.",
   "foot.wallpaper": "Hintergrund: {name}",
-
   "copy": "Kopieren",
   "copied": "Kopiert",
   "docs.title": "Doku",
@@ -166,5 +157,7 @@
   "call.note": "Hinweis",
   "call.tip": "Tipp",
   "call.warning": "Achtung",
-  "call.danger": "Wichtig"
+  "call.danger": "Wichtig",
+  "mc.shotAlt": "Minecraft 26.3 mit MangoConfig: die Spielfigur in der dritten Person mit Diamantrüstung, Ember-Flügeln und Heiligenschein; das HUD zeigt FPS, Koordinaten, Rüstungshaltbarkeit und Tastenanzeige.",
+  "mc.shotCaption": "Im Spiel: HUD-Module, mit HUD bearbeiten platziert, Flügel und Heiligenschein aus Cosmetics."
 }

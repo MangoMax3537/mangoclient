@@ -6,6 +6,8 @@ MangoConfig can show what you are listening to. The **Music** page has **Sky Lyr
 
 ## Music source
 
+![The Music page: Sky Lyrics, Lyric Style, Now Playing, Song & Lyrics, Music Source and Custom Sky](shot:ingame-menu-music)
+
 | Source | Reads |
 | --- | --- |
 | Windows | Windows' media controls (whatever plays there) |
