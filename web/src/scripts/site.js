@@ -263,13 +263,47 @@
     dt.setAttribute('aria-expanded', String(open));
   });
 
-  const search = $('[data-search]');
-  if (search) {
+  // docs search: every word must appear in a section's title, heading or text; best hits first; a snippet shows the word
+  const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const indexCache = {};
+  const loadIndex = async (url) => (indexCache[url] ??= fetch(url).then((r) => r.json()));
+  function find(idx, query) {
+    const words = norm(query.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const hits = [];
+    for (const d of idx) {
+      const tt = norm(d.t); const hh = norm(d.h); const tx = norm(d.x);
+      if (!words.every((w) => tt.includes(w) || hh.includes(w) || tx.includes(w))) continue;
+      const score = words.reduce((n, w) => n + (tt.includes(w) ? 8 : 0) + (hh.includes(w) ? 6 : 0) + (tx.includes(w) ? 1 : 0), 0) + (d.h ? 0 : 0.5);
+      hits.push({ ...d, score });
+    }
+    return hits.sort((x, y) => y.score - x.score);
+  }
+  function snippet(text, query, len = 140) {
+    const words = norm(query).split(/\s+/).filter(Boolean);
+    const nt = norm(text);
+    let at = Math.min(...words.map((w) => { const i = nt.indexOf(w); return i < 0 ? Infinity : i; }));
+    if (!isFinite(at)) at = 0;
+    const start = Math.max(0, at - 40);
+    const part = (start ? '… ' : '') + text.slice(start, start + len) + (start + len < text.length ? ' …' : '');
+    const frag = document.createDocumentFragment();
+    const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+    // highlight on the normalised text, cut from the original so accents stay
+    let last = 0; const np = norm(part);
+    for (const m of np.matchAll(re)) {
+      frag.append(part.slice(last, m.index));
+      const mark = document.createElement('mark'); mark.textContent = part.slice(m.index, m.index + m[0].length); frag.append(mark);
+      last = m.index + m[0].length;
+    }
+    frag.append(part.slice(last));
+    return frag;
+  }
+  const label = (d) => (d.h ? `${d.t}: ${d.h}` : d.t);
+
+  for (const search of $$('[data-search]')) {
     const input = $('input', search);
     const list = $('.results', search);
-    let index = null; let items = []; let cur = -1;
-    const load = async () => { index ??= await fetch(search.dataset.index).then((r) => r.json()); return index; };
-    const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    let items = []; let cur = -1;
     const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); cur = -1; };
     const mark = (i) => {
       cur = i;
@@ -278,41 +312,57 @@
       if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
     };
     const run = async () => {
-      const q = norm(input.value.trim());
+      const q = input.value.trim();
       if (!q) return close();
-      const idx = await load();
-      const words = q.split(/\s+/);
-      items = [];
-      for (const d of idx) {
-        const tt = norm(d.t); const tx = norm(d.x);
-        if (!words.every((w) => tt.includes(w) || tx.includes(w) || d.h.some(([h]) => norm(h).includes(w)))) continue;
-        const head = d.h.find(([h]) => words.some((w) => norm(h).includes(w)));
-        let score = words.reduce((s, w) => s + (tt.includes(w) ? 10 : 0) + (head ? 4 : 0) + (tx.includes(w) ? 1 : 0), 0);
-        items.push({ score, title: head ? `${d.t}: ${head[0]}` : d.t, url: head ? `${d.u}#${head[1]}` : d.u, sec: d.s });
-      }
-      items.sort((a, b) => b.score - a.score);
+      items = find(await loadIndex(search.dataset.index), q).slice(0, 8);
       list.innerHTML = '';
-      items.slice(0, 8).forEach((it, i) => {
+      items.forEach((it, i) => {
         const li = document.createElement('li'); li.role = 'option'; li.id = `q-r${i}`;
-        const a = document.createElement('a'); a.href = it.url; a.tabIndex = -1;
-        a.textContent = it.title; const s = document.createElement('span'); s.textContent = it.sec; a.append(s); li.append(a); list.append(li);
+        const a = document.createElement('a'); a.href = it.u; a.tabIndex = -1;
+        const b = document.createElement('b'); b.textContent = label(it);
+        const sn = document.createElement('span'); sn.className = 'snip'; sn.append(snippet(it.x, q, 90));
+        const sec = document.createElement('span'); sec.textContent = it.s;
+        a.append(b, sn, sec); li.append(a); list.append(li);
       });
       if (!items.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = search.dataset.none; list.append(li); }
       list.hidden = false; input.setAttribute('aria-expanded', 'true'); cur = -1;
     };
-    input.addEventListener('focus', load, { once: true });
+    input.addEventListener('focus', () => loadIndex(search.dataset.index), { once: true });
     input.addEventListener('input', run);
     input.addEventListener('keydown', (e) => {
       const n = Math.min(items.length, 8);
       if (e.key === 'ArrowDown' && n) { e.preventDefault(); mark((cur + 1) % n); }
       else if (e.key === 'ArrowUp' && n) { e.preventDefault(); mark((cur - 1 + n) % n); }
-      else if (e.key === 'Enter') { const a = $$('li[role=option] a', list)[cur < 0 ? 0 : cur]; if (a) { e.preventDefault(); location.href = a.href; } }
+      else if (e.key === 'Enter' && cur >= 0) { const a = $$('li[role=option] a', list)[cur]; if (a) { e.preventDefault(); location.href = a.href; } }
+      // Enter with nothing picked submits the form: the results page lists every hit
       else if (e.key === 'Escape') { if (input.value) input.value = ''; close(); }
     });
     document.addEventListener('click', (e) => { if (!search.contains(e.target)) close(); });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); input.focus(); }
+  }
+  document.addEventListener('keydown', (e) => {
+    const input = $('[data-search] input');
+    if (input && e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); input.focus(); }
+  });
+
+  // the results page: every hit, with its section and a snippet
+  const sp = $('[data-search-page]');
+  if (sp) {
+    const q = new URLSearchParams(location.search).get('q') || '';
+    const input = $('input', sp); input.value = q;
+    const out = $('[data-sr-list]', sp); const count = $('[data-sr-count]', sp);
+    if (q.trim()) loadIndex(sp.dataset.index).then((idx) => {
+      const hits = find(idx, q);
+      count.textContent = hits.length ? (hits.length === 1 ? sp.dataset.countOne : sp.dataset.countOther).replace('{n}', hits.length).replace('{q}', q) : sp.dataset.none;
+      for (const it of hits) {
+        const li = document.createElement('li');
+        const a = document.createElement('a'); a.href = it.u; a.className = 'sr-hit';
+        const sec = document.createElement('span'); sec.className = 'sr-sec'; sec.textContent = it.s;
+        const b = document.createElement('b'); b.textContent = label(it);
+        const sn = document.createElement('p'); sn.append(snippet(it.x, q, 220));
+        a.append(sec, b, sn); li.append(a); out.append(li);
+      }
     });
+    else input.focus();
   }
 
   const toc = $$('.toc a');

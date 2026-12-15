@@ -1,0 +1,11 @@
+---
+// One overview per docs section: every page in it with its one-line description.
+import DocsLayout from '../../../../components/DocsLayout.astro';
+import { LANGS, type Lang } from '../../../../lib/site';
+import { NAV } from '../../../../lib/docs';
+export function getStaticPaths() {
+  return LANGS.flatMap((lang) => NAV.map((n) => ({ params: { lang, topic: n.section } })));
+}
+const { lang, topic } = Astro.params;
+---
+<DocsLayout lang={lang as Lang} slug="" topic={topic} />

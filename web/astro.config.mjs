@@ -11,7 +11,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // the forwarding pages (/, /launcher/, ...) are not content
-      filter: (page) => /\/(en|de)\//.test(page),
+      filter: (page) => /\/(en|de)\//.test(page) && !/\/docs\/search\//.test(page),
       i18n: { defaultLocale: 'en', locales: { en: 'en', de: 'de' } },
     }),
   ],

@@ -5,15 +5,15 @@ import Seo from '../components/Seo.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import type { Lang } from '../lib/site';
-interface Props { lang: Lang; path: string; title: string; description: string; current?: string; wallName?: string | null; jsonLd?: object[]; image?: string; bodyClass?: string; plain?: boolean }
-const { lang, path, title, description, current = '', wallName = null, jsonLd, image, plain = false } = Astro.props;
+interface Props { lang: Lang; path: string; title: string; description: string; current?: string; wallName?: string | null; jsonLd?: object[]; image?: string; bodyClass?: string; plain?: boolean; noindex?: boolean }
+const { lang, path, title, description, current = '', wallName = null, jsonLd, image, plain = false, noindex = false } = Astro.props;
 ---
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <Seo lang={lang} path={path} title={title} description={description} jsonLd={jsonLd} image={image} />
+    <Seo lang={lang} path={path} title={title} description={description} jsonLd={jsonLd} image={image} noindex={noindex} />
     <meta name="theme-color" content="#0b0c0e" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/32x32.png" />

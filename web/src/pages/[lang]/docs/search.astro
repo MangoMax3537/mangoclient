@@ -1,0 +1,22 @@
+---
+// The full list of search results (the search field opens it on Enter): /<lang>/docs/search/?q=word
+import Base from '../../../layouts/Base.astro';
+import { t, langPaths, type Lang } from '../../../lib/site';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+---
+<Base lang={lang} path={`/${lang}/docs/search/`} current="docs" title={`${t(lang, 'docs.resultsTitle')} · MangoClient ${t(lang, 'docs.title')}`} description={t(lang, 'docs.search')} noindex>
+  <section class="sec page-top" aria-labelledby="sr-title">
+    <div class="wrap search-page" data-search-page data-index={`/${lang}/search.json`} data-none={t(lang, 'docs.noResults')} data-count-one={t(lang, 'docs.countOne')} data-count-other={t(lang, 'docs.countOther')}>
+      <p class="crumbs"><a class="link" href={`/${lang}/docs/`}>{t(lang, 'docs.title')}</a></p>
+      <h1 id="sr-title">{t(lang, 'docs.resultsTitle')}</h1>
+      <form class="search big" role="search" action={`/${lang}/docs/search/`} data-search data-index={`/${lang}/search.json`} data-none={t(lang, 'docs.noResults')}>
+        <label class="sr-only" for="q">{t(lang, 'docs.search')}</label>
+        <input id="q" name="q" type="search" placeholder={t(lang, 'docs.searchPh')} autocomplete="off" role="combobox" aria-expanded="false" aria-controls="q-results" aria-autocomplete="list" />
+        <ul class="results" id="q-results" role="listbox" hidden></ul>
+      </form>
+      <p class="sr-count" aria-live="polite" data-sr-count></p>
+      <ol class="sr-list" data-sr-list></ol>
+    </div>
+  </section>
+</Base>

@@ -91,12 +91,23 @@ export function renderDoc(lang: Lang, slug: string): { html: string; toc: TocEnt
   return { html: marked.parse(body) as string, toc };
 }
 
-/** The search index of one language: title, url, section, headings and the first part of the text of every page. */
+/** The search index of one language: one entry per section (page intro, every h2 / h3) with the page title, the section's
+ *  heading and url (#id) and its plain text, so a word found in the text leads straight to the section it is in. */
 export function searchIndex(lang: Lang) {
-  return ['index', ...ORDER].map((slug) => {
+  const out: { t: string; h: string; u: string; s: string; x: string }[] = [];
+  for (const slug of ['index', ...ORDER]) {
     const doc = DOCS[lang][slug];
-    const { html, toc } = renderDoc(lang, slug);
-    const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    return { t: doc.title, u: slug === 'index' ? `/${lang}/docs/` : `/${lang}/docs/${slug}/`, s: doc.section ? t(lang, `docs.s.${doc.section}`) : t(lang, 'docs.title'), h: toc.map((x) => [x.text, x.id]), x: text.slice(0, 6000) };
-  });
+    const { html } = renderDoc(lang, slug);
+    const base = slug === 'index' ? `/${lang}/docs/` : `/${lang}/docs/${slug}/`;
+    const section = doc.section ? t(lang, `docs.s.${doc.section}`) : t(lang, 'docs.title');
+    const plain = (h: string) => h.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+    const parts = html.split(/(?=<h[23] id=")/);
+    for (const part of parts) {
+      const m = part.match(/^<h[23] id="([^"]+)">([\s\S]*?)<\/h[23]>/);
+      const heading = m ? plain(m[2]) : '';
+      const text = plain(m ? part.slice(m[0].length) : part);
+      out.push({ t: doc.title, h: heading, u: m ? `${base}#${m[1]}` : base, s: section, x: (m ? '' : (doc.description ? doc.description + ' ' : '')) + text.slice(0, 3000) });
+    }
+  }
+  return out;
 }

@@ -699,3 +699,97 @@ body:has(.page-wall) .site-foot { background: color-mix(in srgb, var(--ink-1) 82
 .code:has(.copy) .copy { position: static; flex: none; margin-top: 7px; }
 .dl-first .code:has(.copy) { align-items: center; }
 .dl-first .code:has(.copy) .copy { margin-top: 0; }
+
+/* ---- docs, round 2 ---- */
+/* the wallpaper behind the docs, blurred and darker so long text reads easily */
+.docs-wall img { filter: blur(18px) saturate(1.1); transform: scale(1.08); }
+.docs-wall::after { background: rgba(11, 12, 14, 0.84); }
+/* the docs area fills the screen; the footer only comes after scrolling past the end of the page */
+.docs { min-height: calc(100vh - 64px); min-height: calc(100svh - 64px); padding-bottom: var(--s-8); }
+/* both side columns stay in view and scroll on their own, so their last entries (Changelog, ...) are always reachable */
+.docs-side { position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 64px); max-height: calc(100svh - 64px); display: flex; flex-direction: column; padding-bottom: var(--s-4); }
+.docs-side .search { flex: none; }
+.docs-nav { position: static; max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 6px; }
+.toc { max-height: calc(100vh - 64px); max-height: calc(100svh - 64px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--s-6); scrollbar-gutter: stable; }
+@media (max-width: 899px) { .docs-side { position: static; max-height: none; } .docs-nav { overflow: visible; } }
+/* section headings on the left stand out */
+.docs-nav h2 { display: flex; align-items: center; gap: 8px; margin: var(--s-6) 0 var(--s-2); font: 700 var(--fs-md)/1.3 var(--font-display); color: var(--paper); letter-spacing: 0; }
+.docs-nav h2::before { content: ''; width: 8px; height: 8px; background: var(--mango); flex: none; }
+.docs-nav h2:first-child { margin-top: var(--s-4); }
+.docs-nav ul { border-left: 1px solid var(--line-soft); margin-left: 3px; }
+.docs-nav a { margin-left: -1px; padding-left: 14px; }
+/* search: the clear button and the "/" hint never overlap */
+.search input { padding-right: 40px; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search input:focus ~ kbd, .search input:not(:placeholder-shown) ~ kbd { display: none; }
+/* one scrollbar everywhere: thin, in the launcher's colours, inside the gutter so it never covers content */
+html { scrollbar-color: var(--ink-4) transparent; scrollbar-width: thin; }
+* { scrollbar-color: var(--ink-4) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ink-4); border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--line); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* search: snippets with the word marked, and the results page */
+.results a b { display: block; font-weight: 600; }
+.results .snip { display: block; margin-top: 2px; color: var(--paper-dim); font-size: var(--fs-sm); line-height: 1.45; }
+.results a > span:last-child { margin-top: 2px; }
+mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var(--paper); padding: 0 1px; }
+.search-page { max-width: 52rem; }
+.search-page h1 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.025em; }
+.search.big { margin-top: var(--s-5); }
+.search.big input { min-height: 48px; font-size: var(--fs-lg); }
+.sr-count { margin-top: var(--s-4); color: var(--paper-mute); }
+.sr-list { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: 4px; }
+.sr-hit { --n: var(--notch-m); display: grid; gap: 4px; padding: var(--s-4) var(--s-5); text-decoration: none; background: color-mix(in srgb, var(--ink-1) 70%, transparent); border: 1px solid var(--line-soft); transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.sr-hit:hover { background: var(--ink-2); border-color: var(--line); }
+.sr-sec { font: var(--fs-xs)/1.4 var(--font-mono); color: var(--mango); }
+.sr-hit b { font-size: var(--fs-lg); }
+.sr-hit p { color: var(--paper-dim); font-size: var(--fs-md); }
+
+/* docs page end: the feedback line on the left, small see-through previous / next in the right corner */
+.doc-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-5); margin-top: var(--s-8); padding-top: var(--s-4); border-top: 1px solid var(--line-soft); }
+.doc-foot .edit-row { margin: 0; max-width: 34rem; }
+.doc-foot .pager { display: flex; gap: 4px; margin: 0; flex: none; }
+.doc-foot .pager a { display: grid; gap: 0; padding: 6px 12px; background: transparent; border: 1px solid transparent; text-decoration: none; color: var(--paper); transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.doc-foot .pager a:hover { background: color-mix(in srgb, var(--ink-2) 60%, transparent); border-color: var(--line-soft); }
+.doc-foot .pager a b { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: var(--fs-md); }
+.doc-foot .pager a span { font-size: var(--fs-xs); color: var(--paper-mute); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-foot .pager .prev { text-align: left; }
+.doc-foot .pager .next { text-align: right; justify-items: end; }
+.doc-foot .pg-i { width: 14px; height: 14px; }
+@media (max-width: 640px) { .doc-foot { flex-direction: column; align-items: stretch; } .doc-foot .pager { justify-content: space-between; } }
+
+/* breadcrumb: Docs / Section / Page; the section opens its overview */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: var(--fs-sm)/1.4 var(--font-mono); color: var(--paper-mute); margin-bottom: var(--s-3); }
+.crumbs a { color: var(--paper-dim); text-decoration: none; border-bottom: 1px solid var(--line); }
+.crumbs a:hover { color: var(--mango); border-color: var(--mango); }
+.crumbs [aria-current] { color: var(--paper); }
+.crumbs span[aria-hidden] { color: var(--ink-4); }
+.docs-nav h2 a { color: inherit; text-decoration: none; margin: 0; padding: 0; border: 0; }
+.docs-nav h2 a:hover, .docs-nav h2 a[aria-current] { color: var(--mango); background: none; }
+.doc-foot .pg-i { color: var(--mango); }
+/* topic overview: the pages of one section, big */
+.topic-grid { list-style: none; margin: var(--s-6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--s-3); }
+.topic-card { --n: var(--notch-m); display: grid; align-content: start; gap: 6px; height: 100%; padding: var(--s-5); text-decoration: none; color: var(--paper); background: color-mix(in srgb, var(--ink-1) 70%, transparent); border: 1px solid var(--line-soft); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.topic-card:hover { background: var(--ink-2); border-color: var(--mango); }
+.topic-card b { font: 700 var(--fs-lg)/1.25 var(--font-display); }
+.topic-card span { color: var(--paper-dim); font-size: var(--fs-md); line-height: 1.5; }
+
+/* docs over the wallpaper: everything with a fill is see-through and blurred, like the launcher's panes */
+.docs-nav a:hover, .docs-nav a[aria-current='page'] { background: color-mix(in srgb, var(--ink-3) 55%, transparent); }
+.search input { background: color-mix(in srgb, var(--ink-1) 60%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.results { background: color-mix(in srgb, var(--ink-2) 78%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.15); backdrop-filter: blur(18px) saturate(1.15); }
+.results [aria-selected='true'] a, .results a:hover { background: color-mix(in srgb, var(--ink-4) 70%, transparent); }
+.toc a:hover { background: color-mix(in srgb, var(--ink-3) 45%, transparent); }
+.prose .code, .prose pre { background: color-mix(in srgb, var(--ink-1) 65%, transparent); }
+
+/* previous / next: two boxed buttons at the far left and far right, dark and see-through; the feedback line below */
+.doc-foot { display: block; border-top: 0; padding-top: 0; }
+.doc-foot .pager { display: flex; justify-content: space-between; gap: var(--s-3); }
+.doc-foot .pager a { --n: var(--notch-s, 8px); min-width: 11rem; padding: 10px 16px; background: color-mix(in srgb, var(--ink-0) 55%, transparent); border: 1px solid var(--line-soft); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
+.doc-foot .pager a:hover { background: color-mix(in srgb, var(--ink-2) 65%, transparent); border-color: var(--line); }
+.doc-foot .pager .next { margin-left: auto; }
+.doc-foot .edit-row { margin-top: var(--s-5); max-width: none; color: var(--paper-mute); font-size: var(--fs-sm); }
+@media (max-width: 640px) { .doc-foot .pager a { min-width: 0; flex: 1; } }

@@ -142,7 +142,7 @@
   "docs.next": "Weiter",
   "docs.nav": "Doku",
   "docs.browse": "Doku durchblättern",
-  "docs.edit": "Etwas falsch oder fehlt? Sag es uns auf Discord oder öffne ein Issue auf GitHub.",
+  "docs.edit": "Etwas falsch oder fehlt? Sag es uns auf {discord} oder öffne ein Issue auf {github}.",
   "docs.home": "Doku-Start",
   "docs.s.start": "Erste Schritte",
   "docs.s.launcher": "Launcher",
@@ -250,5 +250,13 @@
   "mc.sup.range": "{from} bis {to}",
   "dl.pick": "Dein System",
   "dl.get": "Herunterladen",
-  "dl.first": "Erster Start"
+  "dl.first": "Erster Start",
+  "docs.resultsTitle": "Doku durchsuchen",
+  "docs.countOne": "1 Treffer für „{q}“",
+  "docs.countOther": "{n} Treffer für „{q}“",
+  "docs.crumbs": "Pfad",
+  "docs.sd.start": "MangoClient installieren, starten und anmelden.",
+  "docs.sd.launcher": "Profile, Mods, Server, Accounts und alles andere im Launcher.",
+  "docs.sd.mangoconfig": "Unsere Mod im Spiel: Module, HUD, Cosmetics und Optionen.",
+  "docs.sd.help": "Wenn etwas nicht klappt, was wir speichern und was sich geändert hat."
 }
