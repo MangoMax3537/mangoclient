@@ -290,5 +290,6 @@
   "stats.rank.mangoplus": "Supporters of the client.",
   "stats.nobody": "Nobody yet.",
   "stats.note": "What the launcher sends and how to turn it off:",
-  "stats.noteLink": "Privacy and security"
+  "stats.noteLink": "Privacy and security",
+  "stats.rank.engineer": "Builds and runs the client and the server."
 }

@@ -290,5 +290,6 @@
   "stats.rank.mangoplus": "Unterstützen den Client.",
   "stats.nobody": "Noch niemand.",
   "stats.note": "Was der Launcher sendet und wie du es abschaltest:",
-  "stats.noteLink": "Datenschutz und Sicherheit"
+  "stats.noteLink": "Datenschutz und Sicherheit",
+  "stats.rank.engineer": "Baut und betreibt Client und Server."
 }
