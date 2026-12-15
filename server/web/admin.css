@@ -462,3 +462,7 @@ select { background-color: color-mix(in srgb, var(--ink-0) 55%, transparent); }
 .toast { background: color-mix(in srgb, var(--ink-3) 85%, transparent); }
 .barrow .track, .chart .grid line { opacity: 0.9; }
 @media (max-width: 899px) { .side { background: color-mix(in srgb, var(--ink-1) 82%, transparent); } }
+/* the logo leads back to the website */
+a.brand { text-decoration: none; }
+a.brand:hover { opacity: 0.85; }
+a.brand:focus-visible { outline: 2px solid var(--focus, var(--mango)); outline-offset: 4px; }

@@ -415,3 +415,14 @@ func TestTooManySignInsFromOneAddressAreSlowed(t *testing.T) {
 		t.Fatalf("12th try = %d", last)
 	}
 }
+
+func TestThePanelIsClosedToCrawlers(t *testing.T) {
+	_, h := setupIntern(t)
+	w := call(h, http.MethodGet, "/robots.txt", "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Disallow: /") {
+		t.Fatalf("robots.txt = %d %q", w.Code, w.Body)
+	}
+	if got := call(h, http.MethodGet, "/", "").Header().Get("X-Robots-Tag"); !strings.Contains(got, "noindex") {
+		t.Fatalf("X-Robots-Tag = %q", got)
+	}
+}

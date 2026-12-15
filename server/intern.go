@@ -65,6 +65,8 @@ type Intern struct {
 	mu      sync.Mutex
 	pending map[string]*pendingLogin // by browser secret
 	authLim *ipLimiter
+	linkLim *ipLimiter
+	link    *linker
 }
 
 type pendingLogin struct {
@@ -78,6 +80,8 @@ type pendingLogin struct {
 }
 
 type account struct {
+	Main      string    `json:"main,omitempty"` // uuid of the main Minecraft account
+	MainName  string    `json:"mainName,omitempty"`
 	Login     string    `json:"login"`
 	Role      string    `json:"role"`
 	TwoFA     bool      `json:"twoFactor"`
@@ -110,7 +114,7 @@ CREATE TABLE IF NOT EXISTS staff (
 );`
 
 func NewIntern(host string, dev bool, db *sql.DB) (*Intern, error) {
-	if _, err := db.Exec(accountSchema); err != nil {
+	if _, err := db.Exec(accountSchema + linkSchema); err != nil {
 		return nil, err
 	}
 	scheme := "https://"
@@ -121,6 +125,8 @@ func NewIntern(host string, dev bool, db *sql.DB) (*Intern, error) {
 		host: host, origin: scheme + host, dev: dev, db: db,
 		pending: map[string]*pendingLogin{},
 		authLim: newIPLimiter(30, 10, 10_000),
+		linkLim: newIPLimiter(20, 8, 10_000),
+		link:    newLinker(),
 	}, nil
 }
 
@@ -204,7 +210,13 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/login/setup", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginSetup)))))
 	mux.Handle("/api/login/code", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginCode)))))
 	mux.Handle("/api/login/cancel", in.browser(method(http.MethodPost, http.HandlerFunc(in.loginCancel))))
+	// the launcher linking an account (no cookies: the code is the only key)
+	mux.Handle("/api/link/info", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkInfo))))
+	mux.Handle("/api/link/challenge", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkChallenge))))
+	mux.Handle("/api/link/confirm", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkConfirm))))
 	// signed in
+	mux.Handle("/api/me/links", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.linksAPI)))))
+	mux.Handle("/api/head/", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(in.head)))))
 	mux.Handle("/api/logout", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.logout)))))
 	mux.Handle("/api/me", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(in.me)))))
 	mux.Handle("/api/me/password", lim(in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.changePassword))))))
@@ -252,6 +264,11 @@ var internFiles = map[string]bool{
 
 func handleInternSite(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/")
+	if path == "robots.txt" { // the team panel is for nobody's search results
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("User-agent: *\nDisallow: /\n"))
+		return
+	}
 	if path == "" || path == "index.html" {
 		path = "admin.html"
 	}
@@ -686,7 +703,9 @@ func (in *Intern) me(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
-	writeJSON(w, map[string]any{"login": s.login, "role": s.role, "level": levelOf(s.role), "account": a, "sessions": sessions})
+	links := in.links(s.login)
+	writeJSON(w, map[string]any{"login": s.login, "role": s.role, "level": levelOf(s.role), "account": a, "sessions": sessions,
+		"accounts": links, "main": in.mainUUID(s.login), "needsLink": len(links) == 0})
 }
 
 func (in *Intern) changePassword(w http.ResponseWriter, r *http.Request) {
@@ -782,6 +801,11 @@ func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
 		out := []*account{}
 		for _, l := range logins {
 			if a, ok := in.account(l); ok {
+				for _, m := range in.links(l) {
+					if m.Main {
+						a.Main, a.MainName = m.UUID, m.Name
+					}
+				}
 				out = append(out, a)
 			}
 		}
@@ -887,6 +911,7 @@ func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = in.db.Exec(`DELETE FROM staff WHERE login = ?`, login)
+		_, _ = in.db.Exec(`DELETE FROM mc_links WHERE login = ?`, login)
 		endSessions()
 		Audit(in.db, s.login, "staff.delete", login, map[string]string{"role": a.Role}, ip)
 		writeJSON(w, map[string]any{"ok": true})
