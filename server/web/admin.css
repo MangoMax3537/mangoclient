@@ -405,3 +405,6 @@ input[type='color']::-moz-color-swatch { border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* the built-in roles keep their hand-painted mango */
+.mango.painted { background: none; -webkit-mask: none; mask: none; image-rendering: pixelated; object-fit: contain; }

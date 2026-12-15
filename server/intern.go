@@ -145,6 +145,7 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/overview", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminOverview)))))
 	mux.Handle("/api/live", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminLive)))))
 	mux.Handle("/api/players", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminPlayers)))))
+	mux.Handle("/api/activity", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminActivity)))))
 	mux.Handle("/api/installs", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminInstalls)))))
 	mux.Handle("/api/system", in.browser(in.signedIn(levelEngineer, method(http.MethodGet, http.HandlerFunc(handleAdminSystem)))))
 	mux.Handle("/api/ranks", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.ranksAPI)))))
@@ -180,7 +181,7 @@ func handleInternSite(w http.ResponseWriter, r *http.Request) {
 	case "", "index.html":
 		path = "admin.html"
 	case "admin.html", "admin.js", "admin.css", "icon.png", "webauthn.js",
-		"mango-owner.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png",
+		"mango-owner.png", "mango-engineer.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png",
 		"fonts/inter-latin.woff2", "fonts/bricolage-latin.woff2",
 		"fonts/jetbrains-mono-latin-400-normal.woff2", "fonts/jetbrains-mono-latin-500-normal.woff2":
 	default:

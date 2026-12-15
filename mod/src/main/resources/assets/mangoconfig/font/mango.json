@@ -43,6 +43,13 @@
 			"chars": ["\ue005"]
 		},
 		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_lilac.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue008"]
+		},
+		{
 			"type": "space",
 			"advances": {
 				"\ue006": -9,

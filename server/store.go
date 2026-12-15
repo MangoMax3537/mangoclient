@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"log"
 	"os"
@@ -49,7 +50,20 @@ type Install struct {
 	Version  string    `json:"version,omitempty"`
 	OS       string    `json:"os,omitempty"`
 	Sessions int       `json:"sessions,omitempty"`
+	Days     int       `json:"days,omitempty"`    // distinct days (UTC) it was open
+	LastDay  string    `json:"lastDay,omitempty"` // 2006-01-02
 }
+
+// Kept is the rule for "an install": seen on at least two different days. A
+// copy opened once and thrown away - a test run, a try in a sandbox - is not
+// one, and nobody has to guess which ids were real.
+func (i *Install) Kept() bool { return i.Days >= 2 }
+
+// devVersion: pre-release and development builds never count. Release builds
+// of the launcher only report from 2.4.3 on, this catches the older ones.
+func devVersion(v string) bool { return v == "" || strings.Contains(v, "-") }
+
+func dayOf(t time.Time) string { return t.UTC().Format("2006-01-02") }
 
 // BeatInfo is what MangoConfig 1.10.1+ says about itself next to the uuid.
 // Older mods send none of it, and every field may be empty.
@@ -113,6 +127,7 @@ type Store struct {
 
 	dir   string
 	dirty bool
+	db    *sql.DB
 }
 
 func NewStore(dir string) *Store {
@@ -124,8 +139,10 @@ func NewStore(dir string) *Store {
 		days:     map[string]*Day{},
 		unnamed:  make(chan string, 1024),
 		dir:      dir,
+		db:       dbFor(dir),
 	}
 	s.load()
+	s.cleanup()
 	return s
 }
 
@@ -224,16 +241,17 @@ func (s *Store) Online(uuids []string) []string {
 // LauncherBeat records that a launcher is open, and registers it as an install
 // the first time we ever see its id.
 func (s *Store) LauncherBeat(id, version, osName string) {
-	if len(id) < 8 || len(id) > 64 {
+	if len(id) < 8 || len(id) > 64 || devVersion(version) {
 		return
 	}
 	now := time.Now()
+	today := dayOf(now)
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	day := s.dayLocked(now)
 	rec, ok := s.installs[id]
 	if !ok {
 		if len(s.installs) > 500_000 {
+			s.mu.Unlock()
 			return
 		}
 		rec = &Install{First: now}
@@ -245,11 +263,88 @@ func (s *Store) LauncherBeat(id, version, osName string) {
 	if now.Sub(rec.Last) > onlineTTL {
 		rec.Sessions++
 	}
+	firstToday := rec.LastDay != today
+	if firstToday {
+		rec.Days++
+		rec.LastDay = today
+	}
 	rec.Last = now
 	rec.Version = version
 	rec.OS = osName
 	day.Launchers[id] = true
 	s.dirty = true
+	s.mu.Unlock()
+	if firstToday {
+		s.markDay(today, id, version, osName)
+	}
+}
+
+// markDay notes that an install was open on a day: the daily, weekly and
+// monthly counts and the retention are all read from this one table.
+func (s *Store) markDay(day, id, version, osName string) {
+	if _, err := s.db.Exec(`INSERT OR IGNORE INTO install_days (day, id, version, os) VALUES (?, ?, ?, ?)`, day, id, version, osName); err != nil {
+		log.Printf("install_days: %v", err)
+	}
+}
+
+// cleanup runs at start: development builds leave the install list (the file
+// as it was is kept once as installs.json.before-cleanup), old records learn
+// their day count, and the day table is filled from what the records know.
+func (s *Store) cleanup() {
+	s.mu.Lock()
+	removed := 0
+	for id, rec := range s.installs {
+		if devVersion(rec.Version) {
+			delete(s.installs, id)
+			removed++
+			continue
+		}
+		if rec.Days == 0 && !rec.First.IsZero() {
+			rec.Days = 1
+			if dayOf(rec.First) != dayOf(rec.Last) {
+				rec.Days = 2
+			}
+			rec.LastDay = dayOf(rec.Last)
+			s.dirty = true
+		}
+	}
+	type seed struct{ day, id, version, os string }
+	var seeds []seed
+	var n int
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM install_days`).Scan(&n)
+	if n == 0 {
+		for id, rec := range s.installs {
+			seeds = append(seeds, seed{dayOf(rec.First), id, rec.Version, rec.OS})
+			if dayOf(rec.Last) != dayOf(rec.First) {
+				seeds = append(seeds, seed{dayOf(rec.Last), id, rec.Version, rec.OS})
+			}
+		}
+	}
+	if removed > 0 {
+		s.dirty = true
+	}
+	s.mu.Unlock()
+
+	if removed > 0 {
+		src := filepath.Join(s.dir, "installs.json")
+		dst := src + ".before-cleanup"
+		if _, err := os.Stat(dst); err != nil {
+			if data, err := os.ReadFile(src); err == nil {
+				writeAtomic(dst, data)
+			}
+		}
+		log.Printf("analytics: removed %d development installs (old list kept in installs.json.before-cleanup)", removed)
+	}
+	if len(seeds) > 0 {
+		tx, err := s.db.Begin()
+		if err != nil {
+			return
+		}
+		for _, x := range seeds {
+			_, _ = tx.Exec(`INSERT OR IGNORE INTO install_days (day, id, version, os) VALUES (?, ?, ?, ?)`, x.day, x.id, x.version, x.os)
+		}
+		_ = tx.Commit()
+	}
 }
 
 // Stats is the shape the website and /v1/stats speak.
@@ -282,23 +377,159 @@ func (s *Store) statsLocked(now time.Time) Stats {
 		}
 	}
 	for _, rec := range s.installs {
+		if rec.Last.After(cutoff) {
+			st.LaunchersOpen++ // open right now counts at once
+		}
+		if !rec.Kept() {
+			continue
+		}
 		st.Installs++
 		st.Sessions += rec.Sessions
-		if rec.Last.After(cutoff) {
-			st.LaunchersOpen++
-		}
 		if rec.Last.After(active) {
 			st.ActiveMonth++
 			if rec.OS != "" {
 				st.ByOS[rec.OS]++
 			}
-			if rec.Version != "" {
-				st.ByVersion[rec.Version]++
-			}
+			st.ByVersion[rec.Version]++
 		}
 	}
 	st.PlayersEver = len(s.seen)
 	return st
+}
+
+// ActivityDay is one day of the team panel's activity chart.
+type ActivityDay struct {
+	Day    string `json:"day"`
+	Daily  int    `json:"daily"`  // installs open that day
+	Weekly int    `json:"weekly"` // ... in the 7 days up to it
+	Month  int    `json:"month"`  // ... in the 30 days up to it
+	New    int    `json:"new"`    // first seen that day
+}
+
+// Cohort: installs first seen in one week, and how many came back later.
+type Cohort struct {
+	Week    string `json:"week"` // Monday, 2006-01-02
+	Size    int    `json:"size"`
+	Week1   int    `json:"week1"` // open again 7-13 days after their first day
+	Week4   int    `json:"week4"` // open again 28+ days after
+	Kept    int    `json:"kept"`  // seen on a second day at all
+	Pending bool   `json:"pending,omitempty"`
+}
+
+// Activity reads the day table: one row per day for the last n days, and the
+// weekly cohorts of the last 12 weeks.
+func (s *Store) Activity(n int) ([]ActivityDay, []Cohort) {
+	today := time.Now().UTC()
+	from := dayOf(today.AddDate(0, 0, -(n + 30)))
+	rows, err := s.db.Query(`SELECT day, id FROM install_days WHERE day >= ?`, from)
+	if err != nil {
+		return nil, nil
+	}
+	byDay := map[string]map[string]bool{}
+	for rows.Next() {
+		var d, id string
+		if rows.Scan(&d, &id) == nil {
+			if byDay[d] == nil {
+				byDay[d] = map[string]bool{}
+			}
+			byDay[d][id] = true
+		}
+	}
+	rows.Close()
+	firsts := map[string]string{} // id -> first day
+	if r2, err := s.db.Query(`SELECT id, MIN(day) FROM install_days GROUP BY id`); err == nil {
+		for r2.Next() {
+			var id, d string
+			if r2.Scan(&id, &d) == nil {
+				firsts[id] = d
+			}
+		}
+		r2.Close()
+	}
+	newOn := map[string]int{}
+	for _, d := range firsts {
+		newOn[d]++
+	}
+	window := func(end time.Time, days int) int {
+		seen := map[string]bool{}
+		for i := 0; i < days; i++ {
+			for id := range byDay[dayOf(end.AddDate(0, 0, -i))] {
+				seen[id] = true
+			}
+		}
+		return len(seen)
+	}
+	out := make([]ActivityDay, 0, n)
+	for i := n - 1; i >= 0; i-- {
+		d := today.AddDate(0, 0, -i)
+		k := dayOf(d)
+		out = append(out, ActivityDay{Day: k, Daily: len(byDay[k]), Weekly: window(d, 7), Month: window(d, 30), New: newOn[k]})
+	}
+
+	// cohorts: every day each install was open, grouped by the week of its first day
+	all := map[string][]string{}
+	if r3, err := s.db.Query(`SELECT id, day FROM install_days`); err == nil {
+		for r3.Next() {
+			var id, d string
+			if r3.Scan(&id, &d) == nil {
+				all[id] = append(all[id], d)
+			}
+		}
+		r3.Close()
+	}
+	monday := func(t time.Time) time.Time {
+		wd := (int(t.Weekday()) + 6) % 7
+		return time.Date(t.Year(), t.Month(), t.Day()-wd, 0, 0, 0, 0, time.UTC)
+	}
+	start := monday(today).AddDate(0, 0, -7*11)
+	cohorts := map[string]*Cohort{}
+	for id, first := range firsts {
+		f, err := time.Parse("2006-01-02", first)
+		if err != nil || f.Before(start) {
+			continue
+		}
+		wk := dayOf(monday(f))
+		c := cohorts[wk]
+		if c == nil {
+			c = &Cohort{Week: wk}
+			cohorts[wk] = c
+		}
+		c.Size++
+		var w1, w4, kept bool
+		for _, d := range all[id] {
+			t, _ := time.Parse("2006-01-02", d)
+			gap := int(t.Sub(f).Hours() / 24)
+			if gap >= 1 {
+				kept = true
+			}
+			if gap >= 7 && gap <= 13 {
+				w1 = true
+			}
+			if gap >= 28 {
+				w4 = true
+			}
+		}
+		if w1 {
+			c.Week1++
+		}
+		if w4 {
+			c.Week4++
+		}
+		if kept {
+			c.Kept++
+		}
+	}
+	list := []Cohort{}
+	for w := start; !w.After(today); w = w.AddDate(0, 0, 7) {
+		k := dayOf(w)
+		c := cohorts[k]
+		if c == nil {
+			c = &Cohort{Week: k}
+		}
+		c.Pending = today.Sub(w) < 35*24*time.Hour
+		list = append(list, *c)
+	}
+	return out, list
 }
 
 // --- the admin's view -------------------------------------------------------

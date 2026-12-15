@@ -287,8 +287,16 @@ function setMeta(data) {
   if (data.you) roleMeta.you = Object.assign({}, roleMeta.you, data.you);
 }
 
-// the rank mango, tinted with the role's colour (CSS mask over mango-member.png)
+// the rank mango: the hand-painted one for the built-in roles, every other
+// role the mango shape tinted with its colour (CSS mask over mango-member.png)
+const PAINTED = ['owner', 'engineer', 'support', 'mangoplus'];
 function mango(id, size) {
+  if (PAINTED.includes(id)) {
+    const img = el('img', 'mango painted' + (size ? ' ' + size : ''));
+    img.src = 'mango-' + id + '.png';
+    img.alt = '';
+    return img;
+  }
   const m = el('i', 'mango' + (size ? ' ' + size : ''));
   m.setAttribute('aria-hidden', 'true');
   m.style.setProperty('--rank', roleColor(id));

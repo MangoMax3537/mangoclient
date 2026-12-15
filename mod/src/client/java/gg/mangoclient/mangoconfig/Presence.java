@@ -66,7 +66,8 @@ public final class Presence {
 	private static final Map<String, String> RANK_GLYPHS = Map.of(
 		"mangoplus", "\uE001", // the logo in its own colours
 		"owner", "\uE002",     // gold
-		"support", "\uE003"    // blue
+		"support", "\uE003",   // blue
+		"engineer", "\uE008"   // lilac, painted from the blue one
 	);
 
 	/**

@@ -64,7 +64,9 @@ impl AppService {
         if tokio::runtime::Handle::try_current().is_err() {
             return;
         }
-        let want = self.inner.with_store(|s| s.config.telemetry);
+        let want = self.inner.with_store(|s| s.config.telemetry)
+            && (self.inner.opts.api_base.is_some()
+                || telemetry::reporting_build(&self.inner.opts.app_version));
         let mut slot = lock(&self.inner.telemetry);
         match (want, slot.is_some()) {
             (true, false) => {

@@ -74,6 +74,14 @@ CREATE TABLE IF NOT EXISTS meta (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS install_days (
+	day     TEXT NOT NULL,
+	id      TEXT NOT NULL,
+	version TEXT NOT NULL DEFAULT '',
+	os      TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (day, id)
+);
+CREATE INDEX IF NOT EXISTS install_days_id ON install_days(id);
 CREATE TABLE IF NOT EXISTS audit (
 	id     INTEGER PRIMARY KEY AUTOINCREMENT,
 	at     INTEGER NOT NULL,

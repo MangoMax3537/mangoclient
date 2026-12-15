@@ -319,7 +319,7 @@ func handleSite(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Redirect(w, r, "https://mangoclient.com/"+lang+"/stats/", http.StatusFound)
 		return
-	case "icon.png", "mango-owner.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png":
+	case "icon.png", "mango-owner.png", "mango-engineer.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png":
 		serveEmbedded(w, r, path)
 	default:
 		http.NotFound(w, r)

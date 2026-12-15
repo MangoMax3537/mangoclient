@@ -49,3 +49,8 @@ func handleAdminSystem(w http.ResponseWriter, r *http.Request) {
 		"domain":        r.Host,
 	})
 }
+
+func handleAdminActivity(w http.ResponseWriter, r *http.Request) {
+	days, cohorts := store.Activity(90)
+	writeJSON(w, map[string]any{"days": days, "cohorts": cohorts})
+}

@@ -50,6 +50,18 @@ pub fn install_id(paths: &Paths) -> String {
     id
 }
 
+/// Whether this build may report at all: only released versions do. Debug
+/// builds, pre-release versions (`2.0.0-dev`), tests and CI never send a beat,
+/// so a developer's runs cannot count as installs.
+pub fn reporting_build(version: &str) -> bool {
+    !cfg!(debug_assertions)
+        && !cfg!(test)
+        && !version.is_empty()
+        && !version.contains('-')
+        && std::env::var_os("CI").is_none()
+        && std::env::var_os("MANGO_NO_TELEMETRY").is_none()
+}
+
 /// Platform string as Node's `process.platform` reports it.
 pub fn os_string() -> &'static str {
     match std::env::consts::OS {
@@ -310,5 +322,13 @@ mod tests {
     fn base_validation_via_env_helper() {
         assert!(validated_base(Some("http://example.com")).is_err());
         assert_eq!(validated_base(None).unwrap(), crate::security::LEGACY_API);
+    }
+
+    #[test]
+    fn dev_builds_and_tests_never_report() {
+        assert!(!reporting_build("2.0.0-dev"));
+        assert!(!reporting_build(""));
+        // a test binary never reports, not even with a release version
+        assert!(!reporting_build("2.4.2"));
     }
 }
