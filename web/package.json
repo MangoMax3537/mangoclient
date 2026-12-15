@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview --port 5182",
     "release": "node scripts/fetch-release.mjs",
+    "stats": "node scripts/fetch-stats.mjs",
     "contributors": "node scripts/fetch-contributors.mjs",
     "mangoconfig": "node scripts/extract-mangoconfig.mjs"
   },

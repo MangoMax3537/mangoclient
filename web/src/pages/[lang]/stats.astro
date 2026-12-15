@@ -1,0 +1,72 @@
+---
+// Live numbers from the presence service (stats.mangoclient.com): installs, who has it open, where it runs, and the team.
+// The build writes the last known state (npm run stats); the page script polls the service every ten seconds.
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { t, icon, osIcon, langPaths, type Lang } from '../../lib/site';
+import data from '../../data/stats.json';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const s = data.stats as { inGame: number; launchersOpen: number; installs: number; activeMonth: number; playersEver: number; sessions: number; byOS: Record<string, number>; byVersion: Record<string, number> };
+const r = data.ranks as { order: string[]; labels: Record<string, string>; ranks: Record<string, { name: string; uuid: string }[]> };
+const nf = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB');
+const OS = [['win32', 'windows', 'Windows'], ['darwin', 'mac', 'macOS'], ['linux', 'linux', 'Linux']] as const;
+const osTotal = OS.reduce((n, [k]) => n + (s.byOS[k] ?? 0), 0) || 1;
+const versions = Object.entries(s.byVersion).sort((a, b) => b[1] - a[1]).slice(0, 6);
+const vMax = versions[0]?.[1] || 1;
+---
+<Base lang={lang} path={`/${lang}/stats/`} current="stats" title={t(lang, 'meta.statsTitle')} description={t(lang, 'meta.statsDesc')}>
+  <section class="sec page-top stats-page" aria-labelledby="stats-title" data-stats data-api="https://stats.mangoclient.com" data-lang={lang}>
+    <div class="wrap">
+      <PageHead id="stats-title" title={t(lang, 'stats.title')} text={t(lang, 'stats.lede')} />
+
+      <p class="st-say">
+        <b class="st-n big" data-st="installs">{nf.format(s.installs)}</b> <span>{t(lang, 'stats.installs')}</span><br />
+        <b class="st-n" data-st="launchersOpen">{nf.format(s.launchersOpen)}</b> <span>{t(lang, 'stats.open')}</span>,{' '}
+        <b class="st-n" data-st="inGame">{nf.format(s.inGame)}</b> <span>{t(lang, 'stats.ingame')}</span>
+        <span class="st-live" data-st-live title={t(lang, 'stats.liveTip')}><i></i>{t(lang, 'stats.live')}</span>
+      </p>
+
+      <div class="st-grid">
+        <dl class="st-facts">
+          <div><dt>{t(lang, 'stats.active')}</dt><dd data-st="activeMonth">{nf.format(s.activeMonth)}</dd></div>
+          <div><dt>{t(lang, 'stats.sessions')}</dt><dd data-st="sessions">{nf.format(s.sessions)}</dd></div>
+          <div><dt>{t(lang, 'stats.players')}</dt><dd data-st="playersEver">{nf.format(s.playersEver)}</dd></div>
+        </dl>
+
+        <div class="st-card">
+          <h2>{t(lang, 'stats.os')}</h2>
+          <div class="st-bar" data-st-osbar>{OS.map(([k, os]) => <span class={`os-${os}`} style={`width:${((s.byOS[k] ?? 0) / osTotal) * 100}%`}></span>)}</div>
+          <ul class="st-keys">{OS.map(([k, os, name]) => (
+            <li class={`os-${os}`}><Fragment set:html={osIcon(os, 'icon')} /><b>{name}</b> <span data-st-os={k}>{Math.round(((s.byOS[k] ?? 0) / osTotal) * 100)} %</span></li>
+          ))}</ul>
+        </div>
+
+        <div class="st-card">
+          <h2>{t(lang, 'stats.versions')}</h2>
+          <ul class="st-vers" data-st-vers>{versions.map(([v, n]) => (
+            <li><span>{v}</span><i style={`width:${(n / vMax) * 100}%`}></i><b>{nf.format(n)}</b></li>
+          ))}</ul>
+        </div>
+      </div>
+
+      <div class="st-team">
+        <h2>{t(lang, 'stats.team')}</h2>
+        <p class="st-team-lede">{t(lang, 'stats.teamLede')}</p>
+        <div class="st-ranks" data-st-ranks>
+          {r.order.map((rank) => (
+            <section class={`st-rank rank-${rank}`}>
+              <h3><img src={`/assets/ranks/mango-${rank}.png`} alt="" width="20" height="20" />{r.labels[rank]} <span>{r.ranks[rank]?.length ?? 0}</span></h3>
+              <p>{t(lang, `stats.rank.${rank}`)}</p>
+              {(r.ranks[rank]?.length ?? 0) === 0 ? <p class="st-none">{t(lang, 'stats.nobody')}</p> : (
+                <ul>{r.ranks[rank].map((m) => <li><img src={`/assets/heads/${m.uuid}.png`} alt="" width="32" height="32" loading="lazy" /><span>{m.name}</span></li>)}</ul>
+              )}
+            </section>
+          ))}
+        </div>
+      </div>
+
+      <p class="st-note"><Fragment set:html={icon('lock-key', 'icon')} /><span>{t(lang, 'stats.note')} <a class="link" href={`/${lang}/docs/privacy/`}>{t(lang, 'stats.noteLink')}</a></span></p>
+    </div>
+  </section>
+</Base>

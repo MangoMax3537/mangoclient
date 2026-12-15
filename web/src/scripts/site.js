@@ -389,3 +389,46 @@
     for (const id of map.keys()) { const h = document.getElementById(id); if (h) io.observe(h); }
   }
 })();
+
+// ---- stats page: poll the presence service every ten seconds; on failure keep the last numbers and grey the dot ----
+{
+  const root = document.querySelector('[data-stats]');
+  if (root) {
+    const api = root.dataset.api;
+    const nf = new Intl.NumberFormat(root.dataset.lang === 'de' ? 'de-DE' : 'en-GB');
+    const live = root.querySelector('[data-st-live]');
+    const OSK = ['win32', 'darwin', 'linux'];
+    const tick = async () => {
+      try {
+        const s = await fetch(`${api}/v1/stats`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw 0; return r.json(); });
+        for (const el of root.querySelectorAll('[data-st]')) {
+          const v = s[el.dataset.st];
+          if (typeof v !== 'number') continue;
+          const txt = nf.format(v);
+          if (el.textContent !== txt) { el.textContent = txt; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+        }
+        const total = OSK.reduce((n, k) => n + (s.byOS?.[k] ?? 0), 0) || 1;
+        const bars = root.querySelectorAll('[data-st-osbar] span');
+        OSK.forEach((k, i) => {
+          const pct = ((s.byOS?.[k] ?? 0) / total) * 100;
+          if (bars[i]) bars[i].style.width = `${pct}%`;
+          const key = root.querySelector(`[data-st-os="${k}"]`);
+          if (key) key.textContent = `${Math.round(pct)} %`;
+        });
+        const vers = Object.entries(s.byVersion ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const max = vers[0]?.[1] || 1;
+        const ul = root.querySelector('[data-st-vers]');
+        if (ul) ul.replaceChildren(...vers.map(([v, n]) => {
+          const li = document.createElement('li');
+          const a = document.createElement('span'); a.textContent = v;
+          const bar = document.createElement('i'); bar.style.width = `${(n / max) * 100}%`;
+          const b = document.createElement('b'); b.textContent = nf.format(n);
+          li.append(a, bar, b); return li;
+        }));
+        live?.classList.remove('off');
+      } catch { live?.classList.add('off'); }
+    };
+    tick();
+    setInterval(() => { if (!document.hidden) tick(); }, 10_000);
+  }
+}
