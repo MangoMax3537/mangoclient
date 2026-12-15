@@ -51,6 +51,50 @@ const ICONS = {
   'link': 'M117.18,188.74a12,12,0,0,1,0,17l-5.12,5.12A58.26,58.26,0,0,1,70.6,228h0A58.62,58.62,0,0,1,29.14,127.92L63.89,93.17a58.64,58.64,0,0,1,98.56,28.11,12,12,0,1,1-23.37,5.44,34.65,34.65,0,0,0-58.22-16.58L46.11,144.89A34.62,34.62,0,0,0,70.57,204h0a34.41,34.41,0,0,0,24.49-10.14l5.11-5.12A12,12,0,0,1,117.18,188.74ZM226.83,45.17a58.65,58.65,0,0,0-82.93,0l-5.11,5.11a12,12,0,0,0,17,17l5.12-5.12a34.63,34.63,0,1,1,49,49L175.1,145.86A34.39,34.39,0,0,1,150.61,156h0a34.63,34.63,0,0,1-33.69-26.72,12,12,0,0,0-23.38,5.44A58.64,58.64,0,0,0,150.56,180h.05a58.28,58.28,0,0,0,41.47-17.17l34.75-34.75a58.62,58.62,0,0,0,0-82.91Z',
   'link-break': 'M195.8,60.2a28,28,0,0,0-39.51-.09L144.68,72.28a12,12,0,1,1-17.36-16.56L139,43.43l.2-.2a52,52,0,0,1,73.54,73.54l-.2.2-12.29,11.71a12,12,0,0,1-16.56-17.36l12.17-11.61A28,28,0,0,0,195.8,60.2ZM111.32,183.72,99.71,195.89a28,28,0,0,1-39.6-39.6l12.17-11.61a12,12,0,0,0-16.56-17.36L43.43,139l-.2.2a52,52,0,0,0,73.54,73.54l.2-.2,11.71-12.29a12,12,0,1,0-17.36-16.56ZM216,148H192a12,12,0,0,0,0,24h24a12,12,0,0,0,0-24ZM40,108H64a12,12,0,0,0,0-24H40a12,12,0,0,0,0,24Zm120,72a12,12,0,0,0-12,12v24a12,12,0,0,0,24,0V192A12,12,0,0,0,160,180ZM96,76a12,12,0,0,0,12-12V40a12,12,0,0,0-24,0V64A12,12,0,0,0,96,76Z',
   'star': 'M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z',
+  'user': 'M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z',
+  'cube': 'M225.6,62.64l-88-48.17a19.91,19.91,0,0,0-19.2,0l-88,48.17A20,20,0,0,0,20,80.19v95.62a20,20,0,0,0,10.4,17.55l88,48.17a19.89,19.89,0,0,0,19.2,0l88-48.17A20,20,0,0,0,236,175.81V80.19A20,20,0,0,0,225.6,62.64ZM128,36.57,200,76,128,115.4,56,76ZM44,96.79l72,39.4v76.67L44,173.44Zm96,116.07V136.19l72-39.4v76.65Z',
+  'sliders-horizontal': 'M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z',
+  'clock': 'M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm68-84a12,12,0,0,1-12,12H128a12,12,0,0,1-12-12V72a12,12,0,0,1,24,0v44h44A12,12,0,0,1,196,128Z',
+  'clock-counter-clockwise': 'M140,80v41.21l34.17,20.5a12,12,0,1,1-12.34,20.58l-40-24A12,12,0,0,1,116,128V80a12,12,0,0,1,24,0ZM128,28A99.38,99.38,0,0,0,57.24,57.34c-4.69,4.74-9,9.37-13.24,14V64a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H72a12,12,0,0,0,0-24H57.77C63,86,68.37,80.22,74.26,74.26a76,76,0,1,1,1.58,109,12,12,0,0,0-16.48,17.46A100,100,0,1,0,128,28Z',
+  'pulse': 'M244,128a12,12,0,0,1-12,12H207.42l-36.69,73.37A12,12,0,0,1,160,220h-.6a12,12,0,0,1-10.61-7.72L95,71.15,66.92,133A12,12,0,0,1,56,140H24a12,12,0,0,1,0-24H48.27L85.08,35a12,12,0,0,1,22.13.7l54.28,142.46,27.78-55.56A12,12,0,0,1,200,116h32A12,12,0,0,1,244,128Z',
+  'chart-line': 'M236,208a12,12,0,0,1-12,12H32a12,12,0,0,1-12-12V48a12,12,0,0,1,24,0v85.55L88.1,95a12,12,0,0,1,15.1-.57l56.22,42.16L216.1,87A12,12,0,1,1,231.9,105l-64,56a12,12,0,0,1-15.1.57L96.58,119.44,44,165.45V196H224A12,12,0,0,1,236,208Z',
+  'chart-bar': 'M224,196h-4V40a12,12,0,0,0-12-12H152a12,12,0,0,0-12,12V76H96A12,12,0,0,0,84,88v36H48a12,12,0,0,0-12,12v60H32a12,12,0,0,0,0,24H224a12,12,0,0,0,0-24ZM164,52h32V196H164Zm-56,48h32v96H108ZM60,148H84v48H60Z',
+  'chart-line-up': 'M236,208a12,12,0,0,1-12,12H32a12,12,0,0,1-12-12V48a12,12,0,0,1,24,0v99l43.51-43.52a12,12,0,0,1,17,0L128,127l43-43H160a12,12,0,0,1,0-24h40a12,12,0,0,1,12,12v40a12,12,0,0,1-24,0V101l-51.51,51.52a12,12,0,0,1-17,0L96,129,44,181v15H224A12,12,0,0,1,236,208Z',
+  'arrows-out-simple': 'M220,48V96a12,12,0,0,1-24,0V77l-39.51,39.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM99.51,139.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l39.52-39.51a12,12,0,0,0-17-17Z',
+  'dots-six-vertical': 'M108,60A16,16,0,1,1,92,44,16,16,0,0,1,108,60Zm56,16a16,16,0,1,0-16-16A16,16,0,0,0,164,76ZM92,112a16,16,0,1,0,16,16A16,16,0,0,0,92,112Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,164,112ZM92,180a16,16,0,1,0,16,16A16,16,0,0,0,92,180Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,164,180Z',
+  'caret-up': 'M216.49,168.49a12,12,0,0,1-17,0L128,97,56.49,168.49a12,12,0,0,1-17-17l80-80a12,12,0,0,1,17,0l80,80A12,12,0,0,1,216.49,168.49Z',
+  'caret-down': 'M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z',
+  'magnifying-glass': 'M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z',
+  'funnel': 'M234.29,47.91A20,20,0,0,0,216,36H40A20,20,0,0,0,25.2,69.45l.12.14L92,140.75V216a20,20,0,0,0,31.1,16.64l32-21.33A20,20,0,0,0,164,194.66V140.75l66.67-71.16.12-.14A20,20,0,0,0,234.29,47.91Zm-91,79.89A12,12,0,0,0,140,136v56.52l-24,16V136a12,12,0,0,0-3.25-8.2L49.23,60H206.77Z',
+  'hourglass': 'M204,75.64V40a20,20,0,0,0-20-20H72A20,20,0,0,0,52,40V76a20.1,20.1,0,0,0,8,16l48,36L60,164a20.1,20.1,0,0,0-8,16v36a20,20,0,0,0,20,20H184a20,20,0,0,0,20-20V180.36a20.13,20.13,0,0,0-7.94-16L147.9,128l48.16-36.4A20.13,20.13,0,0,0,204,75.64ZM180,212H76V182l52-39,52,39.33Zm0-138.35L128,113,76,74V44H180Z',
+  'calendar-blank': 'M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z',
+  'calendar-plus': 'M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm112-52a12,12,0,0,1-12,12H140v12a12,12,0,0,1-24,0V164H104a12,12,0,0,1,0-24h12V128a12,12,0,0,1,24,0v12h12A12,12,0,0,1,164,152Z',
+  'sign-in': 'M144.49,136.49l-40,40a12,12,0,0,1-17-17L107,140H24a12,12,0,0,1,0-24h83L87.51,96.49a12,12,0,0,1,17-17l40,40A12,12,0,0,1,144.49,136.49ZM200,28H136a12,12,0,0,0,0,24h52V204H136a12,12,0,0,0,0,24h64a12,12,0,0,0,12-12V40A12,12,0,0,0,200,28Z',
+  'shield-check': 'M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204ZM79.51,144.49a12,12,0,1,1,17-17L112,143l47.51-47.52a12,12,0,0,1,17,17l-56,56a12,12,0,0,1-17,0Z',
+  'shield-warning': 'M116,132V96a12,12,0,0,1,24,0v36a12,12,0,0,1-24,0Zm12,56a16,16,0,1,0-16-16A16,16,0,0,0,128,188ZM228,56v56c0,54.29-26.32,87.22-48.4,105.29-23.71,19.39-47.44,26-48.44,26.29a12.1,12.1,0,0,1-6.32,0c-1-.28-24.73-6.9-48.44-26.29C54.32,199.22,28,166.29,28,112V56A20,20,0,0,1,48,36H208A20,20,0,0,1,228,56Zm-24,4H52v52c0,35.71,13.09,64.69,38.91,86.15A126.14,126.14,0,0,0,128,219.38a126.28,126.28,0,0,0,37.09-21.23C190.91,176.69,204,147.71,204,112Z',
+  'globe': 'M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,187a113.4,113.4,0,0,1-20.39-35h40.82a116.94,116.94,0,0,1-10,20.77A108.61,108.61,0,0,1,128,207Zm-26.49-59a135.42,135.42,0,0,1,0-40h53a135.42,135.42,0,0,1,0,40ZM44,128a83.49,83.49,0,0,1,2.43-20H77.25a160.63,160.63,0,0,0,0,40H46.43A83.49,83.49,0,0,1,44,128Zm84-79a113.4,113.4,0,0,1,20.39,35H107.59a116.94,116.94,0,0,1,10-20.77A108.61,108.61,0,0,1,128,49Zm50.73,59h30.82a83.52,83.52,0,0,1,0,40H178.75a160.63,160.63,0,0,0,0-40Zm20.77-24H173.71a140.82,140.82,0,0,0-15.5-34.36A84.51,84.51,0,0,1,199.52,84ZM97.79,49.64A140.82,140.82,0,0,0,82.29,84H56.48A84.51,84.51,0,0,1,97.79,49.64ZM56.48,172H82.29a140.82,140.82,0,0,0,15.5,34.36A84.51,84.51,0,0,1,56.48,172Zm101.73,34.36A140.82,140.82,0,0,0,173.71,172h25.81A84.51,84.51,0,0,1,158.21,206.36Z',
+  'lightning': 'M219.71,117.38a12,12,0,0,0-7.25-8.52L161.28,88.39l10.59-70.61a12,12,0,0,0-20.64-10l-112,120a12,12,0,0,0,4.31,19.33l51.18,20.47L84.13,238.22a12,12,0,0,0,20.64,10l112-120A12,12,0,0,0,219.71,117.38ZM113.6,203.55l6.27-41.77a12,12,0,0,0-7.41-12.92L68.74,131.37,142.4,52.45l-6.27,41.77a12,12,0,0,0,7.41,12.92l43.72,17.49Z',
+  'info': 'M108,84a16,16,0,1,1,16,16A16,16,0,0,1,108,84Zm128,44A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Zm-72,36.68V132a20,20,0,0,0-20-20,12,12,0,0,0-4,23.32V168a20,20,0,0,0,20,20,12,12,0,0,0,4-23.32Z',
+  'user-plus': 'M256,136a12,12,0,0,1-12,12h-8v8a12,12,0,0,1-24,0v-8h-8a12,12,0,0,1,0-24h8v-8a12,12,0,0,1,24,0v8h8A12,12,0,0,1,256,136Zm-54.81,56.28a12,12,0,1,1-18.38,15.44C169.12,191.42,145,172,108,172c-28.89,0-55.46,12.68-74.81,35.72a12,12,0,0,1-18.38-15.44A124.08,124.08,0,0,1,63.5,156.53a72,72,0,1,1,89,0A124,124,0,0,1,201.19,192.28ZM108,148a48,48,0,1,0-48-48A48.05,48.05,0,0,0,108,148Z',
+  'devices': 'M224,72H212V64a28,28,0,0,0-28-28H40A28,28,0,0,0,12,64v88a28,28,0,0,0,28,28h96v12a28,28,0,0,0,28,28h60a28,28,0,0,0,28-28V100A28,28,0,0,0,224,72ZM40,156a4,4,0,0,1-4-4V64a4,4,0,0,1,4-4H184a4,4,0,0,1,4,4v8H164a28,28,0,0,0-28,28v56Zm188,36a4,4,0,0,1-4,4H164a4,4,0,0,1-4-4V100a4,4,0,0,1,4-4h60a4,4,0,0,1,4,4ZM124,208a12,12,0,0,1-12,12H88a12,12,0,0,1,0-24h24A12,12,0,0,1,124,208Zm88-84a12,12,0,0,1-12,12H188a12,12,0,0,1,0-24h12A12,12,0,0,1,212,124Z',
+  'puzzle-piece': 'M222.41,155.16a12,12,0,0,0-11.56-.69A16,16,0,0,1,188,139,16.2,16.2,0,0,1,202.8,124a15.83,15.83,0,0,1,8,1.5A12,12,0,0,0,228,114.7V72a20,20,0,0,0-20-20H176a40.15,40.15,0,0,0-12.62-29.16,39.67,39.67,0,0,0-29.94-10.76,40.08,40.08,0,0,0-37.34,37C96,50.07,96,51,96,52H64A20,20,0,0,0,44,72v28a40.15,40.15,0,0,0-29.16,12.62A40,40,0,0,0,41.1,179.9a28.3,28.3,0,0,0,2.9.1v28a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V165.31A12,12,0,0,0,222.41,155.16ZM204,204H68V165.31a12,12,0,0,0-17.15-10.84A15.9,15.9,0,0,1,42.8,156,16.2,16.2,0,0,1,28,141.06a16,16,0,0,1,22.82-15.52A12,12,0,0,0,68,114.7V76h42.7a12,12,0,0,0,10.83-17.15A15.9,15.9,0,0,1,120,50.8,16.19,16.19,0,0,1,134.94,36a16,16,0,0,1,15.53,22.81A12,12,0,0,0,161.31,76H204v24c-1,0-1.93,0-2.9.11A40,40,0,0,0,204,180h0Z',
+  'game-controller': 'M176,116H152a12,12,0,0,1,0-24h24a12,12,0,0,1,0,24ZM104,92h-4V88a12,12,0,0,0-24,0v4H72a12,12,0,0,0,0,24h4v4a12,12,0,0,0,24,0v-4h4a12,12,0,0,0,0-24ZM244.76,202.94a40,40,0,0,1-61,5.35,7,7,0,0,1-.53-.56L144.67,164H111.33L72.81,207.73c-.17.19-.35.38-.53.56A40,40,0,0,1,4.62,173.05a1.18,1.18,0,0,1,0-.2L21,88.79A63.88,63.88,0,0,1,83.88,36H172a64.08,64.08,0,0,1,62.93,52.48,1.8,1.8,0,0,1,0,.19l16.36,84.17a1.77,1.77,0,0,1,0,.2A39.74,39.74,0,0,1,244.76,202.94ZM172,140a40,40,0,0,0,0-80H83.89A39.9,39.9,0,0,0,44.62,93.06a1.55,1.55,0,0,0,0,.21l-16.34,84a16,16,0,0,0,13,18.44,16.07,16.07,0,0,0,13.86-4.21L96.9,144.07a12,12,0,0,1,9-4.07Zm55.76,37.31-7-35.95a63.84,63.84,0,0,1-44.27,22.46l24.41,27.72a16,16,0,0,0,26.85-14.23Z',
+  'repeat': 'M20,128A76.08,76.08,0,0,1,96,52h99l-3.52-3.51a12,12,0,1,1,17-17l24,24a12,12,0,0,1,0,17l-24,24a12,12,0,0,1-17-17L195,76H96a52.06,52.06,0,0,0-52,52,12,12,0,0,1-24,0Zm204-12a12,12,0,0,0-12,12,52.06,52.06,0,0,1-52,52H61l3.52-3.51a12,12,0,1,0-17-17l-24,24a12,12,0,0,0,0,17l24,24a12,12,0,1,0,17-17L61,204h99a76.08,76.08,0,0,0,76-76A12,12,0,0,0,224,116Z',
+  'cpu': 'M156,88H100a12,12,0,0,0-12,12v56a12,12,0,0,0,12,12h56a12,12,0,0,0,12-12V100A12,12,0,0,0,156,88Zm-12,56H112V112h32Zm88-4H220V116h12a12,12,0,0,0,0-24H220V56a20,20,0,0,0-20-20H164V24a12,12,0,0,0-24,0V36H116V24a12,12,0,0,0-24,0V36H56A20,20,0,0,0,36,56V92H24a12,12,0,0,0,0,24H36v24H24a12,12,0,0,0,0,24H36v36a20,20,0,0,0,20,20H92v12a12,12,0,0,0,24,0V220h24v12a12,12,0,0,0,24,0V220h36a20,20,0,0,0,20-20V164h12a12,12,0,0,0,0-24Zm-36,56H60V60H196Z',
+  'memory': 'M232,52H24A20,20,0,0,0,4,72V200a12,12,0,0,0,24,0V188H48v12a12,12,0,0,0,24,0V188H92v12a12,12,0,0,0,24,0V188h24v12a12,12,0,0,0,24,0V188h20v12a12,12,0,0,0,24,0V188h20v12a12,12,0,0,0,24,0V72A20,20,0,0,0,232,52ZM28,76H228v88H28Zm92,64V100a12,12,0,0,0-12-12H56a12,12,0,0,0-12,12v40a12,12,0,0,0,12,12h52A12,12,0,0,0,120,140ZM96,128H68V112H96Zm52,24h52a12,12,0,0,0,12-12V100a12,12,0,0,0-12-12H148a12,12,0,0,0-12,12v40A12,12,0,0,0,148,152Zm12-40h28v16H160Z',
+  'timer': 'M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z',
+  'stack': 'M234.36,170A12,12,0,0,1,230,186.37l-96,56a12,12,0,0,1-12.1,0l-96-56a12,12,0,0,1,12.09-20.74l90,52.48L218,165.63A12,12,0,0,1,234.36,170ZM218,117.63,128,170.11,38.05,117.63A12,12,0,0,0,26,138.37l96,56a12,12,0,0,0,12.1,0l96-56A12,12,0,0,0,218,117.63ZM20,80a12,12,0,0,1,6-10.37l96-56a12.06,12.06,0,0,1,12.1,0l96,56a12,12,0,0,1,0,20.74l-96,56a12,12,0,0,1-12.1,0l-96-56A12,12,0,0,1,20,80Zm35.82,0L128,122.11,200.18,80,128,37.89Z',
+  'arrow-square-out': 'M228,104a12,12,0,0,1-24,0V69l-59.51,59.51a12,12,0,0,1-17-17L187,52H152a12,12,0,0,1,0-24h64a12,12,0,0,1,12,12Zm-44,24a12,12,0,0,0-12,12v64H52V84h64a12,12,0,0,0,0-24H48A20,20,0,0,0,28,80V208a20,20,0,0,0,20,20H176a20,20,0,0,0,20-20V140A12,12,0,0,0,184,128Z',
+  'trend-up': 'M244,56v64a12,12,0,0,1-24,0V85l-75.51,75.52a12,12,0,0,1-17,0L96,129,32.49,192.49a12,12,0,0,1-17-17l72-72a12,12,0,0,1,17,0L136,135l67-67H168a12,12,0,0,1,0-24h64A12,12,0,0,1,244,56Z',
+  'plant': 'M255.62,51.65a12,12,0,0,0-11.27-11.27c-53.27-3.13-96.2,13.36-114.84,44.14-12.14,20-12.56,44.17-1.46,67.3a75.14,75.14,0,0,0-12.28,23l-12.66-12.66c7.19-16.77,6.43-34.11-2.4-48.69C86.73,90.36,54.89,78,15.55,80.27A12,12,0,0,0,4.28,91.55C2,130.89,14.36,162.73,37.45,176.71a49.76,49.76,0,0,0,26,7.27,57.54,57.54,0,0,0,22.7-4.87L112,205v23a12,12,0,0,0,24,0V198.51a51.63,51.63,0,0,1,9.49-29.95,76.82,76.82,0,0,0,32.1,7.39,64.91,64.91,0,0,0,33.89-9.46C242.25,147.85,258.76,104.92,255.62,51.65ZM49.88,156.18c-13.19-8-21.18-27.46-21.83-52.13,24.67.65,44.14,8.64,52.13,21.83a26,26,0,0,1,3.63,17L72.48,131.51a12,12,0,0,0-17,17l11.34,11.34A26.27,26.27,0,0,1,49.88,156.18ZM199.05,146c-10.66,6.45-23,7.67-35.81,3.76l37.25-37.24a12,12,0,0,0-17-17l-37.25,37.24C142.37,120,143.59,107.61,150,97c12.7-21,42.65-33,81.32-33H232C232.14,103,220.14,133.18,199.05,146Z',
+  'ranking': 'M108.62,103.79a12,12,0,0,1,7.59-15.17l12-4A12,12,0,0,1,144,96v40a12,12,0,0,1-24,0V112h0A12,12,0,0,1,108.62,103.79ZM252,208a12,12,0,0,1-12,12H16a12,12,0,0,1,0-24h4V104A20,20,0,0,1,40,84H76V56A20,20,0,0,1,96,36h64a20,20,0,0,1,20,20v68h36a20,20,0,0,1,20,20v52h4A12,12,0,0,1,252,208Zm-72-60v48h32V148Zm-80,48h56V60H100Zm-56,0H76V108H44Z',
+  'sort-ascending': 'M128,128a12,12,0,0,1-12,12H48a12,12,0,0,1,0-24h68A12,12,0,0,1,128,128ZM48,76H180a12,12,0,0,0,0-24H48a12,12,0,0,0,0,24Zm52,104H48a12,12,0,0,0,0,24h52a12,12,0,0,0,0-24Zm132.49-20.49a12,12,0,0,0-17,0L196,179V112a12,12,0,0,0-24,0v67l-19.51-19.52a12,12,0,0,0-17,17l40,40a12,12,0,0,0,17,0l40-40A12,12,0,0,0,232.49,159.51Z',
+  'map-pin': 'M128,60a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,60Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,124Zm0-112a92.1,92.1,0,0,0-92,92c0,77.36,81.64,135.4,85.12,137.83a12,12,0,0,0,13.76,0,259,259,0,0,0,42.18-39C205.15,170.57,220,136.37,220,104A92.1,92.1,0,0,0,128,12Zm31.3,174.71A249.35,249.35,0,0,1,128,216.89a249.35,249.35,0,0,1-31.3-30.18C80,167.37,60,137.31,60,104a68,68,0,0,1,136,0C196,137.31,176,167.37,159.3,186.71Z',
+  'wifi-high': 'M144,204a16,16,0,1,1-16-16A16,16,0,0,1,144,204ZM239.61,83.91a176,176,0,0,0-223.22,0,12,12,0,1,0,15.23,18.55,152,152,0,0,1,192.76,0,12,12,0,1,0,15.23-18.55Zm-32.16,35.73a128,128,0,0,0-158.9,0,12,12,0,0,0,14.9,18.81,104,104,0,0,1,129.1,0,12,12,0,0,0,14.9-18.81ZM175.07,155.3a80.05,80.05,0,0,0-94.14,0,12,12,0,0,0,14.14,19.4,56,56,0,0,1,65.86,0,12,12,0,1,0,14.14-19.4Z',
+  'wifi-slash': 'M216.88,207.93a12,12,0,1,1-17.76,16.14L147.78,167.6a56.06,56.06,0,0,0-52.71,7.1,12,12,0,0,1-14.14-19.4,79.35,79.35,0,0,1,41.92-15.12L103.51,118.9a104.18,104.18,0,0,0-40.06,19.55,12,12,0,0,1-14.9-18.81A128.46,128.46,0,0,1,85.61,99.21l-17.31-19a151.14,151.14,0,0,0-36.68,22.28A12,12,0,1,1,16.39,83.91a175.52,175.52,0,0,1,35-22.38L39.12,48.07A12,12,0,1,1,56.88,31.93ZM128,188a16,16,0,1,0,16,16A16,16,0,0,0,128,188Zm64.55-49.55a12,12,0,0,0,14.9-18.81A127.27,127.27,0,0,0,170,99.05a12,12,0,0,0-7.87,22.67A103.62,103.62,0,0,1,192.55,138.45Zm47.06-54.54A176.33,176.33,0,0,0,128,44c-3.94,0-7.93.13-11.86.39a12,12,0,1,0,1.59,24c3.4-.23,6.86-.34,10.27-.34a152.24,152.24,0,0,1,96.38,34.46,12,12,0,1,0,15.23-18.55Z',
+  'paint-brush': 'M236,32a12,12,0,0,0-12-12c-44.78,0-90,48.54-115.9,82a64,64,0,0,0-80,62c0,12-3.1,22.71-9.23,31.76A43,43,0,0,1,9.4,206.05a11.88,11.88,0,0,0-4.91,13.38A12.07,12.07,0,0,0,16.11,228h76A64,64,0,0,0,154,148C187.49,122.05,236,76.8,236,32ZM209.62,46.39c-4,12.92-13.15,27.49-26.92,42.91-3,3.39-6.16,6.7-9.35,9.89a104.31,104.31,0,0,0-16.5-16.51c3.19-3.19,6.49-6.32,9.88-9.35C182.15,59.55,196.71,50.43,209.62,46.39ZM92.07,204H42a80.17,80.17,0,0,0,10.14-40,40,40,0,1,1,40,40Zm38.18-91.32c3.12-3.93,6.55-8.09,10.23-12.35a80.52,80.52,0,0,1,15.23,15.24c-4.26,3.68-8.42,7.11-12.35,10.23A64.43,64.43,0,0,0,130.25,112.68Z',
+  'moon': 'M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z',
+  'target': 'M229.26,90.4a108,108,0,0,1-177.63,114A108,108,0,0,1,195.41,43.63l20.1-20.11a12,12,0,0,1,17,17l-96,96a12,12,0,1,1-17-17l24-24a36,36,0,1,0,19.76,39.65,12,12,0,0,1,23.53,4.74,60,60,0,1,1-25.73-62L178.3,60.74a84,84,0,1,0,28.46,38,12,12,0,1,1,22.5-8.35Z',
 };
 
 // --- words ---------------------------------------------------------------------------------
@@ -862,6 +906,108 @@ const I18N = {
   },
 };
 
+// boxes, dashboard, role order
+Object.assign(I18N.de, {
+  'box.all': 'Alle anzeigen',
+  'box.close': 'Schließen',
+  'box.csv': 'Als CSV herunterladen',
+  'kpi.now': 'Jetzt',
+  'kpi.installs': 'Installationen',
+  'kpi.players': 'Spieler',
+  'kpi.inGame': 'Im Spiel',
+  'kpi.launchersOpen': 'Launcher offen',
+  'kpi.activeMonth': 'Aktiv (30 Tage)',
+  'kpi.installsTotal': 'Gesamt',
+  'kpi.newWeek': 'Neu (7 Tage)',
+  'kpi.playersEver': 'Gesamt',
+  'kpi.playtime': 'Spielzeit',
+  'ov.cohortsNone': 'Noch keine Wochen gezählt.',
+  'col.mc': 'Minecraft',
+  'col.mod': 'MangoConfig',
+  'col.players': 'Spieler',
+  'live.boxTitle': 'Online',
+  'srv.now': 'Server jetzt',
+  'dir.boxTitle': 'Spieler',
+  'dir.allRanks': 'Alle Ränge',
+  'dir.noRank': 'Ohne Rang',
+  'dir.allStatus': 'Online und offline',
+  'dir.sort': 'Sortierung',
+  'dir.sortRank': 'Nach Rang',
+  'dir.sortLast': 'Zuletzt gesehen',
+  'ranks.boxTitle': 'Spieler',
+  'ranks.searchPh': 'Spieler suchen',
+  'ranks.sinceCol': 'Seit',
+  'roles.up': 'Nach oben',
+  'roles.down': 'Nach unten',
+  'roles.upOf': '{name} nach oben',
+  'roles.downOf': '{name} nach unten',
+  'roles.ordered': 'Reihenfolge gespeichert.',
+  'staff.boxTitle': 'Zugänge',
+  'staff.none': 'Noch keine Zugänge.',
+  'staff.searchPh': 'Login suchen',
+  'geo.none': 'Keine Anmeldung wartet.',
+  'geo.known': 'bisher: {known}',
+  'audit.boxTitle': 'Einträge',
+  'audit.searchPh': 'Protokoll durchsuchen',
+  'acc.lastLoginAt': 'Letzter Login {when}',
+  'acc.createdAtLine': 'Angelegt {what}',
+  'sys.runtime': 'Laufzeit',
+  'sys.memory': 'Speicher',
+  'sys.work': 'Arbeit',
+  'sys.fromSystemLabel': 'Vom System',
+  'act.role.order': 'Reihenfolge der Rollen geändert',
+});
+Object.assign(I18N.en, {
+  'box.all': 'Show all',
+  'box.close': 'Close',
+  'box.csv': 'Download as CSV',
+  'kpi.now': 'Right now',
+  'kpi.installs': 'Installs',
+  'kpi.players': 'Players',
+  'kpi.inGame': 'In game',
+  'kpi.launchersOpen': 'Launcher open',
+  'kpi.activeMonth': 'Active (30 days)',
+  'kpi.installsTotal': 'Total',
+  'kpi.newWeek': 'New (7 days)',
+  'kpi.playersEver': 'Total',
+  'kpi.playtime': 'Playtime',
+  'ov.cohortsNone': 'No weeks counted yet.',
+  'col.mc': 'Minecraft',
+  'col.mod': 'MangoConfig',
+  'col.players': 'Players',
+  'live.boxTitle': 'Online',
+  'srv.now': 'Servers now',
+  'dir.boxTitle': 'Players',
+  'dir.allRanks': 'All ranks',
+  'dir.noRank': 'No rank',
+  'dir.allStatus': 'Online and offline',
+  'dir.sort': 'Sort',
+  'dir.sortRank': 'By rank',
+  'dir.sortLast': 'Last seen',
+  'ranks.boxTitle': 'Players',
+  'ranks.searchPh': 'Search players',
+  'ranks.sinceCol': 'Since',
+  'roles.up': 'Move up',
+  'roles.down': 'Move down',
+  'roles.upOf': 'Move {name} up',
+  'roles.downOf': 'Move {name} down',
+  'roles.ordered': 'Order saved.',
+  'staff.boxTitle': 'Logins',
+  'staff.none': 'No logins yet.',
+  'staff.searchPh': 'Search logins',
+  'geo.none': 'No sign-in is waiting.',
+  'geo.known': 'so far: {known}',
+  'audit.boxTitle': 'Entries',
+  'audit.searchPh': 'Search the log',
+  'acc.lastLoginAt': 'Last sign-in {when}',
+  'acc.createdAtLine': 'Created {what}',
+  'sys.runtime': 'Runtime',
+  'sys.memory': 'Memory',
+  'sys.work': 'Work',
+  'sys.fromSystemLabel': 'From the system',
+  'act.role.order': 'Role order changed',
+});
+
 const LANG_KEY = 'mango-panel-lang';
 let lang = (() => {
   let saved = '';
@@ -989,9 +1135,8 @@ let timers = [];
 let liveRows = [];
 let liveSort = { key: 'since', dir: 1 };
 let dirRows = [];
-let installRows = [];
 let me = null; // {login, role, level, account, sessions, accounts, main, needsLink} from /api/me
-let roleMeta = { roles: FALLBACK_ROLES, you: { role: '', level: 0 } };
+let roleMeta = { roles: FALLBACK_ROLES, order: FALLBACK_ROLES.map((r) => r.id), byUuid: null, you: { role: '', level: 0 } };
 
 // --- small helpers -------------------------------------------------------------
 
@@ -1100,6 +1245,11 @@ const MESSAGES_DE = {
   'colour: #rrggbb': 'Farbe als Hex-Wert wie #ffad32.',
   'no such role': 'Diese Rolle gibt es nicht.',
   'built-in roles stay as they are': 'Feste Rollen lassen sich nicht ändern.',
+  'owner stays on top': 'Owner bleibt ganz oben.',
+  'owner, engineer and support keep their order': 'Owner, Engineer und Support behalten ihre Reihenfolge.',
+  'you may only move roles below engineer': 'Du darfst nur Rollen unter Engineer verschieben.',
+  'only engineers and owners order roles': 'Die Reihenfolge ändern nur Engineers und Owner.',
+  'the order must name every role once': 'Die Reihenfolge muss jede Rolle genau einmal nennen.',
   'no Minecraft account has this name': 'Es gibt keinen Minecraft-Account mit diesem Namen.',
   'this account is linked already': 'Dieser Account ist schon verknüpft.',
   'this account is linked to another login': 'Dieser Account ist mit einem anderen Login verknüpft.',
@@ -1262,22 +1412,19 @@ function myLevel() {
   return r ? r.level : 0;
 }
 
-// owner: every role; engineer: every role but owner; support: Mango+ and custom roles.
+// Rights follow the order of the roles: owner every role, engineer its own
+// role and everything below it, support everything below support.
 function mayGive(id) {
-  const r = role(id);
-  if (!r) return false;
+  if (!id || !role(id)) return false;
+  const order = roleMeta.order;
   const mine = myRole();
   if (mine === 'owner') return true;
-  if (mine === 'engineer') return id !== 'owner';
-  if (mine === 'support') return id === 'mangoplus' || !r.builtin;
+  if (mine === 'engineer') return id !== 'owner' && order.indexOf(id) >= order.indexOf('engineer');
+  if (mine === 'support') return order.indexOf(id) > order.indexOf('support');
   return false;
 }
 
 const isAdmin = () => myLevel() >= 80; // owner + engineer
-
-function ordered(ids) {
-  return [...ids].sort((a, b) => ((role(b) || {}).level || 0) - ((role(a) || {}).level || 0));
-}
 
 function setMeta(data) {
   if (Array.isArray(data.roles) && data.roles.length) roleMeta.roles = data.roles;
@@ -1288,6 +1435,12 @@ function setMeta(data) {
     ));
   }
   if (data.you) roleMeta.you = Object.assign({}, roleMeta.you, data.you);
+  roleMeta.order = Array.isArray(data.order) && data.order.length ? data.order.slice() : roleMeta.roles.map((r) => r.id);
+  if (data.ranks) {
+    // uuid -> rank, so every list shows the rank as it is right now
+    roleMeta.byUuid = new Map();
+    for (const [id, list] of Object.entries(data.ranks)) for (const m of list || []) roleMeta.byUuid.set(m.uuid, id);
+  }
 }
 
 // the rank mango: the hand-painted one for the built-in roles, every other
@@ -1296,7 +1449,7 @@ const PAINTED = ['owner', 'engineer', 'support', 'mangoplus'];
 function mango(id, size) {
   if (PAINTED.includes(id)) {
     const img = el('img', 'mango painted' + (size ? ' ' + size : ''));
-    img.src = 'mango-' + id + '.png';
+    img.src = '/mango-' + id + '.png';
     img.alt = '';
     return img;
   }
@@ -1921,7 +2074,8 @@ function enterPanel() {
   renderMe();
   for (const b of document.querySelectorAll('#nav [data-owner]')) b.hidden = !isAdmin();
   startGeo();
-  go(location.hash.slice(1) || 'overview');
+  startRankWatch();
+  go(viewFromLocation(), { replace: true });
 }
 
 function mainAccount() {
@@ -1954,72 +2108,75 @@ $('logout').addEventListener('click', async () => {
   }
   me = null;
   showLogin();
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', '/');
   showStep('form');
 });
 
-// --- navigation and polling --------------------------------------------------------------
+// --- addresses and navigation ----------------------------------------------------------------
+//
+// Every view has its own address (/live, /players ...). The nav items are real
+// links; a plain click stays in the page, a middle click opens a new tab.
 
-const LOADERS = {
-  overview: [loadOverview, SLOW_MS],
-  live: [loadLive, LIVE_MS],
-  servers: [loadServers, LIVE_MS],
-  players: [loadDirectory, 0],
-  installs: [loadInstalls, SLOW_MS],
-  ranks: [loadRanks, 0],
-  account: [loadAccount, 0],
-  staff: [loadStaff, 0],
-  audit: [loadAudit, SLOW_MS],
-  system: [loadSystem, SLOW_MS],
+const VIEW_PATHS = {
+  overview: '/overview',
+  live: '/live',
+  servers: '/servers',
+  players: '/players',
+  ranks: '/ranks',
+  account: '/account',
+  staff: '/logins',
+  audit: '/audit',
+  system: '/system',
 };
 const ADMIN_VIEWS = ['staff', 'audit', 'system'];
+
+function viewFromLocation() {
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  for (const [name, p] of Object.entries(VIEW_PATHS)) if (p === path) return name;
+  // old #hash addresses lead to their path once
+  const hash = location.hash.slice(1);
+  if (hash === 'staff' || VIEW_PATHS[hash]) return hash;
+  return 'overview';
+}
 
 function stopTimers() {
   timers.forEach(clearInterval);
   timers = [];
 }
 
-function go(name) {
+function go(name, { push = false, replace = false } = {}) {
   if (!LOADERS[name] || (ADMIN_VIEWS.includes(name) && !isAdmin())) name = 'overview';
   view = name;
-  if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
-  for (const b of document.querySelectorAll('#nav button[data-view]')) {
-    if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
+  const path = VIEW_PATHS[name];
+  if (push && location.pathname !== path) history.pushState({ view: name }, '', path);
+  else if (replace || location.pathname !== path || location.hash) history.replaceState({ view: name }, '', path);
+  for (const a of document.querySelectorAll('#nav a[data-view]')) {
+    if (a.dataset.view === name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   }
   for (const section of document.querySelectorAll('.view')) {
     section.hidden = section.id !== 'view-' + name;
   }
+  closeSheet();
   say($('note'), '');
   stopTimers();
   const [load, every] = LOADERS[name];
   run(load);
   if (every) timers.push(setInterval(() => { if (!document.hidden) run(load); }, every));
-  // The live count in the side nav stays fresh whatever view is open.
-  if (name !== 'live' && name !== 'servers') timers.push(setInterval(() => { if (!document.hidden) refreshLiveCount(); }, LIVE_MS));
-  refreshLiveCount();
 }
 
 async function run(load) {
   try {
     await load();
-    $('pulse').classList.remove('off');
     say($('note'), '');
   } catch (error) {
-    $('pulse').classList.add('off');
     if (!panel.hidden && error.status !== 401) say($('note'), error.message);
   }
 }
 
-async function refreshLiveCount() {
-  try {
-    const data = await api('/api/live');
-    liveRows = data.players || [];
-    $('nav-live').textContent = nf.format(liveRows.length);
-  } catch {
-    // run() reports errors for the open view; the count keeps its number.
-  }
-}
+window.addEventListener('popstate', () => {
+  if (!panel.hidden) go(viewFromLocation());
+});
 
 function closeMenu() {
   panel.dataset.nav = 'closed';
@@ -2033,10 +2190,12 @@ $('menu').addEventListener('click', () => {
 });
 
 $('nav').addEventListener('click', (event) => {
-  const b = event.target.closest('button[data-view]');
-  if (!b) return;
+  const a = event.target.closest('a[data-view]');
+  if (!a) return;
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // new tab
+  event.preventDefault();
   closeMenu();
-  go(b.dataset.view);
+  go(a.dataset.view, { push: true });
   $('main').focus({ preventScroll: true });
   window.scrollTo(0, 0);
 });
@@ -2048,93 +2207,396 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-window.addEventListener('hashchange', () => {
-  if (!panel.hidden && location.hash.slice(1) !== view) go(location.hash.slice(1));
+// Ranks change while the panel is open (other admins): /api/ranks every 15 s,
+// and the views that list players redraw when something moved.
+let rankWatch = 0;
+let rankSig = '';
+function startRankWatch() {
+  clearInterval(rankWatch);
+  rankWatch = setInterval(() => { if (!document.hidden && !panel.hidden) refreshRanks(); }, 15_000);
+}
+async function refreshRanks(force) {
+  let data;
+  try { data = await api('/api/ranks'); } catch { return; }
+  const sig = JSON.stringify([data.order, data.ranks, data.roles]);
+  const changed = sig !== rankSig;
+  rankSig = sig;
+  setMeta(data);
+  if (changed || force) {
+    if (view === 'live') renderLive();
+    if (view === 'players') renderDirectory();
+    if (view === 'ranks') renderRanks(data);
+  }
+  return data;
+}
+
+// --- boxes, tables and the full-size overlay --------------------------------------------------------
+//
+// Every list is a glass box: a header bar (icon, title, count, filters,
+// "Alle anzeigen") and the first few rows. "Alle anzeigen" opens the whole
+// list in a large overlay with the same header bar.
+
+let sheetOwner = null;
+const sheet = $('sheet');
+
+function closeSheet() {
+  if (sheet.open) sheet.close();
+}
+
+sheet.addEventListener('close', () => {
+  const owner = sheetOwner;
+  sheetOwner = null;
+  $('sheet-head').replaceChildren();
+  $('sheet-body').replaceChildren();
+  if (owner && owner.expandButton && owner.expandButton.isConnected) owner.expandButton.focus();
 });
+// a click on the dark backdrop (outside the panel) closes it
+sheet.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
 
-// --- overview --------------------------------------------------------------------------
+function emptyLine(iconName, text) {
+  const p = el('p', 'empty-line');
+  p.append(icon(iconName), el('span', null, text));
+  return p;
+}
 
-const TILES = [
-  ['inGame', 'tile.inGame', 'live', 'tile.inGame.foot'],
-  ['launchersOpen', 'tile.launchersOpen', 'live', 'tile.launchersOpen.foot'],
-  ['installs', 'tile.installs', 'hot', 'tile.total'],
-  ['activeMonth', 'tile.activeMonth', '', 'tile.activeMonth.foot'],
-  ['playersEver', 'tile.playersEver', '', 'tile.playersEver.foot'],
-  ['newPlayersWeek', 'tile.newPlayersWeek', '', 'tile.newPlayersWeek.foot'],
-  ['sessions', 'tile.sessions', '', 'tile.total'],
-  ['playtime', 'tile.playtime', '', 'tile.playtime.foot'],
+const allBoxes = [];
+
+class Box {
+  // opts: icon, title (key), limit, columns [{label, icon, cls, cell(row)}] or list(rows) -> Node,
+  //       empty {icon, key}, filter(rows, state) -> rows, tools(box, place) -> [Node], actions(place) -> [Node], count(rows, shown)
+  constructor(host, opts) {
+    this.opts = Object.assign({ limit: 10, empty: { icon: 'info', key: 'bd.none' } }, opts);
+    this.rows = null;
+    this.state = Object.assign({}, opts.state || {});
+    this.syncers = [];
+    allBoxes.push(this);
+    this.el = el('section', 'box');
+    if (opts.id) this.el.id = opts.id;
+    const headEl = this.head('box');
+    this.body = el('div', 'box-body');
+    this.el.append(headEl, this.body);
+    host.appendChild(this.el);
+    this.renderBody(this.body, false);
+  }
+
+  head(place) {
+    const bar = el('header', 'box-head' + (!this.opts.tools && !this.opts.actions ? ' simple' : ''));
+    const h = el('h2', 'box-title');
+    if (place === 'sheet') h.id = 'sheet-title';
+    h.append(icon(this.opts.icon), el('span', null, t(this.opts.title)));
+    const count = el('span', 'box-count');
+    h.appendChild(count);
+    bar.appendChild(h);
+    const tools = el('div', 'box-tools');
+    if (this.opts.tools) tools.append(...this.opts.tools(this, place));
+    if (this.opts.actions) tools.append(...this.opts.actions(place));
+    if (place === 'box') {
+      const more = button(t('box.all'), 'ghost small box-more', 'arrows-out-simple', () => this.openSheet());
+      more.hidden = true;
+      this.expandButton = more;
+      tools.appendChild(more);
+    } else {
+      tools.appendChild(iconButton('x', 'ghost small', t('box.close'), t('box.close'), closeSheet));
+    }
+    bar.appendChild(tools);
+    this.countEls = (this.countEls || []).concat(count);
+    return bar;
+  }
+
+  view() {
+    const rows = this.rows || [];
+    return this.opts.filter ? this.opts.filter(rows, this.state) : rows;
+  }
+
+  set(rows) {
+    this.rows = rows;
+    this.render();
+  }
+
+  render() {
+    this.syncers = this.syncers.filter((fn) => fn() !== false);
+    this.countEls = this.countEls.filter((c) => c.isConnected);
+    const all = this.view();
+    const total = this.rows ? all.length : null;
+    for (const c of this.countEls) c.textContent = total === null ? '' : `(${nf.format(this.opts.count ? this.opts.count(this.rows, all) : total)})`;
+    this.expandButton.hidden = !(total > this.opts.limit) && !(sheetOwner === this);
+    this.renderBody(this.body, false);
+    if (sheetOwner === this) this.renderBody($('sheet-body'), true);
+  }
+
+  renderBody(host, full) {
+    if (this.rows === null) {
+      host.replaceChildren(el('div', 'sk-rows'));
+      return;
+    }
+    const all = this.view();
+    if (all.length === 0) {
+      host.replaceChildren(emptyLine(this.opts.empty.icon, t(this.opts.empty.key)));
+      return;
+    }
+    const rows = full ? all : all.slice(0, this.opts.limit);
+    if (this.opts.list) {
+      host.replaceChildren(this.opts.list(rows, full));
+      return;
+    }
+    const wrap = el('div', 'tbl-scroll');
+    const table = el('table', 'tbl');
+    const thead = el('thead');
+    const hr = el('tr');
+    for (const c of this.opts.columns) {
+      const th = el('th', c.cls || null);
+      if (c.icon) th.appendChild(icon(c.icon));
+      if (c.label) th.appendChild(el('span', c.srOnly ? 'sr-only' : null, t(c.label)));
+      hr.appendChild(th);
+    }
+    thead.appendChild(hr);
+    const tbody = el('tbody');
+    for (const row of rows) {
+      const tr = el('tr');
+      for (const c of this.opts.columns) tr.appendChild(td(c.cell(row), c.cls));
+      tbody.appendChild(tr);
+    }
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+    host.replaceChildren(wrap);
+  }
+
+  openSheet() {
+    closeSheet();
+    sheetOwner = this;
+    $('sheet-head').replaceChildren(this.head('sheet'));
+    this.render();
+    if (typeof sheet.showModal === 'function') sheet.showModal();
+    else sheet.setAttribute('open', '');
+    const first = $('sheet-head').querySelector('input, select');
+    (first || $('sheet-head').querySelector('button')).focus();
+  }
+}
+
+// header tools that share their value between the box and the overlay
+function searchTool(box, key, placeholderKey, onChange) {
+  return () => {
+    const label = el('label', 'tool-search');
+    const input = el('input');
+    input.type = 'search';
+    input.placeholder = t(placeholderKey);
+    input.setAttribute('aria-label', t(placeholderKey));
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.value = box.state[key] || '';
+    label.append(icon('magnifying-glass'), input);
+    input.addEventListener('input', () => {
+      box.state[key] = input.value;
+      if (onChange) onChange(input.value); else box.render();
+    });
+    box.syncers.push(() => {
+      if (!input.isConnected) return false;
+      if (document.activeElement !== input) input.value = box.state[key] || '';
+      return true;
+    });
+    return label;
+  };
+}
+
+function selectTool(box, key, labelKey, options, onChange) {
+  return () => {
+    const select = el('select', 'tool-select');
+    select.setAttribute('aria-label', t(labelKey));
+    const fill = () => {
+      const opts = options();
+      const keep = box.state[key] ?? opts[0][0];
+      select.replaceChildren(...opts.map(([v, text]) => new Option(text, v)));
+      select.value = opts.some(([v]) => v === keep) ? keep : opts[0][0];
+      box.state[key] = select.value;
+    };
+    fill();
+    select.addEventListener('change', () => {
+      box.state[key] = select.value;
+      if (onChange) onChange(select.value); else box.render();
+    });
+    box.syncers.push(() => {
+      if (!select.isConnected) return false;
+      fill();
+      return true;
+    });
+    return select;
+  };
+}
+
+function csvTool(make) {
+  return () => iconButton('download-simple', 'ghost small', t('box.csv'), t('box.csv'), make);
+}
+
+// --- players: rank order, row cells -----------------------------------------------------------------
+
+function rankIndex(id) {
+  if (!id) return 1e6;
+  const i = roleMeta.order.indexOf(id);
+  return i < 0 ? 1e5 : i;
+}
+
+// the rank a player holds right now (the rank lists win over older rows)
+function rankOf(p) {
+  if (roleMeta.byUuid) return roleMeta.byUuid.get(p.uuid) || '';
+  return p.rank || '';
+}
+
+function byRank(a, b) {
+  // ranked first (strongest first), then named players by name, players without a known name last
+  return rankIndex(rankOf(a)) - rankIndex(rankOf(b)) || (!a.name - !b.name) || (a.name || '').localeCompare(b.name || '', lang);
+}
+
+function playerCell(p, { uuid = false } = {}) {
+  const box = el('div', 'who');
+  box.appendChild(head(p.uuid, p.name));
+  const text = el('div');
+  const line = el('div', 'line');
+  const rank = rankOf(p);
+  if (rank) line.appendChild(mango(rank));
+  const name = el('span', 'n' + (rank ? ' ranked' : ''), p.name || t('unknown'));
+  if (rank) {
+    name.style.setProperty('--rank', roleColor(rank));
+    name.title = roleLabel(rank);
+  }
+  line.appendChild(name);
+  text.appendChild(line);
+  if (uuid) {
+    const u = el('button', 'uuid', dashed(p.uuid));
+    u.type = 'button';
+    u.title = t('uuid.copy');
+    u.addEventListener('click', () => copy(dashed(p.uuid)));
+    text.appendChild(u);
+  }
+  box.appendChild(text);
+  return box;
+}
+
+const col = (label, iconName, cell, cls) => ({ label, icon: iconName, cell, cls });
+const dash = (v) => (v === undefined || v === null || v === '' ? '–' : v);
+const dateOrDash = (iso) => (validDate(iso) ? dateFmt.format(new Date(iso)) : '–');
+
+// --- overview: KPI groups, charts, breakdowns -------------------------------------------------------
+
+const KPI_GROUPS = [
+  ['kpi.now', 'broadcast', [
+    ['inGame', 'game-controller', 'kpi.inGame', 'live'],
+    ['launchersOpen', 'rocket-launch', 'kpi.launchersOpen', 'live'],
+  ]],
+  ['kpi.installs', 'download-simple', [
+    ['activeMonth', 'pulse', 'kpi.activeMonth', 'hot'],
+    ['installs', 'stack', 'kpi.installsTotal', ''],
+    ['newInstallsWeek', 'plant', 'kpi.newWeek', ''],
+  ]],
+  ['kpi.players', 'users-three', [
+    ['playersEver', 'users-three', 'kpi.playersEver', ''],
+    ['newPlayersWeek', 'user-plus', 'kpi.newWeek', ''],
+    ['playtime', 'hourglass', 'kpi.playtime', ''],
+  ]],
 ];
 
-// Tiles are built once (with skeleton values) and then only their numbers change.
-function tileGrid(host, specs) {
-  if (host.childElementCount === specs.length) return;
-  host.replaceChildren(...specs.map(([key, label, kind, foot]) => {
-    const tile = el('div', 'tile' + (kind ? ' ' + kind : ''));
-    tile.dataset.key = key;
-    const value = el('span', 'value');
-    value.appendChild(el('span', 'sk'));
-    const l = el('span', 'label', t(label));
-    l.dataset.t = label;
-    const f = el('span', 'foot', foot ? t(foot) : ' ');
-    if (foot) f.dataset.t = foot;
-    tile.append(l, value, f);
-    return tile;
+function kpiGroups(host, groups) {
+  host.replaceChildren(...groups.map(([title, ic, stats]) => {
+    const g = el('section', 'kpi-group');
+    const h = el('h2', 'kpi-title');
+    h.append(icon(ic), el('span', null, t(title)));
+    h.lastChild.dataset.t = title;
+    const grid = el('div', 'kpi-grid');
+    grid.append(...stats.map(([key, sic, label, kind]) => {
+      const s = el('div', 'kpi' + (kind ? ' ' + kind : ''));
+      s.dataset.key = key;
+      const i = el('span', 'kpi-ic');
+      i.appendChild(icon(sic));
+      const v = el('span', 'kpi-value');
+      v.appendChild(el('span', 'sk'));
+      const l = el('span', 'kpi-label', t(label));
+      l.dataset.t = label;
+      s.append(i, v, l);
+      return s;
+    }));
+    g.append(h, grid);
+    return g;
   }));
 }
 
-function setTile(host, key, value, foot) {
-  const tile = host.querySelector(`[data-key="${key}"]`);
-  if (!tile) return;
-  tile.querySelector('.value').textContent = value;
-  if (foot !== undefined) {
-    const f = tile.querySelector('.foot');
-    delete f.dataset.t;
-    f.textContent = foot;
-  }
+function setKpi(host, key, value) {
+  const s = host.querySelector(`[data-key="${key}"] .kpi-value`);
+  if (s) s.textContent = value;
 }
 
-tileGrid($('tiles'), TILES);
+kpiGroups($('kpis'), KPI_GROUPS);
+
+// a breakdown as compact bars
+function bars(rows) {
+  const wrap = el('div', 'bars');
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  const total = rows.reduce((s, r) => s + r.n, 0) || 1;
+  for (const r of rows) {
+    const row = el('div', 'barrow');
+    const k = el('span', 'k', r.label);
+    k.title = r.label;
+    const v = el('span', 'v', `${nf.format(r.n)} · ${Math.round((r.n / (r.total || total)) * 100)} %`);
+    const track = el('div', 'track');
+    const fill = el('div', 'fill');
+    fill.style.width = `${(r.n / max) * 100}%`;
+    track.appendChild(fill);
+    row.append(k, v, track);
+    wrap.appendChild(row);
+  }
+  return wrap;
+}
+
+function breakdownRows(counts, label = (k) => k) {
+  const entries = Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const total = entries.reduce((s, [, n]) => s + n, 0);
+  return entries.map(([k, n]) => ({ label: label(k), n, total }));
+}
+
+const ovBoxes = {};
+const BREAKDOWNS = [
+  ['mc', 'cube', 'ov.byMC', (ov) => breakdownRows(ov.byMC, (k) => (k === 'unknown' ? t('bd.oldMod') : k))],
+  ['mod', 'puzzle-piece', 'ov.byMod', (ov) => breakdownRows(ov.byMod, (k) => (k === 'unknown' ? t('bd.olderMod') : k))],
+  ['server', 'hard-drives', 'ov.byServer', (ov) => breakdownRows(ov.byServer, (k) => (k === 'unknown' ? t('bd.unknownMenu') : k === 'singleplayer' ? t('singleplayer') : k))],
+  ['launcher', 'rocket-launch', 'ov.byLauncher', (ov) => breakdownRows(ov.byVersion)],
+  ['os', 'desktop', 'ov.byOS', (ov) => breakdownRows(ov.byOS, (k) => OS_LABELS[k] || k)],
+];
+
+function buildOverview() {
+  const host = $('ov-breakdowns');
+  for (const [key, ic, title] of BREAKDOWNS) {
+    ovBoxes[key] = new Box(host, { icon: ic, title, limit: 5, list: bars, empty: { icon: 'info', key: 'bd.none' } });
+  }
+  ovBoxes.cohorts = new Box($('ov-cohorts'), {
+    icon: 'plant',
+    title: 'ov.cohorts',
+    limit: 5,
+    empty: { icon: 'plant', key: 'ov.cohortsNone' },
+    columns: [
+      col('ov.weekFrom', 'calendar-blank', (c) => dateFmt.format(new Date(c.week + 'T12:00:00Z'))),
+      col('ov.new', 'plant', (c) => nf.format(c.size), 'num'),
+      col('ov.secondDay', 'repeat', (c) => pctOf(c.kept, c.size), 'num'),
+      col('ov.week1', 'calendar-plus', (c) => pctOf(c.week1, c.size), 'num'),
+      col('ov.week4', 'trend-up', (c) => (c.pending ? t('ov.pending') : pctOf(c.week4, c.size)), 'num'),
+    ],
+  });
+}
+const pctOf = (n, of) => (of ? `${nf.format(n)} · ${Math.round((n / of) * 100)} %` : '–');
 
 async function loadOverview() {
   const ov = await api('/api/overview');
-  const host = $('tiles');
-  for (const [key] of TILES) {
-    setTile(host, key, key === 'playtime' ? duration(ov.playtime || 0) : nf.format(ov[key] || 0));
+  const host = $('kpis');
+  const values = Object.assign({}, ov);
+  for (const [, , stats] of KPI_GROUPS) {
+    for (const [key] of stats) if (key !== 'newInstallsWeek') setKpi(host, key, key === 'playtime' ? duration(values.playtime || 0) : nf.format(values[key] || 0));
   }
-  $('ov-updated').textContent = t('ov.updated', { time: timeFmt.format(new Date()) });
   lineChart($('chart-history'), ov.history || []);
   dayChart($('chart-days'), ov.days || []);
   api('/api/activity').then((a) => {
     activityChart($('chart-activity'), a.days || []);
-    cohortTable($('cohorts'), a.cohorts || []);
+    // new installs by the same rule as every other count: seen on a second day
+    setKpi(host, 'newInstallsWeek', nf.format((a.days || []).slice(-7).reduce((n, d) => n + (d.new || 0), 0)));
+    ovBoxes.cohorts.set((a.cohorts || []).slice().reverse());
   }).catch(() => {});
-  breakdown($('bd-mc'), ov.byMC, (k) => (k === 'unknown' ? t('bd.oldMod') : k));
-  breakdown($('bd-mod'), ov.byMod, (k) => (k === 'unknown' ? t('bd.olderMod') : k));
-  breakdown($('bd-server'), ov.byServer, (k) => (k === 'unknown' ? t('bd.unknownMenu') : k === 'singleplayer' ? t('singleplayer') : k));
-  breakdown($('bd-launcher'), ov.byVersion);
-  breakdown($('bd-os'), ov.byOS, (k) => OS_LABELS[k] || k);
-}
-
-function breakdown(host, counts, label = (k) => k) {
-  const entries = Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  if (entries.length === 0) {
-    host.replaceChildren(el('p', 'none', t('bd.none')));
-    return;
-  }
-  const total = entries.reduce((sum, [, n]) => sum + n, 0);
-  const max = entries[0][1];
-  host.replaceChildren(...entries.slice(0, 10).map(([key, n]) => {
-    const row = el('div', 'barrow');
-    const k = el('span', 'k', label(key));
-    k.title = label(key);
-    const v = el('span', 'v', `${nf.format(n)} · ${Math.round((n / total) * 100)} %`);
-    const track = el('div', 'track');
-    const fill = el('div', 'fill');
-    fill.style.width = `${(n / max) * 100}%`;
-    track.appendChild(fill);
-    row.append(k, v, track);
-    return row;
-  }));
+  for (const [key, , , rows] of BREAKDOWNS) ovBoxes[key].set(rows(ov));
 }
 
 // --- charts (hand-drawn SVG) --------------------------------------------------------------
@@ -2322,192 +2784,185 @@ function activityChart(host, days) {
   host.onmouseleave = () => { tip.hidden = true; hover.setAttribute('visibility', 'hidden'); };
 }
 
-function cohortTable(table, cohorts) {
-  const pct = (n, of) => (of ? `${nf.format(n)} · ${Math.round((n / of) * 100)} %` : '–');
-  const rows = cohorts.slice().reverse().map((c) => {
-    const tr = document.createElement('tr');
-    tr.append(
-      el('td', null, dateFmt.format(new Date(c.week + 'T12:00:00Z'))),
-      el('td', 'num', nf.format(c.size)),
-      el('td', 'num', pct(c.kept, c.size)),
-      el('td', 'num', pct(c.week1, c.size)),
-      el('td', 'num' + (c.pending ? ' muted' : ''), c.pending ? t('ov.pending') : pct(c.week4, c.size)),
-    );
-    return tr;
-  });
-  table.tBodies[0].replaceChildren(...rows);
-}
-
 window.addEventListener('resize', debounce(() => { if (view === 'overview' && !panel.hidden) run(loadOverview); }, 250));
 
-// --- live --------------------------------------------------------------------------------
+
+// --- live ----------------------------------------------------------------------------------------
 
 const serverLabel = (s) => (s === '' ? t('bd.unknownMenu') : s === 'singleplayer' ? t('singleplayer') : s);
+
+function countOptions(values, allKey, label) {
+  const counts = new Map();
+  for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
+  return [['__all', t(allKey)], ...[...counts].sort((a, b) => b[1] - a[1]).map(([v, n]) => [v, `${label(v)} (${n})`])];
+}
+
+const liveBox = new Box($('live-host'), {
+  icon: 'broadcast',
+  title: 'live.boxTitle',
+  limit: 10,
+  empty: { icon: 'moon', key: 'live.empty' },
+  state: { q: '', server: '__all', mc: '__all' },
+  tools: (box) => [
+    searchTool(box, 'q', 'live.filterPh')(),
+    selectTool(box, 'server', 'col.server', () => countOptions(liveRows.map((p) => p.server || ''), 'live.allServers', serverLabel))(),
+    selectTool(box, 'mc', 'live.mcVersion', () => countOptions(liveRows.map((p) => p.mc || ''), 'live.allVersions', (s) => (s === '' ? t('srv.unknown') : s)))(),
+    csvTool(() => csv(`${t('csv.file.online')}-${today()}.csv`,
+      [t('csv.name'), 'UUID', t('col.rank'), 'Minecraft', 'MangoConfig', t('col.server'), t('col.onlineSince'), t('col.lastSignal')],
+      liveBox.view().map((p) => [p.name, dashed(p.uuid), roleLabel(rankOf(p)), p.mc, p.mod, p.server, p.since, p.last])))(),
+  ],
+  filter: (rows, st) => {
+    const q = (st.q || '').trim().toLowerCase().replace(/-/g, '');
+    return rows.filter((p) =>
+      (st.server === '__all' || (p.server || '') === st.server)
+      && (st.mc === '__all' || (p.mc || '') === st.mc)
+      && (!q || (p.name || '').toLowerCase().includes(q) || p.uuid.includes(q) || (p.server || '').toLowerCase().includes(q)))
+      .sort(byRank);
+  },
+  columns: [
+    col('col.player', 'user', (p) => playerCell(p)),
+    col('col.mc', 'cube', (p) => versionTag(p.mc)),
+    col('col.mod', 'puzzle-piece', (p) => versionTag(p.mod)),
+    col('col.server', 'hard-drives', (p) => serverCell(p.server, !p.mod)),
+    col('col.onlineSince', 'clock', (p) => since(p.since)),
+    col('col.lastSignal', 'pulse', (p) => el('span', 'muted', ago(p.last))),
+  ],
+});
 
 async function loadLive() {
   const data = await api('/api/live');
   liveRows = data.players || [];
-  $('nav-live').textContent = nf.format(liveRows.length);
-  fillSelect($('live-server'), liveRows.map((p) => p.server || ''), t('live.allServers'), serverLabel);
-  fillSelect($('live-mc'), liveRows.map((p) => p.mc || ''), t('live.allVersions'), (s) => (s === '' ? t('srv.unknown') : s));
   renderLive();
 }
-
-function fillSelect(select, values, allLabel, label) {
-  const current = select.value;
-  const counts = new Map();
-  for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
-  const options = [new Option(allLabel, '__all')];
-  for (const [v, n] of [...counts].sort((a, b) => b[1] - a[1])) options.push(new Option(`${label(v)} (${n})`, v));
-  select.replaceChildren(...options);
-  select.value = [...counts.keys()].includes(current) ? current : '__all';
-}
-
-function filteredLive() {
-  const q = $('live-q').value.trim().toLowerCase().replace(/-/g, '');
-  const server = $('live-server').value;
-  const mc = $('live-mc').value;
-  const rows = liveRows.filter((p) =>
-    (server === '__all' || (p.server || '') === server)
-    && (mc === '__all' || (p.mc || '') === mc)
-    && (!q || (p.name || '').toLowerCase().includes(q) || p.uuid.includes(q) || (p.server || '').toLowerCase().includes(q)));
-  const { key, dir } = liveSort;
-  return rows.sort((a, b) => {
-    const av = a[key] || '';
-    const bv = b[key] || '';
-    if (key === 'since' || key === 'last') return (new Date(av) - new Date(bv)) * dir;
-    return String(av).localeCompare(String(bv), lang, { numeric: true }) * dir;
-  });
-}
-
 function renderLive() {
-  const rows = filteredLive();
-  const tbody = $('live-table').querySelector('tbody');
-  tbody.replaceChildren(...rows.map((p) => {
-    const tr = el('tr');
-    tr.append(
-      td(whoCell(p)),
-      td(versionTag(p.mc)),
-      td(versionTag(p.mod)),
-      td(serverCell(p.server, !p.mod)),
-      td(since(p.since)),
-      td(ago(p.last), 'muted'),
-    );
-    return tr;
-  }));
-  $('live-empty').hidden = liveRows.length > 0;
-  $('live-count').textContent = rows.length === liveRows.length
-    ? t('live.count', { n: nf.format(liveRows.length) })
-    : t('live.countOf', { n: nf.format(rows.length), total: nf.format(liveRows.length) });
-  for (const th of $('live-table').querySelectorAll('th[data-sort]')) {
-    if (th.dataset.sort === liveSort.key) th.setAttribute('aria-sort', liveSort.dir === 1 ? 'ascending' : 'descending');
-    else th.removeAttribute('aria-sort');
-  }
+  liveBox.set(liveRows);
 }
 
-$('live-table').querySelector('thead').addEventListener('click', (event) => {
-  const th = event.target.closest('th[data-sort]');
-  if (!th) return;
-  liveSort = { key: th.dataset.sort, dir: liveSort.key === th.dataset.sort ? -liveSort.dir : 1 };
-  renderLive();
-});
-$('live-q').addEventListener('input', renderLive);
-$('live-server').addEventListener('change', renderLive);
-$('live-mc').addEventListener('change', renderLive);
-$('live-csv').addEventListener('click', () => {
-  csv(`${t('csv.file.online')}-${today()}.csv`,
-    [t('csv.name'), 'UUID', t('col.rank'), 'Minecraft', 'MangoConfig', t('col.server'), t('col.onlineSince'), t('col.lastSignal')],
-    filteredLive().map((p) => [p.name, dashed(p.uuid), p.rank ? roleLabel(p.rank) : '', p.mc, p.mod, p.server, p.since, p.last]));
+// --- servers --------------------------------------------------------------------------------------
+
+function headStack(players) {
+  const wrap = el('div', 'heads');
+  const shown = players.slice(0, 6);
+  for (const p of shown) {
+    const h = head(p.uuid, p.name, 'sm');
+    h.title = p.name || '';
+    wrap.appendChild(h);
+  }
+  if (players.length > shown.length) wrap.appendChild(el('span', 'more', `+${players.length - shown.length}`));
+  return wrap;
+}
+
+const serversNowBox = new Box($('servers-host'), {
+  icon: 'hard-drives',
+  title: 'srv.now',
+  limit: 10,
+  empty: { icon: 'moon', key: 'srv.nobody' },
+  columns: [
+    col('col.server', 'hard-drives', (g) => {
+      const c = el('div', 'srv-cell');
+      c.appendChild(el('span', g.server ? 'srv' : 'srv none', g.server === '' ? t('srv.unknownMenu') : g.server === 'singleplayer' ? t('singleplayer') : g.server));
+      if (g.server && g.server !== 'singleplayer') c.appendChild(iconButton('copy', 'ghost small', t('srv.copyIp'), t('srv.copyIpOf', { server: g.server }), () => copy(g.server)));
+      return c;
+    }),
+    col('col.onlineNow', 'users-three', (g) => nf.format(g.players.length), 'num'),
+    col('col.players', 'user', (g) => headStack(g.players)),
+  ],
 });
 
-// --- servers -------------------------------------------------------------------------------
+const serversTopBox = new Box($('servers-host'), {
+  icon: 'ranking',
+  title: 'srv.top',
+  limit: 10,
+  empty: { icon: 'info', key: 'srv.noData' },
+  columns: [
+    col('col.server', 'hard-drives', (s) => serverCell(s.server)),
+    col('col.onlineNow', 'broadcast', (s) => nf.format(s.online), 'num'),
+    col('col.playersTotal', 'users-three', (s) => nf.format(s.players), 'num'),
+  ],
+});
 
 async function loadServers() {
   const [live, ov] = await Promise.all([api('/api/live'), api('/api/overview')]);
   liveRows = live.players || [];
-  $('nav-live').textContent = nf.format(liveRows.length);
-
   const groups = new Map();
   for (const p of liveRows) {
     const key = p.server || '';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(p);
   }
-  const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  const grid = $('server-grid');
-  if (sorted.length === 0) {
-    grid.replaceChildren(el('p', 'none', t('srv.nobody')));
-  } else {
-    grid.replaceChildren(...sorted.map(([server, players]) => {
-      const card = el('article', 'server-card nb');
-      const header = el('header');
-      const title = el('h3', null, server === '' ? t('srv.unknownMenu') : server === 'singleplayer' ? t('singleplayer') : server);
-      title.title = title.textContent;
-      header.append(title, el('span', 'tag on', t('live.count', { n: nf.format(players.length) })));
-      if (server && server !== 'singleplayer') header.appendChild(iconButton('copy', 'ghost small', t('srv.copyIp'), t('srv.copyIpOf', { server }), () => copy(server)));
-      const ul = el('ul');
-      for (const p of players.sort((a, b) => (a.name || '').localeCompare(b.name || ''))) {
-        const li = el('li');
-        const who = el('div', 'who');
-        who.append(initial(p.name, p.uuid, true), el('span', 'n', p.name || t('unknown')));
-        li.append(who, el('span', 'tag', p.mc || t('old')));
-        ul.appendChild(li);
-      }
-      card.append(header, ul);
-      return card;
-    }));
-  }
-
-  const tbody = $('top-servers').querySelector('tbody');
-  const top = ov.topServers || [];
-  tbody.replaceChildren(...(top.length ? top.map((s) => {
-    const tr = el('tr');
-    tr.append(td(serverCell(s.server)), td(nf.format(s.online), 'num'), td(nf.format(s.players), 'num'));
-    return tr;
-  }) : [emptyRow(3, t('srv.noData'))]));
+  serversNowBox.set([...groups].map(([server, players]) => ({ server, players: players.sort(byRank) }))
+    .sort((a, b) => b.players.length - a.players.length || a.server.localeCompare(b.server)));
+  serversTopBox.set(ov.topServers || []);
 }
 
-// --- all players ----------------------------------------------------------------------------
+// --- all players ------------------------------------------------------------------------------------
+
+function rankFilterOptions() {
+  return [['__all', t('dir.allRanks')], ...roleMeta.order.map((id) => [id, roleLabel(id)]), ['__none', t('dir.noRank')]];
+}
+
+const dirBox = new Box($('players-host'), {
+  icon: 'users-three',
+  title: 'dir.boxTitle',
+  limit: 10,
+  empty: { icon: 'magnifying-glass', key: 'dir.none' },
+  state: { q: '', rank: '__all', status: '__all', sort: 'rank' },
+  count: (rows, shown) => shown.length,
+  tools: (box) => [
+    searchTool(box, 'q', 'dir.searchPh', debounce(() => run(loadDirectory), 250))(),
+    selectTool(box, 'rank', 'col.rank', rankFilterOptions)(),
+    selectTool(box, 'status', 'col.status', () => [['__all', t('dir.allStatus')], ['online', 'online'], ['offline', 'offline']])(),
+    selectTool(box, 'sort', 'dir.sort', () => [['rank', t('dir.sortRank')], ['last', t('dir.sortLast')]])(),
+    csvTool(() => csv(`${t('csv.file.players')}-${today()}.csv`,
+      [t('csv.name'), 'UUID', t('col.rank'), t('csv.online'), t('col.lastServer'), 'Minecraft', 'MangoConfig', t('col.firstSeen'), t('col.lastSeen'), t('col.sessions'), t('csv.playtimeMin')],
+      dirBox.view().map((p) => [p.name, dashed(p.uuid), roleLabel(rankOf(p)), p.online ? t('yes') : t('no'), p.server, p.mc, p.mod, p.first, p.last, p.sessions || 0, Math.round((p.playtime || 0) / 60)])))(),
+  ],
+  filter: (rows, st) => rows.filter((p) => {
+    const r = rankOf(p);
+    if (st.rank === '__none' && r) return false;
+    if (st.rank !== '__all' && st.rank !== '__none' && r !== st.rank) return false;
+    if (st.status === 'online' && !p.online) return false;
+    if (st.status === 'offline' && p.online) return false;
+    return true;
+  }).sort(st.sort === 'last' ? (a, b) => new Date(b.last) - new Date(a.last) : byRank),
+  columns: [
+    col('col.player', 'user', (p) => playerCell(p, { uuid: true })),
+    col('col.status', 'wifi-high', (p) => (p.online ? el('span', 'tag on', 'online') : el('span', 'tag off', 'offline'))),
+    col('col.lastServer', 'hard-drives', (p) => serverCell(p.server, !p.mod)),
+    col('col.mc', 'cube', (p) => el('span', p.mc ? '' : 'muted', dash(p.mc))),
+    col('col.mod', 'puzzle-piece', (p) => el('span', p.mod ? '' : 'muted', dash(p.mod))),
+    col('col.firstSeen', 'calendar-plus', (p) => dateOrDash(p.first)),
+    col('col.lastSeen', 'clock-counter-clockwise', (p) => ago(p.last)),
+    col('col.sessions', 'repeat', (p) => nf.format(p.sessions || 0), 'num'),
+    col('col.playtime', 'hourglass', (p) => (p.playtime ? duration(p.playtime) : '–'), 'num'),
+    col('col.rank', 'crown', (p) => rankPicker(p)),
+  ],
+});
 
 async function loadDirectory() {
-  const q = $('dir-q').value.trim();
+  const q = (dirBox.state.q || '').trim();
   const data = await api('/api/players?limit=1000&q=' + encodeURIComponent(q));
   dirRows = data.players || [];
-  $('dir-count').textContent = data.total > dirRows.length
-    ? t('dir.shown', { n: nf.format(dirRows.length), total: nf.format(data.total) })
-    : t('dir.count', { n: nf.format(data.total || 0), raw: data.total || 0 });
-  const tbody = $('dir-table').querySelector('tbody');
-  if (dirRows.length === 0) {
-    tbody.replaceChildren(emptyRow(10, q ? t('dir.none') : t('dir.empty')));
-    return;
-  }
-  tbody.replaceChildren(...dirRows.map((p) => {
-    const tr = el('tr');
-    tr.append(
-      td(whoCell(p)),
-      td(p.online ? el('span', 'tag on', 'online') : el('span', 'tag off', 'offline')),
-      td(serverCell(p.server, !p.mod)),
-      td(p.mc || '–', p.mc ? '' : 'muted'),
-      td(p.mod || '–', p.mod ? '' : 'muted'),
-      td(validDate(p.first) ? dateFmt.format(new Date(p.first)) : '–'),
-      td(ago(p.last)),
-      td(nf.format(p.sessions || 0), 'num'),
-      td(p.playtime ? duration(p.playtime) : '–', 'num'),
-      td(rankPicker(p)),
-    );
-    return tr;
-  }));
+  renderDirectory();
+}
+function renderDirectory() {
+  dirBox.set(dirRows);
+}
+
+// the roles the signed-in role may give, in order
+function givable() {
+  return roleMeta.order.filter((id) => mayGive(id));
 }
 
 // Only the roles the signed-in role may give; a rank it may not touch locks the picker.
 function rankPicker(player) {
-  const select = el('select');
+  const select = el('select', 'rank-pick');
   select.setAttribute('aria-label', t('rank.of', { name: player.name || t('unknown') }));
-  const current = player.rank || '';
+  const current = rankOf(player);
   const locked = current && !mayGive(current);
   select.appendChild(new Option(t('rank.none'), ''));
-  for (const r of [...roleMeta.roles].sort((a, b) => b.level - a.level)) {
-    if (mayGive(r.id) || r.id === current) select.appendChild(new Option(r.label, r.id));
+  for (const id of roleMeta.order) {
+    if (mayGive(id) || id === current) select.appendChild(new Option(roleLabel(id), id));
   }
   select.value = current;
   if (!player.name) {
@@ -2517,232 +2972,266 @@ function rankPicker(player) {
     select.disabled = true;
     select.title = t('rank.locked');
   }
-  select.addEventListener('change', async () => {
-    const next = select.value;
-    const before = player.rank || '';
-    select.disabled = true;
-    try {
-      if (next) {
-        await api('/api/ranks', { action: 'add', rank: next, name: player.name });
-        toast(t('rank.now', { name: player.name, rank: roleLabel(next) }));
-      } else if (before) {
-        await api('/api/ranks', { action: 'remove', rank: before, uuid: player.uuid });
-        toast(t('rank.gone', { name: player.name }));
-      }
-      player.rank = next;
-      select.closest('tr').firstElementChild.replaceChildren(whoCell(player));
-    } catch (error) {
-      toast(error.message, true);
-      select.value = before;
-    } finally {
-      select.disabled = false;
-    }
-  });
+  select.addEventListener('change', () => setRank(player, current, select.value, () => { select.value = current; }));
   return select;
 }
 
-$('dir-q').addEventListener('input', debounce(() => run(loadDirectory), 250));
-$('dir-csv').addEventListener('click', () => {
-  csv(`${t('csv.file.players')}-${today()}.csv`,
-    [t('csv.name'), 'UUID', t('col.rank'), t('csv.online'), t('col.lastServer'), 'Minecraft', 'MangoConfig', t('col.firstSeen'), t('col.lastSeen'), t('col.sessions'), t('csv.playtimeMin')],
-    dirRows.map((p) => [p.name, dashed(p.uuid), p.rank ? roleLabel(p.rank) : '', p.online ? t('yes') : t('no'), p.server, p.mc, p.mod, p.first, p.last, p.sessions || 0, Math.round((p.playtime || 0) / 60)]));
-});
-
-// --- launcher installs ------------------------------------------------------------------------
-
-async function loadInstalls() {
-  const data = await api('/api/installs');
-  installRows = data.installs || [];
-  renderInstalls();
-}
-
-function filteredInstalls() {
-  const mode = $('inst-filter').value;
-  const month = Date.now() - 30 * 86400 * 1000;
-  return installRows.filter((i) => mode === 'all'
-    || (mode === 'online' && i.online)
-    || (mode === 'month' && new Date(i.last).getTime() > month));
-}
-
-function renderInstalls() {
-  const rows = filteredInstalls();
-  $('inst-count').textContent = t('inst.count', { n: nf.format(rows.length), total: nf.format(installRows.length) });
-  const tbody = $('inst-table').querySelector('tbody');
-  if (rows.length === 0) {
-    tbody.replaceChildren(emptyRow(7, t('inst.none')));
-    return;
+// give, change or take a rank, then redraw from the server's lists at once
+async function setRank(player, before, next, undo) {
+  try {
+    if (next) {
+      await api('/api/ranks', { action: 'add', rank: next, name: player.name });
+      toast(t('rank.now', { name: player.name, rank: roleLabel(next) }));
+    } else if (before) {
+      await api('/api/ranks', { action: 'remove', rank: before, uuid: player.uuid });
+      toast(t('rank.gone', { name: player.name }));
+    }
+  } catch (error) {
+    toast(error.message, true);
+    if (undo) undo();
   }
-  tbody.replaceChildren(...rows.slice(0, 2000).map((i) => {
-    const tr = el('tr');
-    const id = el('code', null, i.id.slice(0, 8) + '…');
-    id.title = i.id;
-    tr.append(
-      td(id),
-      td(i.online ? el('span', 'tag on', t('inst.open')) : el('span', 'tag off', t('inst.closed'))),
-      td(el('span', 'tag', i.version || '?')),
-      td(OS_LABELS[i.os] || i.os || '?'),
-      td(validDate(i.first) ? dateFmt.format(new Date(i.first)) : '–'),
-      td(ago(i.last)),
-      td(nf.format(i.sessions || 0), 'num'),
-    );
-    return tr;
-  }));
+  await refreshRanks(true);
 }
-
-$('inst-filter').addEventListener('change', renderInstalls);
-$('inst-csv').addEventListener('click', () => {
-  csv(`mangoclient-installs-${today()}.csv`,
-    [t('col.installId'), t('csv.open'), t('col.version'), 'OS', t('col.firstOpen'), t('col.lastOpen'), t('col.sessions')],
-    filteredInstalls().map((i) => [i.id, i.online ? t('yes') : t('no'), i.version, i.os, i.first, i.last, i.sessions || 0]));
-});
 
 // --- ranks and roles ----------------------------------------------------------------------------
 
-async function loadRanks() {
-  const data = await api('/api/ranks');
-  setMeta(data);
-  const host = $('ranks');
-  const frag = document.createDocumentFragment();
-  const ids = ordered(data.order && data.order.length ? data.order : Object.keys(data.ranks || {}));
+const ranksBox = new Box($('ranks-host'), {
+  icon: 'crown',
+  title: 'ranks.boxTitle',
+  limit: 10,
+  empty: { icon: 'crown', key: 'ranks.nobody' },
+  state: { q: '' },
+  tools: (box, place) => [searchTool(box, 'q', 'ranks.searchPh')(), ...(place === 'box' ? [rankAdder(box)] : [])],
+  filter: (rows, st) => {
+    const q = (st.q || '').trim().toLowerCase();
+    return rows.filter((p) => !q || (p.name || '').toLowerCase().includes(q)).sort(byRank);
+  },
+  columns: [
+    col('col.player', 'user', (p) => playerCell(p)),
+    col('col.rank', 'crown', (p) => (mayGive(p.rank) ? rankPicker(p) : rankTag(p.rank))),
+    col('ranks.sinceCol', 'calendar-blank', (p) => dateOrDash(p.added)),
+    { label: 'staff.actions', srOnly: true, cls: 'act-col', cell: (p) => (mayGive(p.rank)
+      ? iconButton('x', 'ghost small danger', t('ranks.remove'), t('ranks.removeOf', { name: p.name, rank: roleLabel(p.rank) }), () => removeRank(p))
+      : el('span')) },
+  ],
+});
 
-  for (const id of ids) {
-    const list = (data.ranks && data.ranks[id]) || [];
-    const r = role(id) || { id, label: id, panel: false };
-    const editable = mayGive(id);
-    const section = el('section', 'rank');
-    section.style.setProperty('--rank', roleColor(id));
-
-    const h = el('h2');
-    h.append(mango(id, 'lg'), document.createTextNode(r.label), el('span', null, nf.format(list.length)));
-    section.appendChild(h);
-    section.appendChild(el('p', null, editable ? t('ranks.badge') : t('ranks.readonly')));
-
-    if (editable) {
-      const form = el('form', 'adder');
-      const input = el('input');
-      input.type = 'text';
-      input.placeholder = t('ranks.mcName');
-      input.maxLength = 16;
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      input.setAttribute('aria-label', t('ranks.mcNameFor', { rank: r.label }));
-      const add = button(t('ranks.add'), 'small', 'plus');
-      add.type = 'submit';
-      form.append(input, add);
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        addRank(id, input, add);
-      });
-      section.appendChild(form);
+// name + role + "Hinzufügen" in the box header
+function rankAdder(box) {
+  const form = el('form', 'adder');
+  const input = el('input');
+  input.type = 'text';
+  input.placeholder = t('ranks.mcName');
+  input.maxLength = 16;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('aria-label', t('ranks.mcName'));
+  const select = el('select');
+  select.setAttribute('aria-label', t('col.rank'));
+  const fill = () => {
+    const keep = select.value;
+    const ids = givable();
+    select.replaceChildren(...ids.map((id) => new Option(roleLabel(id), id)));
+    if (ids.includes(keep)) select.value = keep;
+    form.hidden = ids.length === 0;
+  };
+  fill();
+  box.syncers.push(() => { if (!select.isConnected) return false; fill(); return true; });
+  const add = button(t('ranks.add'), 'small accent', 'plus');
+  add.type = 'submit';
+  form.append(input, select, add);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = input.value.trim();
+    if (!name || !select.value) return;
+    add.disabled = true;
+    const done = working(t('link.asking', { name }));
+    try {
+      const data = await api('/api/ranks', { action: 'add', rank: select.value, name });
+      input.value = '';
+      done();
+      toast(t('rank.now', { name: (data.member && data.member.name) || name, rank: roleLabel(select.value) }));
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      done();
+      add.disabled = false;
     }
-
-    if (list.length === 0) {
-      section.appendChild(el('p', 'none', t('ranks.nobody')));
-    } else {
-      const ul = el('ul', 'people');
-      for (const member of list) ul.appendChild(rankRow(member, id, editable));
-      section.appendChild(ul);
-    }
-    frag.appendChild(section);
-  }
-  host.replaceChildren(frag);
-  $('roles-card').hidden = !isAdmin();
-  if (isAdmin()) await loadRoles();
+    await refreshRanks(true);
+  });
+  return form;
 }
 
-function rankRow(member, id, editable) {
-  const li = el('li', 'person');
-  li.style.setProperty('--rank', roleColor(id));
-  const who = el('div', 'who');
-  const text = el('div');
-  text.append(el('span', 'n', member.name), el('span', 'since', t('ranks.since', { date: validDate(member.added) ? dateFmt.format(new Date(member.added)) : '–' })));
-  who.append(head(member.uuid, member.name), text);
-  li.appendChild(who);
-
-  const acts = el('div', 'acts');
-  if (editable) {
-    acts.appendChild(iconButton('x', 'ghost small danger', t('ranks.remove'), t('ranks.removeOf', { name: member.name, rank: roleLabel(id) }), () => removeRank(id, member)));
-  }
-  li.appendChild(acts);
-  return li;
-}
-
-async function addRank(id, input, add) {
-  const name = input.value.trim();
-  if (!name) return;
-  add.disabled = true;
-  const done = working(t('link.asking', { name }));
-  try {
-    const data = await api('/api/ranks', { action: 'add', rank: id, name });
-    input.value = '';
-    done();
-    toast(t('rank.now', { name: (data.member && data.member.name) || name, rank: roleLabel(id) }));
-    await loadRanks();
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    done();
-    add.disabled = false;
-  }
-}
-
-async function removeRank(id, member) {
+async function removeRank(p) {
   const ok = await ask({
-    title: t('ranks.removeQ', { name: member.name }),
-    text: t('ranks.removeText', { name: member.name, rank: roleLabel(id) }),
+    title: t('ranks.removeQ', { name: p.name }),
+    text: t('ranks.removeText', { name: p.name, rank: roleLabel(p.rank) }),
     ok: t('remove'),
     danger: true,
   });
   if (!ok) return;
-  try {
-    await api('/api/ranks', { action: 'remove', rank: id, uuid: member.uuid });
-    toast(t('ranks.removed', { name: member.name }));
-    await loadRanks();
-  } catch (error) {
-    toast(error.message, true);
-  }
+  await setRank(p, p.rank, '', null);
 }
 
-// Roles: engineer and owner create custom roles (a name and a colour); built-in ones stay as they are.
+async function loadRanks() {
+  await refreshRanks(true);
+}
+
+function renderRanks(data) {
+  const rows = [];
+  for (const [id, list] of Object.entries(data.ranks || {})) for (const m of list || []) rows.push(Object.assign({ rank: id }, m));
+  ranksBox.set(rows);
+  loadRoles();
+}
+
+// Roles in their order. Owner and engineer drag rows (or use the arrows) to
+// change it; the team roles keep owner > engineer > support.
 let rolesList = [];
 
 async function loadRoles() {
-  const data = await api('/api/roles');
-  rolesList = (data.roles || []).slice().sort((a, b) => b.level - a.level || a.label.localeCompare(b.label));
-  if (data.you) roleMeta.you = Object.assign({}, roleMeta.you, data.you);
+  try {
+    const data = await api('/api/roles');
+    const byId = new Map((data.roles || []).map((r) => [r.id, r]));
+    rolesList = roleMeta.order.map((id) => byId.get(id)).filter(Boolean);
+    for (const r of data.roles || []) if (!rolesList.includes(r)) rolesList.push(r);
+    if (data.you) roleMeta.you = Object.assign({}, roleMeta.you, data.you);
+  } catch {
+    rolesList = roleMeta.roles.slice();
+  }
   renderRoles();
+}
+
+function canMoveRole(id) {
+  const mine = myRole();
+  const order = rolesList.map((r) => r.id);
+  if (mine === 'owner') return id !== 'owner';
+  if (mine === 'engineer') return order.indexOf(id) > order.indexOf('engineer');
+  return false;
+}
+
+function validOrder(next) {
+  if (next[0] !== 'owner') return false;
+  const at = (x) => next.indexOf(x);
+  if (!(at('owner') < at('engineer') && at('engineer') < at('support'))) return false;
+  if (myRole() === 'engineer') {
+    const cur = rolesList.map((r) => r.id);
+    const e = cur.indexOf('engineer');
+    for (let i = 0; i <= e; i++) if (next[i] !== cur[i]) return false;
+  }
+  return true;
+}
+
+function moved(order, id, targetIndex) {
+  const next = order.filter((x) => x !== id);
+  next.splice(targetIndex, 0, id);
+  return next;
 }
 
 function renderRoles(editing) {
   const ul = $('roles-list');
-  ul.replaceChildren(...rolesList.map((r) => (editing === r.id ? roleForm(r) : roleRow(r))));
+  const order = rolesList.map((r) => r.id);
+  $('roles-count').textContent = `(${nf.format(rolesList.length)})`;
+  $('role-new').hidden = !isAdmin();
+  ul.replaceChildren(...rolesList.map((r, i) => (editing === r.id ? roleForm(r) : roleRow(r, i, order))));
   if (editing === 'new') ul.appendChild(roleForm(null));
   $('role-new').disabled = editing === 'new';
 }
 
-function roleRow(r) {
-  const li = el('li');
-  li.style.setProperty('--rank', r.color);
+let dragId = null;
+
+function roleRow(r, i, order) {
+  const li = el('li', 'role-row');
+  li.dataset.id = r.id;
+  const movable = canMoveRole(r.id);
+  const grip = el('span', 'grip' + (movable ? '' : ' off'));
+  grip.appendChild(icon('dots-six-vertical'));
+  grip.setAttribute('aria-hidden', 'true');
+
   const sw = el('span', 'ic');
   sw.appendChild(mango(r.id, 'lg'));
-  sw.firstChild.style.setProperty('--rank', r.color);
+  if (!PAINTED.includes(r.id)) sw.firstChild.style.setProperty('--rank', r.color);
   const what = el('div', 'what');
   const title = el('b', null, r.label);
+  title.style.setProperty('--rank', r.color);
+  title.className = 'ranked';
   if (r.builtin) title.appendChild(el('span', 'tag off', t('roles.fixed')));
-  const n = r.members || 0;
-  what.append(title, el('span', null, `${r.color} · ${t('roles.members', { n, f: nf.format(n) })}`));
-  li.append(sw, what);
-  if (!r.builtin) {
-    const acts = el('div', 'acts');
+  const meta = el('span', 'role-meta');
+  const swatch = el('i', 'swatch');
+  swatch.style.setProperty('--rank', r.color);
+  meta.append(swatch, document.createTextNode(`${r.color} · ${t('roles.members', { n: r.members || 0, f: nf.format(r.members || 0) })}`));
+  what.append(title, meta);
+
+  const acts = el('div', 'acts');
+  if (movable) {
+    const up = moved(order, r.id, i - 1);
+    const down = moved(order, r.id, i + 1);
+    const bUp = iconButton('caret-up', 'ghost small', t('roles.up'), t('roles.upOf', { name: r.label }), () => saveOrder(up));
+    const bDown = iconButton('caret-down', 'ghost small', t('roles.down'), t('roles.downOf', { name: r.label }), () => saveOrder(down));
+    bUp.disabled = i === 0 || !validOrder(up);
+    bDown.disabled = i === order.length - 1 || !validOrder(down);
+    acts.append(bUp, bDown);
+  }
+  if (!r.builtin && isAdmin()) {
     acts.append(
       iconButton('pencil-simple', 'ghost small', t('edit'), t('roles.editOf', { name: r.label }), () => renderRoles(r.id)),
       iconButton('trash', 'ghost small danger', t('delete'), t('roles.deleteOf', { name: r.label }), () => deleteRole(r)),
     );
-    li.appendChild(acts);
-  } else {
-    li.appendChild(el('span'));
   }
+  li.append(grip, sw, what, acts);
+
+  if (movable) {
+    li.draggable = true;
+    li.addEventListener('dragstart', (event) => {
+      dragId = r.id;
+      li.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', r.id);
+    });
+    li.addEventListener('dragend', () => {
+      dragId = null;
+      li.classList.remove('dragging');
+      for (const x of $('roles-list').children) x.classList.remove('drop-before', 'drop-after');
+    });
+  }
+  li.addEventListener('dragover', (event) => {
+    if (!dragId || dragId === r.id) return;
+    const rect = li.getBoundingClientRect();
+    const after = event.clientY > rect.top + rect.height / 2;
+    const cur = rolesList.map((x) => x.id);
+    let target = cur.indexOf(r.id) + (after ? 1 : 0);
+    if (cur.indexOf(dragId) < target) target -= 1;
+    const next = moved(cur, dragId, target);
+    for (const x of $('roles-list').children) x.classList.remove('drop-before', 'drop-after');
+    if (!validOrder(next) || next.join() === cur.join()) return;
+    event.preventDefault();
+    li.classList.add(after ? 'drop-after' : 'drop-before');
+    li._next = next;
+  });
+  li.addEventListener('dragleave', () => li.classList.remove('drop-before', 'drop-after'));
+  li.addEventListener('drop', (event) => {
+    event.preventDefault();
+    const next = li._next;
+    li.classList.remove('drop-before', 'drop-after');
+    if (next && validOrder(next)) saveOrder(next);
+  });
   return li;
+}
+
+async function saveOrder(ids) {
+  const byId = new Map(rolesList.map((r) => [r.id, r]));
+  const before = rolesList;
+  rolesList = ids.map((id) => byId.get(id));
+  renderRoles();
+  try {
+    const data = await api('/api/roles', { action: 'order', ids });
+    if (data.order) roleMeta.order = data.order;
+    toast(t('roles.ordered'));
+  } catch (error) {
+    rolesList = before;
+    renderRoles();
+    toast(error.message, true);
+  }
+  await refreshRanks(true);
 }
 
 function roleForm(r) {
@@ -2795,7 +3284,7 @@ function roleForm(r) {
       if (r) await api('/api/roles', { action: 'update', id: r.id, label, color: color.toLowerCase() });
       else await api('/api/roles', { action: 'create', label, color: color.toLowerCase() });
       toast(r ? t('roles.saved', { name: label }) : t('roles.created', { name: label }));
-      await loadRanks();
+      await refreshRanks(true);
     } catch (error) {
       toast(error.message, true);
       save.disabled = false;
@@ -2818,7 +3307,7 @@ async function deleteRole(r) {
   try {
     await api('/api/roles', { action: 'delete', id: r.id });
     toast(t('roles.deleted', { name: r.label }));
-    await loadRanks();
+    await refreshRanks(true);
   } catch (error) {
     toast(error.message, true);
   }
@@ -2851,36 +3340,49 @@ function device(agent) {
 const SYSTEM_CREATORS = ['env', 'shell'];
 const createdBy = (who) => (SYSTEM_CREATORS.includes(who) ? t('by.' + who) : who);
 
+function metaItem(iconName, text, cls) {
+  const s = el('span', 'meta-item' + (cls ? ' ' + cls : ''));
+  s.append(icon(iconName), el('span', null, text));
+  return s;
+}
+
+function renderProfile(data) {
+  const acc = data.account || {};
+  const main = mainAccount();
+  const pic = el('div', 'profile-pic');
+  pic.appendChild(main ? head(main.uuid, main.name || data.login, 'xl') : initial(data.login, data.login));
+  const text = el('div', 'profile-text');
+  const name = el('div', 'profile-name');
+  name.append(el('h2', null, data.login), rankTag(data.role));
+  const created = validDate(acc.created) ? dateFmt.format(new Date(acc.created)) : '–';
+  const createdText = !acc.createdBy ? created
+    : SYSTEM_CREATORS.includes(acc.createdBy) ? t('acc.createdAt', { date: created, how: createdBy(acc.createdBy) })
+      : t('acc.createdBy', { date: created, who: acc.createdBy });
+  const meta = el('div', 'profile-meta');
+  meta.append(
+    acc.twoFactor ? metaItem('shield-check', t('staff.2faOn'), 'ok') : metaItem('shield-warning', t('staff.2faOff'), 'bad'),
+    metaItem('sign-in', t('acc.lastLoginAt', { when: validDate(acc.lastLogin) ? dateTimeFmt.format(new Date(acc.lastLogin)) : '–' })),
+    metaItem('calendar-plus', t('acc.createdAtLine', { what: createdText })),
+  );
+  if (main && main.name) meta.appendChild(metaItem('game-controller', main.name));
+  text.append(name, meta);
+  $('profile').replaceChildren(pic, text);
+}
+
 async function loadAccount() {
   const data = await api('/api/me');
   me = Object.assign({}, me, data);
   renderMe();
-  const acc = data.account || {};
-  $('acc-sub').textContent = `${data.login} · ${roleLabel(data.role)}`;
+  renderProfile(data);
   $('pw-user').value = data.login || '';
   checkAccPassword();
-
-  const created = validDate(acc.created) ? dateFmt.format(new Date(acc.created)) : '–';
-  const facts = [
-    ['acc.login', data.login],
-    ['acc.role', rankTag(data.role)],
-    ['acc.2fa', acc.twoFactor ? el('span', 'tag on', t('acc.2faOn')) : el('span', 'tag old', t('acc.2faOff'))],
-    ['acc.lastLogin', validDate(acc.lastLogin) ? dateTimeFmt.format(new Date(acc.lastLogin)) : '–'],
-    ['acc.created', !acc.createdBy ? created : SYSTEM_CREATORS.includes(acc.createdBy) ? t('acc.createdAt', { date: created, how: createdBy(acc.createdBy) }) : t('acc.createdBy', { date: created, who: acc.createdBy })],
-  ];
-  $('acc-facts').replaceChildren(...facts.map(([k, v]) => {
-    const div = el('div');
-    const dd = el('dd');
-    if (v instanceof Node) dd.appendChild(v); else dd.textContent = v || '–';
-    div.append(el('dt', null, t(k)), dd);
-    return div;
-  }));
 
   renderLinks({ accounts: data.accounts || [], pending: [] });
   refreshLinks();
 
   const sessions = data.sessions || [];
   const others = sessions.filter((s) => !s.current);
+  $('sess-count').textContent = `(${nf.format(sessions.length)})`;
   $('sess-others').disabled = others.length === 0;
   $('acc-sessions').replaceChildren(...sessions.map((s) => {
     const li = el('li', s.current ? 'here' : '');
@@ -2891,11 +3393,13 @@ async function loadAccount() {
     const title = el('b', null, d.text);
     title.title = s.agent || '';
     if (s.current) title.appendChild(el('span', 'tag on', t('acc.thisDevice')));
-    what.append(title, el('span', null, t('acc.session', {
-      ip: s.ip || t('acc.ipUnknown'),
-      seen: ago(s.seen),
-      created: validDate(s.created) ? dateTimeFmt.format(new Date(s.created)) : '–',
-    })));
+    const line = el('span', 'row-meta');
+    line.append(
+      metaItem('globe', s.ip || t('acc.ipUnknown')),
+      metaItem('pulse', ago(s.seen)),
+      metaItem('sign-in', validDate(s.created) ? dateTimeFmt.format(new Date(s.created)) : '–'),
+    );
+    what.append(title, line);
     li.append(ic, what);
     if (s.current) li.appendChild(el('span'));
     else li.appendChild(button(t('acc.signOut'), 'ghost small', 'sign-out', () => revokeSession(s, d.text)));
@@ -2933,7 +3437,9 @@ function renderLinks(data) {
   const sig = JSON.stringify([lang, accounts.map((a) => [a.uuid, a.main]), pending.map((p) => p.code)]);
   if (sig !== linksSig) {
     linksSig = sig;
-    $('mc-list').replaceChildren(...(accounts.length ? accounts.map(linkRow) : [el('li', 'none', t('acc.mcNone'))]));
+    $('mc-count').textContent = `(${nf.format(accounts.length)})`;
+    $('mc-list').replaceChildren(...(accounts.length ? accounts.map(linkRow) : []));
+    $('mc-empty').replaceChildren(...(accounts.length ? [] : [emptyLine('game-controller', t('acc.mcNone'))]));
     $('mc-pending-title').hidden = pending.length === 0;
     $('mc-pending').replaceChildren(...pending.map((p) => codeCard(p, {
       onCancel: async (x) => {
@@ -2942,6 +3448,7 @@ function renderLinks(data) {
       },
       onRenew: (name) => startLinkInline(name).catch((error) => toast(error.message, true)),
     })));
+    if (view === 'account' && me) renderProfile(me);
   }
   clearInterval(linksPoll);
   linksPoll = 0;
@@ -2958,7 +3465,9 @@ function linkRow(a) {
   const what = el('div', 'what');
   const title = el('b', null, a.name);
   if (a.main) title.appendChild(el('span', 'tag warn', t('acc.mcMain')));
-  what.append(title, el('span', null, t('acc.mcLinked', { date: validDate(a.linked) ? dateFmt.format(new Date(a.linked)) : '–' })));
+  const line = el('span', 'row-meta');
+  line.appendChild(metaItem('link', t('acc.mcLinked', { date: validDate(a.linked) ? dateFmt.format(new Date(a.linked)) : '–' })));
+  what.append(title, line);
   const acts = el('div', 'acts');
   if (!a.main) acts.appendChild(button(t('acc.mcMakeMain'), 'ghost small', 'star', () => linkAction('main', a, t('acc.mcMainSet', { name: a.name }))));
   acts.appendChild(button(t('acc.mcUnlink'), 'ghost small danger', 'link-break', async () => {
@@ -3090,60 +3599,70 @@ function loginCell(login, main, mainName, self) {
   return box;
 }
 
+function staffActions(s) {
+  const mine = staffRolesFor(staffYou.role || myRole());
+  const self = s.login === (staffYou.login || (me && me.login));
+  const acts = el('div', 'acts');
+  if (self || !mine.includes(s.role)) return acts;
+  const name = s.login;
+  const pick = roleSelect(mine, s.role);
+  pick.setAttribute('aria-label', t('staff.roleOf', { name }));
+  pick.addEventListener('change', () => staffAction(s, { action: 'role', role: pick.value }, t('staff.roleNow', { name, role: roleLabel(pick.value) }), null, () => { pick.value = s.role; }));
+  const pw = iconButton('key', 'ghost small', t('staff.resetPw'), t('staff.resetPwOf', { name }), () => staffAction(s, { action: 'reset-password' }, null, {
+    title: t('staff.resetPwQ', { name }), text: t('staff.resetPwText', { name }), ok: t('staff.reset'),
+  }));
+  const tfa = iconButton('arrow-clockwise', 'ghost small', t('staff.reset2fa'), t('staff.reset2faOf', { name }), () => staffAction(s, { action: 'reset-2fa' }, t('staff.reset2faDone', { name }), {
+    title: t('staff.reset2faQ', { name }), text: t('staff.reset2faText', { name }), ok: t('staff.reset'),
+  }));
+  const lock = s.disabled
+    ? iconButton('lock-simple-open', 'ghost small', t('staff.unlock'), t('staff.unlockOf', { name }), () => staffAction(s, { action: 'enable' }, t('staff.unlockDone', { name })))
+    : iconButton('lock-simple', 'ghost small', t('staff.lock'), t('staff.lockOf', { name }), () => staffAction(s, { action: 'disable' }, t('staff.lockDone', { name }), {
+      title: t('staff.lockQ', { name }), text: t('staff.lockText', { name }), ok: t('staff.lock'),
+    }));
+  const del = iconButton('trash', 'ghost small danger', t('delete'), t('staff.deleteOf', { name }), () => staffAction(s, { action: 'delete' }, t('staff.deleted', { name }), {
+    title: t('staff.deleteQ', { name }), text: t('staff.deleteText', { name }), ok: t('delete'),
+  }));
+  acts.append(pick, pw, tfa, lock, del);
+  return acts;
+}
+
+const staffBox = new Box($('staff-host'), {
+  icon: 'identification-card',
+  title: 'staff.boxTitle',
+  limit: 10,
+  empty: { icon: 'identification-card', key: 'staff.none' },
+  state: { q: '' },
+  tools: (box) => [searchTool(box, 'q', 'staff.searchPh')()],
+  filter: (rows, st) => {
+    const q = (st.q || '').trim().toLowerCase();
+    return rows.filter((s) => !q || s.login.includes(q) || (s.mainName || '').toLowerCase().includes(q))
+      .sort((a, b) => rankIndex(a.role) - rankIndex(b.role) || a.login.localeCompare(b.login));
+  },
+  columns: [
+    col('staff.login', 'identification-card', (s) => loginCell(s.login, s.main, s.mainName, s.login === (staffYou.login || (me && me.login)))),
+    col('staff.role', 'crown', (s) => rankTag(s.role)),
+    col('staff.status', 'shield-check', (s) => {
+      const chips = el('div', 'chips');
+      chips.appendChild(s.twoFactor ? el('span', 'tag on', t('staff.2faOn')) : el('span', 'tag old', t('staff.2faOff')));
+      if (s.mustChangePassword) chips.appendChild(el('span', 'tag warn', t('staff.firstOpen')));
+      if (s.disabled) chips.appendChild(el('span', 'tag old', t('staff.locked')));
+      return chips;
+    }),
+    col('staff.lastLogin', 'sign-in', (s) => el('span', validDate(s.lastLogin) ? '' : 'muted', validDate(s.lastLogin) ? ago(s.lastLogin) : t('staff.never'))),
+    col('staff.createdBy', 'user-plus', (s) => el('span', s.createdBy ? '' : 'muted', s.createdBy ? createdBy(s.createdBy) : '–')),
+    { label: 'staff.actions', srOnly: true, cls: 'act-col', cell: staffActions },
+  ],
+});
+
 async function loadStaff() {
   const [data] = await Promise.all([api('/api/staff'), loadGeo()]);
   staffYou = data.you || staffYou;
-  const logins = (data.logins || []).slice().sort((a, b) => ((role(b.role) || {}).level || 0) - ((role(a.role) || {}).level || 0) || a.login.localeCompare(b.login));
-  $('staff-sub').textContent = t('staff.sub', { n: logins.length, f: nf.format(logins.length) });
   const mine = staffRolesFor(staffYou.role || myRole());
   const sel = $('sf-role');
   const keep = sel.value;
   sel.replaceChildren(...mine.map((r) => new Option(roleLabel(r), r)));
   sel.value = mine.includes(keep) ? keep : 'support';
-
-  $('staff-table').querySelector('tbody').replaceChildren(...logins.map((s) => {
-    const tr = el('tr');
-    const self = s.login === (staffYou.login || (me && me.login));
-    const mayAct = !self && mine.includes(s.role);
-
-    const chips = el('div', 'chips');
-    chips.appendChild(s.twoFactor ? el('span', 'tag on', t('staff.2faOn')) : el('span', 'tag old', t('staff.2faOff')));
-    if (s.mustChangePassword) chips.appendChild(el('span', 'tag warn', t('staff.firstOpen')));
-    if (s.disabled) chips.appendChild(el('span', 'tag old', t('staff.locked')));
-
-    const acts = el('div', 'acts');
-    if (mayAct) {
-      const name = s.login;
-      const pick = roleSelect(mine, s.role);
-      pick.setAttribute('aria-label', t('staff.roleOf', { name }));
-      pick.addEventListener('change', () => staffAction(s, { action: 'role', role: pick.value }, t('staff.roleNow', { name, role: roleLabel(pick.value) }), null, () => { pick.value = s.role; }));
-      const pw = iconButton('key', 'ghost small', t('staff.resetPw'), t('staff.resetPwOf', { name }), () => staffAction(s, { action: 'reset-password' }, null, {
-        title: t('staff.resetPwQ', { name }), text: t('staff.resetPwText', { name }), ok: t('staff.reset'),
-      }));
-      const tfa = iconButton('arrow-clockwise', 'ghost small', t('staff.reset2fa'), t('staff.reset2faOf', { name }), () => staffAction(s, { action: 'reset-2fa' }, t('staff.reset2faDone', { name }), {
-        title: t('staff.reset2faQ', { name }), text: t('staff.reset2faText', { name }), ok: t('staff.reset'),
-      }));
-      const lock = s.disabled
-        ? iconButton('lock-simple-open', 'ghost small', t('staff.unlock'), t('staff.unlockOf', { name }), () => staffAction(s, { action: 'enable' }, t('staff.unlockDone', { name })))
-        : iconButton('lock-simple', 'ghost small', t('staff.lock'), t('staff.lockOf', { name }), () => staffAction(s, { action: 'disable' }, t('staff.lockDone', { name }), {
-          title: t('staff.lockQ', { name }), text: t('staff.lockText', { name }), ok: t('staff.lock'),
-        }));
-      const del = iconButton('trash', 'ghost small danger', t('delete'), t('staff.deleteOf', { name }), () => staffAction(s, { action: 'delete' }, t('staff.deleted', { name }), {
-        title: t('staff.deleteQ', { name }), text: t('staff.deleteText', { name }), ok: t('delete'),
-      }));
-      acts.append(pick, pw, tfa, lock, del);
-    }
-
-    tr.append(
-      td(loginCell(s.login, s.main, s.mainName, self)),
-      td(rankTag(s.role)),
-      td(chips),
-      td(validDate(s.lastLogin) ? ago(s.lastLogin) : t('staff.never'), validDate(s.lastLogin) ? '' : 'muted'),
-      td(s.createdBy ? createdBy(s.createdBy) : '–', s.createdBy ? '' : 'muted'),
-      td(acts),
-    );
-    return tr;
-  }));
+  staffBox.set(data.logins || []);
 }
 
 async function staffAction(s, body, done, confirm, undo) {
@@ -3219,21 +3738,23 @@ function stopGeo() {
   geoTimer = 0;
 }
 
-function renderGeo() {
-  const n = geoHolds.length;
-  $('geo-banner').hidden = n === 0;
-  $('geo-banner-text').textContent = t('geo.banner', { n, f: nf.format(n) });
-  $('geo-card').hidden = n === 0;
-  $('geo-list').replaceChildren(...geoHolds.map((h) => {
+function geoList(rows) {
+  const ul = el('ul', 'rows');
+  ul.append(...rows.map((h) => {
     const li = el('li');
     const ic = el('span', 'ic face');
-    const acc = (h.main && h.mainName) ? head(h.main, h.mainName, 'md') : initial(h.login, h.login);
-    ic.appendChild(acc);
+    ic.appendChild(initial(h.login, h.login));
     const what = el('div', 'what');
     const title = el('b', null, h.login);
     title.appendChild(el('span', 'tag warn', countryName(h.country)));
     const known = (h.known || []).map(countryName).join(', ') || '–';
-    what.append(title, el('span', null, t('geo.line', { ip: h.ip || '–', at: validDate(h.at) ? dateTimeFmt.format(new Date(h.at)) : '–', known })));
+    const line = el('span', 'row-meta');
+    line.append(
+      metaItem('globe', h.ip || '–'),
+      metaItem('clock', validDate(h.at) ? dateTimeFmt.format(new Date(h.at)) : '–'),
+      metaItem('map-pin', t('geo.known', { known })),
+    );
+    what.append(title, line);
     const acts = el('div', 'acts');
     acts.append(
       button(t('geo.allow'), 'accent small', 'check', () => decideGeo(h, 'allow')),
@@ -3242,6 +3763,34 @@ function renderGeo() {
     li.append(ic, what, acts);
     return li;
   }));
+  const credit = el('p', 'credit');
+  const a = el('a', null, t('credit'));
+  a.href = 'https://db-ip.com';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  credit.appendChild(a);
+  const wrap = el('div');
+  wrap.append(ul, credit);
+  return wrap;
+}
+
+const geoBox = new Box($('geo-host'), {
+  id: 'geo-card',
+  icon: 'shield-warning',
+  title: 'geo.title',
+  limit: 10,
+  empty: { icon: 'shield-check', key: 'geo.none' },
+  list: geoList,
+});
+geoBox.el.classList.add('alert-box');
+geoBox.el.hidden = true;
+
+function renderGeo() {
+  const n = geoHolds.length;
+  $('geo-banner').hidden = n === 0;
+  $('geo-banner-text').textContent = t('geo.banner', { n, f: nf.format(n) });
+  geoBox.el.hidden = n === 0;
+  geoBox.set(geoHolds);
 }
 
 async function decideGeo(h, action) {
@@ -3260,7 +3809,7 @@ async function decideGeo(h, action) {
 }
 
 $('geo-banner-go').addEventListener('click', () => {
-  go('staff');
+  go('staff', { push: true });
   setTimeout(() => $('geo-card').scrollIntoView({ block: 'start' }), 50);
 });
 
@@ -3294,8 +3843,9 @@ function auditDetail(entry, names) {
   if (d.fails) parts.push(t('audit.fails', { n: d.fails }));
   if (d.error) parts.push(d.error);
   if (d.members !== undefined) parts.push(t('audit.members', { n: d.members }));
+  if (Array.isArray(d.order)) parts.push(d.order.map(roleLabel).join(' › '));
   for (const [k, v] of Object.entries(d)) {
-    if (['rank', 'role', 'label', 'color', 'name', 'login', 'country', 'others', 'id', 'fails', 'error', 'members'].includes(k)) continue;
+    if (['rank', 'role', 'label', 'color', 'name', 'login', 'country', 'others', 'id', 'fails', 'error', 'members', 'order'].includes(k)) continue;
     if (v !== '' && v !== null && v !== false) parts.push(`${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
   }
   return parts.join(' · ');
@@ -3313,53 +3863,87 @@ function auditParty(id, names, other) {
   return el('span', 'n', id);
 }
 
+let auditNames = {};
+const actionLabel = (a) => (I18N.de['act.' + a] ? t('act.' + a) : a);
+
+const auditBox = new Box($('audit-host'), {
+  icon: 'scroll',
+  title: 'audit.boxTitle',
+  limit: 10,
+  empty: { icon: 'scroll', key: 'audit.none' },
+  state: { q: '' },
+  tools: (box) => [searchTool(box, 'q', 'audit.searchPh')()],
+  filter: (rows, st) => {
+    const q = (st.q || '').trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((e) => [e.actor, e.target, auditNames[e.actor], auditNames[e.target], actionLabel(e.action), e.ip, auditDetail(e, auditNames)]
+      .some((v) => v && String(v).toLowerCase().includes(q)));
+  },
+  columns: [
+    col('audit.time', 'clock', (e) => el('span', 'mono muted', validDate(e.at) ? fullFmt.format(new Date(e.at)) : '–')),
+    col('audit.who', 'user', (e) => auditParty(e.actor, auditNames, true)),
+    col('audit.action', 'lightning', (e) => el('span', 'act' + (BAD_ACTIONS.includes(e.action) ? ' bad' : ''), actionLabel(e.action))),
+    col('audit.target', 'target', (e) => auditParty(e.target, auditNames, e.target !== e.actor)),
+    { label: 'audit.detail', icon: 'info', cls: 'wrap', cell: (e) => auditDetail(e, auditNames) },
+    col('audit.ip', 'globe', (e) => el('code', null, e.ip || '–')),
+  ],
+});
+
 async function loadAudit() {
   const data = await api('/api/audit');
-  const entries = data.entries || [];
-  const names = data.names || {};
-  $('audit-sub').textContent = t('audit.sub', { n: nf.format(entries.length) });
-  const tbody = $('audit-table').querySelector('tbody');
-  if (entries.length === 0) {
-    tbody.replaceChildren(emptyRow(6, t('audit.none')));
-    return;
-  }
-  tbody.replaceChildren(...entries.map((e) => {
-    const tr = el('tr');
-    const at = validDate(e.at);
-    const action = 'act.' + e.action;
-    const label = I18N.de[action] ? t(action) : e.action;
-    tr.append(
-      td(el('span', 'mono', at ? fullFmt.format(at) : '–'), 'muted'),
-      td(auditParty(e.actor, names, true)),
-      td(el('span', 'act' + (BAD_ACTIONS.includes(e.action) ? ' bad' : ''), label)),
-      td(auditParty(e.target, names, e.target !== e.actor)),
-      td(auditDetail(e, names), 'wrap'),
-      td(el('code', null, e.ip || '–')),
-    );
-    return tr;
-  }));
+  auditNames = data.names || {};
+  auditBox.set(data.entries || []);
 }
 
 // --- system -----------------------------------------------------------------------------------------
 
-const SYS_TILES = [
-  ['uptime', 'sys.uptime'],
-  ['heap', 'sys.heap'],
-  ['goroutines', 'sys.goroutines'],
-  ['sessions', 'sys.sessions', '', 'sys.active'],
-  ['go', 'sys.go'],
+const SYS_GROUPS = [
+  ['sys.runtime', 'timer', [
+    ['uptime', 'clock', 'sys.uptime', ''],
+    ['go', 'cpu', 'sys.go', ''],
+  ]],
+  ['sys.memory', 'memory', [
+    ['heap', 'memory', 'sys.heap', ''],
+    ['sysMB', 'stack', 'sys.fromSystemLabel', ''],
+  ]],
+  ['sys.work', 'lightning', [
+    ['goroutines', 'repeat', 'sys.goroutines', ''],
+    ['sessions', 'users-three', 'sys.sessions', ''],
+  ]],
 ];
-tileGrid($('sys-tiles'), SYS_TILES);
+kpiGroups($('sys-kpis'), SYS_GROUPS);
 
 async function loadSystem() {
   const s = await api('/api/system');
-  const host = $('sys-tiles');
-  setTile(host, 'uptime', duration(s.uptime), validDate(s.startedAt) ? t('sys.since', { date: dateTimeFmt.format(new Date(s.startedAt)) }) : '');
-  setTile(host, 'heap', `${nf.format(Number((s.heapMB || 0).toFixed(1)))} MB`, t('sys.fromSystem', { mb: nf.format(Number((s.sysMB || 0).toFixed(1))) }));
-  setTile(host, 'goroutines', nf.format(s.goroutines || 0), t('sys.gc', { n: nf.format(s.gcRuns || 0) }));
-  setTile(host, 'sessions', nf.format(s.adminSessions || 0), t('sys.active'));
-  setTile(host, 'go', s.go || '–', s.domain || '');
+  const host = $('sys-kpis');
+  setKpi(host, 'uptime', duration(s.uptime));
+  setKpi(host, 'go', (s.go || '–').replace(/^go/, ''));
+  setKpi(host, 'heap', `${nf.format(Number((s.heapMB || 0).toFixed(1)))} MB`);
+  setKpi(host, 'sysMB', `${nf.format(Number((s.sysMB || 0).toFixed(1)))} MB`);
+  setKpi(host, 'goroutines', nf.format(s.goroutines || 0));
+  setKpi(host, 'sessions', nf.format(s.adminSessions || 0));
+  $('sys-meta').replaceChildren(
+    metaItem('calendar-blank', validDate(s.startedAt) ? t('sys.since', { date: dateTimeFmt.format(new Date(s.startedAt)) }) : '–'),
+    metaItem('repeat', t('sys.gc', { n: nf.format(s.gcRuns || 0) })),
+    metaItem('globe', s.domain || '–'),
+  );
 }
+
+// --- views -----------------------------------------------------------------------------------------
+
+const LOADERS = {
+  overview: [loadOverview, SLOW_MS],
+  live: [loadLive, LIVE_MS],
+  servers: [loadServers, LIVE_MS],
+  players: [loadDirectory, SLOW_MS],
+  ranks: [loadRanks, 0],
+  account: [loadAccount, 0],
+  staff: [loadStaff, 0],
+  audit: [loadAudit, SLOW_MS],
+  system: [loadSystem, SLOW_MS],
+};
+
+buildOverview();
 
 // --- language ------------------------------------------------------------------------------------------
 
@@ -3373,6 +3957,7 @@ function setLang(next) {
   linksSig = '';
   if (!panel.hidden) {
     document.title = t('page.title');
+    relabelBoxes();
     renderMe();
     renderGeo();
     go(view);
@@ -3381,6 +3966,15 @@ function setLang(next) {
     if (currentStep === 'link') renderLinkStep(linkPending);
     if (currentStep === 'held') showHeld(heldCountry);
     if (lockUntil) tickLock();
+  }
+}
+
+// box headers carry their words: rebuild them in the new language
+function relabelBoxes() {
+  for (const b of allBoxes) {
+    const fresh = b.head('box');
+    b.el.replaceChild(fresh, b.el.firstChild);
+    b.render();
   }
 }
 
@@ -3398,7 +3992,7 @@ const WALLPAPERS = ['badlands', 'cherry-grove', 'coral-reef', 'dappled-forest-du
   'nether', 'pale-garden', 'sky-islands', 'spring-meadow', 'taiga-aurora', 'trial-chambers'];
 const wall = $('wall');
 wall.addEventListener('load', () => wall.classList.add('in'), { once: true });
-wall.src = `wallpapers/${WALLPAPERS[Math.floor(Math.random() * WALLPAPERS.length)]}-800.webp`;
+wall.src = `/wallpapers/${WALLPAPERS[Math.floor(Math.random() * WALLPAPERS.length)]}-800.webp`;
 
 addEyes(document);
 applyI18n();
