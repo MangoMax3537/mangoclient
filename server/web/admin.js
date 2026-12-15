@@ -943,6 +943,28 @@ Object.assign(I18N.de, {
   'roles.downOf': '{name} nach unten',
   'roles.ordered': 'Reihenfolge gespeichert.',
   'cp.sv': 'Sättigung und Helligkeit',
+  'srv.searchPh': 'Server suchen',
+  'box.hiddenCols': 'Ausgeblendet: {names}. Klick zeigt alle Spalten.',
+  'durS.d': '{d} T {h} h',
+  'durS.h': '{h} h {m} min',
+  'durS.m': '{m} min',
+  'durL.d': (v) => (v.n === 1 ? '1 Tag' : `${v.n} Tage`),
+  'durL.h': (v) => (v.n === 1 ? '1 Stunde' : `${v.n} Stunden`),
+  'durL.m': (v) => (v.n === 1 ? '1 Minute' : `${v.n} Minuten`),
+  'kpiFull.inGame': 'Gerade im Spiel: {v}',
+  'kpiFull.launchersOpen': 'Launcher gerade offen: {v}',
+  'kpiFull.activeMonth': 'Aktive Installationen in den letzten 30 Tagen: {v}',
+  'kpiFull.installs': 'Installationen insgesamt: {v}',
+  'kpiFull.newInstallsWeek': 'Neue Installationen in den letzten 7 Tagen: {v}',
+  'kpiFull.playersEver': 'Spieler insgesamt: {v}',
+  'kpiFull.newPlayersWeek': 'Neue Spieler in den letzten 7 Tagen: {v}',
+  'kpiFull.playtime': 'Spielzeit insgesamt: {v}',
+  'kpiFull.uptime': 'Laufzeit des Servers: {v}',
+  'kpiFull.go': 'Go-Version: {v}',
+  'kpiFull.heap': 'Speicher (Heap): {v}',
+  'kpiFull.sysMB': 'Speicher vom System: {v}',
+  'kpiFull.goroutines': 'Laufende Goroutinen: {v}',
+  'kpiFull.sessions': 'Angemeldete Team-Sitzungen: {v}',
   'col.seen': 'Gesehen',
   'col.seenTip': 'Zuerst gesehen {first} · zuletzt {last}',
   'cp.hue': 'Farbton',
@@ -998,6 +1020,28 @@ Object.assign(I18N.en, {
   'roles.downOf': 'Move {name} down',
   'roles.ordered': 'Order saved.',
   'cp.sv': 'Saturation and brightness',
+  'srv.searchPh': 'Search servers',
+  'box.hiddenCols': 'Hidden: {names}. Click to see all columns.',
+  'durS.d': '{d} d {h} h',
+  'durS.h': '{h} h {m} min',
+  'durS.m': '{m} min',
+  'durL.d': (v) => (v.n === 1 ? '1 day' : `${v.n} days`),
+  'durL.h': (v) => (v.n === 1 ? '1 hour' : `${v.n} hours`),
+  'durL.m': (v) => (v.n === 1 ? '1 minute' : `${v.n} minutes`),
+  'kpiFull.inGame': 'In game right now: {v}',
+  'kpiFull.launchersOpen': 'Launchers open right now: {v}',
+  'kpiFull.activeMonth': 'Active installs in the last 30 days: {v}',
+  'kpiFull.installs': 'Installs in total: {v}',
+  'kpiFull.newInstallsWeek': 'New installs in the last 7 days: {v}',
+  'kpiFull.playersEver': 'Players in total: {v}',
+  'kpiFull.newPlayersWeek': 'New players in the last 7 days: {v}',
+  'kpiFull.playtime': 'Total playtime: {v}',
+  'kpiFull.uptime': 'Server uptime: {v}',
+  'kpiFull.go': 'Go version: {v}',
+  'kpiFull.heap': 'Memory (heap): {v}',
+  'kpiFull.sysMB': 'Memory from the system: {v}',
+  'kpiFull.goroutines': 'Running goroutines: {v}',
+  'kpiFull.sessions': 'Signed-in team sessions: {v}',
   'col.seen': 'Seen',
   'col.seenTip': 'First seen {first} · last {last}',
   'cp.hue': 'Hue',
@@ -2431,6 +2475,33 @@ class Box {
     table.append(thead, tbody);
     wrap.appendChild(table);
     host.replaceChildren(wrap);
+    if (!full && optional.length) {
+      // "+N": the columns this narrow box hides; a click shows them all
+      const more = el('button', 'more-cols');
+      more.type = 'button';
+      more.hidden = true;
+      more.addEventListener('click', () => this.openSheet());
+      hr.lastElementChild.appendChild(more);
+      this.moreChip = more;
+      this.updateMore();
+      if (!this.resizeWatch && 'ResizeObserver' in window) {
+        this.resizeWatch = new ResizeObserver(() => this.updateMore());
+        this.resizeWatch.observe(this.el);
+      }
+    }
+  }
+
+  updateMore() {
+    const more = this.moreChip;
+    if (!more || !more.isConnected) return;
+    const hidden = [...more.closest('tr').children].filter((th) => th.classList.contains('c-opt') && getComputedStyle(th).display === 'none');
+    more.hidden = hidden.length === 0;
+    more.closest('th').classList.toggle('has-more', hidden.length > 0);
+    if (!hidden.length) return;
+    const names = hidden.map((th) => th.title).join(', ');
+    more.textContent = `+${hidden.length}`;
+    more.title = t('box.hiddenCols', { names });
+    more.setAttribute('aria-label', t('box.hiddenCols', { names }));
   }
 
   openSheet() {
@@ -2581,6 +2652,18 @@ function kpiGroups(host, groups) {
       const l = el('span', 'kpi-label', t(label));
       l.dataset.t = label;
       s.append(i, v, l);
+      s.tabIndex = 0;
+      const show = () => {
+        if (!s.dataset.full) return;
+        floatTip.textContent = s.dataset.full;
+        const r = s.getBoundingClientRect();
+        placeTip(floatTip, r.left + r.width / 2, r.top);
+      };
+      s._showTip = show;
+      s.addEventListener('mouseenter', () => { tipAnchor = s; show(); });
+      s.addEventListener('focus', () => { tipAnchor = s; show(); });
+      s.addEventListener('mouseleave', hideTip);
+      s.addEventListener('blur', hideTip);
       return s;
     }));
     g.append(h, grid);
@@ -2588,9 +2671,35 @@ function kpiGroups(host, groups) {
   }));
 }
 
-function setKpi(host, key, value) {
-  const s = host.querySelector(`[data-key="${key}"] .kpi-value`);
-  if (s) s.textContent = value;
+// value as shown, and the whole sentence for the tooltip and screen readers
+function setKpi(host, key, value, long) {
+  const card = host.querySelector(`[data-key="${key}"]`);
+  if (!card) return;
+  card.querySelector('.kpi-value').textContent = value;
+  card.dataset.full = t('kpiFull.' + key, { v: long || value });
+  card.setAttribute('aria-label', card.dataset.full);
+}
+
+// 32 T 19 h (short, for the card) and 32 Tage 19 Stunden 4 Minuten (written out)
+function durationShort(seconds) {
+  seconds = Math.max(0, Math.round(seconds));
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (d > 0) return t('durS.d', { d, h });
+  if (h > 0) return t('durS.h', { h, m });
+  return t('durS.m', { m });
+}
+function durationLong(seconds) {
+  seconds = Math.max(0, Math.round(seconds));
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const parts = [];
+  if (d) parts.push(t('durL.d', { n: d }));
+  if (h) parts.push(t('durL.h', { n: h }));
+  if (m || !parts.length) parts.push(t('durL.m', { n: m }));
+  return parts.join(' ');
 }
 
 kpiGroups($('kpis'), KPI_GROUPS);
@@ -2656,16 +2765,26 @@ async function loadOverview() {
   const host = $('kpis');
   const values = Object.assign({}, ov);
   for (const [, , stats] of KPI_GROUPS) {
-    for (const [key] of stats) if (key !== 'newInstallsWeek') setKpi(host, key, key === 'playtime' ? duration(values.playtime || 0) : nf.format(values[key] || 0));
+    for (const [key] of stats) {
+      if (key === 'newInstallsWeek') continue;
+      if (key === 'playtime') setKpi(host, key, durationShort(values.playtime || 0), durationLong(values.playtime || 0));
+      else setKpi(host, key, nf.format(values[key] || 0));
+    }
   }
   lineChart($('chart-history'), ov.history || []);
-  dayChart($('chart-days'), ov.days || []);
-  api('/api/activity').then((a) => {
+  const a = await api('/api/activity').catch(() => null);
+  // players from the overview; launchers and new installs from the activity
+  // counts, so every chart counts installs by the same rule (seen on a second day)
+  const act = new Map(((a && a.days) || []).map((d) => [d.day, d]));
+  dayChart($('chart-days'), (ov.days || []).map((d) => {
+    const x = act.get(d.day);
+    return Object.assign({}, d, { launchers: x ? x.daily || 0 : 0, new: x ? x.new || 0 : 0 });
+  }));
+  if (a) {
     activityChart($('chart-activity'), a.days || []);
-    // new installs by the same rule as every other count: seen on a second day
     setKpi(host, 'newInstallsWeek', nf.format((a.days || []).slice(-7).reduce((n, d) => n + (d.new || 0), 0)));
     ovBoxes.cohorts.set((a.cohorts || []).slice().reverse());
-  }).catch(() => {});
+  }
   for (const [key, , , rows] of BREAKDOWNS) ovBoxes[key].set(rows(ov));
 }
 
@@ -2684,9 +2803,7 @@ function frame(host) {
   const h = host.clientHeight || 200;
   const pad = { l: 34, r: 8, t: 8, b: 22 };
   const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', role: 'img' });
-  const tip = host.querySelector('.tip');
   host.replaceChildren(svg);
-  if (tip) host.appendChild(tip);
   return { svg, w, h, pad, iw: w - pad.l - pad.r, ih: h - pad.t - pad.b };
 }
 
@@ -2704,15 +2821,40 @@ function yAxis(f, max) {
   return axis;
 }
 
-function tooltip(host) {
-  let tip = host.querySelector('.tip');
-  if (!tip) {
-    tip = el('div', 'tip');
-    tip.hidden = true;
-    host.appendChild(tip);
-  }
-  return tip;
+// One tooltip for every chart and KPI card, on <body> (position: fixed), so no
+// box clips it. It sits above the point and flips below or sideways at an edge.
+const floatTip = el('div', 'tip');
+floatTip.hidden = true;
+floatTip.setAttribute('role', 'tooltip');
+document.body.appendChild(floatTip);
+
+function tooltip() {
+  return floatTip;
 }
+
+function placeTip(tip, x, y, below) {
+  tip.hidden = false;
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  let top = below ? y + 12 : y - h - 10;
+  if (top < 8) top = y + 14;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, y - h - 10);
+  const left = Math.max(8, Math.min(x - w / 2, window.innerWidth - w - 8));
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
+}
+
+// a KPI card keeps its tooltip while the page scrolls (focus scrolls it into
+// view); a chart tooltip goes away
+let tipAnchor = null;
+function hideTip() {
+  floatTip.hidden = true;
+  tipAnchor = null;
+}
+window.addEventListener('scroll', () => {
+  if (tipAnchor && tipAnchor.isConnected && !floatTip.hidden) tipAnchor._showTip();
+  else hideTip();
+}, true);
 
 function noData(f, text) {
   const node = svgEl('text', { x: f.w / 2, y: f.h / 2, 'text-anchor': 'middle', class: 'nodata' });
@@ -2754,7 +2896,7 @@ function lineChart(host, samples) {
 
   const hover = svgEl('line', { class: 'hover-line', y1: f.pad.t, y2: f.pad.t + f.ih, visibility: 'hidden' });
   f.svg.appendChild(hover);
-  const tip = tooltip(host);
+  const tip = tooltip();
   host.onmousemove = (event) => {
     const rect = host.getBoundingClientRect();
     const mx = ((event.clientX - rect.left) / rect.width) * f.w;
@@ -2768,9 +2910,7 @@ function lineChart(host, samples) {
       el('b', null, t('tip.inGame', { n: nf.format(best[1].inGame) })),
       document.createTextNode(' · ' + t('tip.launchers', { n: nf.format(best[1].launchers) })),
     );
-    tip.style.left = `${(best[0] / f.w) * rect.width}px`;
-    tip.style.top = `${(y(best[1].inGame) / f.h) * rect.height}px`;
-    tip.hidden = false;
+    placeTip(tip, rect.left + (best[0] / f.w) * rect.width, rect.top + (y(best[1].inGame) / f.h) * rect.height);
   };
   host.onmouseleave = () => { tip.hidden = true; hover.setAttribute('visibility', 'hidden'); };
 }
@@ -2783,7 +2923,7 @@ function dayChart(host, days) {
   const slot = f.iw / Math.max(1, days.length);
   const bw = Math.max(2, slot / 4);
   const y = (v) => f.pad.t + f.ih - (v / max) * f.ih;
-  const tip = tooltip(host);
+  const tip = tooltip();
 
   days.forEach((d, i) => {
     const x0 = f.pad.l + i * slot + slot / 2 - bw * 1.5;
@@ -2800,9 +2940,7 @@ function dayChart(host, days) {
         el('b', null, t('tip.players', { n: nf.format(d.players) })),
         document.createTextNode(' · ' + t('tip.dayRest', { launchers: nf.format(d.launchers), new: nf.format(d.new), peak: nf.format(d.peak) })),
       );
-      tip.style.left = `${((f.pad.l + i * slot + slot / 2) / f.w) * rect.width}px`;
-      tip.style.top = `${(y(Math.max(d.players, d.launchers)) / f.h) * rect.height}px`;
-      tip.hidden = false;
+      placeTip(tip, rect.left + ((f.pad.l + i * slot + slot / 2) / f.w) * rect.width, rect.top + (y(Math.max(d.players, d.launchers)) / f.h) * rect.height);
     });
     g.appendChild(hit);
     f.svg.appendChild(g);
@@ -2833,7 +2971,7 @@ function activityChart(host, days) {
       axis.appendChild(label);
     }
   });
-  const tip = tooltip(host);
+  const tip = tooltip();
   const hover = svgEl('line', { class: 'hover-line', y1: f.pad.t, y2: f.pad.t + f.ih, visibility: 'hidden' });
   f.svg.appendChild(hover);
   f.svg.addEventListener('mousemove', (e) => {
@@ -2847,9 +2985,7 @@ function activityChart(host, days) {
       el('b', null, t('tip.month', { n: nf.format(d.month) })),
       document.createTextNode(' · ' + t('tip.activityRest', { week: nf.format(d.weekly), day: nf.format(d.daily), new: nf.format(d.new) })),
     );
-    tip.style.left = `${(x(i) / f.w) * rect.width}px`;
-    tip.style.top = `${(y(d.month) / f.h) * rect.height}px`;
-    tip.hidden = false;
+    placeTip(tip, rect.left + (x(i) / f.w) * rect.width, rect.top + (y(d.month) / f.h) * rect.height);
   });
   host.onmouseleave = () => { tip.hidden = true; hover.setAttribute('visibility', 'hidden'); };
 }
@@ -2924,7 +3060,15 @@ function headStack(players) {
   return wrap;
 }
 
+const serverFilter = (rows, st) => {
+  const q = (st.q || '').trim().toLowerCase();
+  return !q ? rows : rows.filter((r) => (r.server || '').toLowerCase().includes(q) || serverLabel(r.server || '').toLowerCase().includes(q));
+};
+
 const serversNowBox = new Box($('servers-host'), {
+  state: { q: '' },
+  tools: (box) => [searchTool(box, 'q', 'srv.searchPh')()],
+  filter: serverFilter,
   widths: ['40%', '14%', '46%'],
   icon: 'hard-drives',
   title: 'srv.now',
@@ -2943,6 +3087,9 @@ const serversNowBox = new Box($('servers-host'), {
 });
 
 const serversTopBox = new Box($('servers-host'), {
+  state: { q: '' },
+  tools: (box) => [searchTool(box, 'q', 'srv.searchPh')()],
+  filter: serverFilter,
   widths: ['60%', '20%', '20%'],
   icon: 'ranking',
   title: 'srv.top',
@@ -4166,7 +4313,7 @@ kpiGroups($('sys-kpis'), SYS_GROUPS);
 async function loadSystem() {
   const s = await api('/api/system');
   const host = $('sys-kpis');
-  setKpi(host, 'uptime', duration(s.uptime));
+  setKpi(host, 'uptime', durationShort(s.uptime), durationLong(s.uptime));
   setKpi(host, 'go', (s.go || '–').replace(/^go/, ''));
   setKpi(host, 'heap', `${nf.format(Number((s.heapMB || 0).toFixed(1)))} MB`);
   setKpi(host, 'sysMB', `${nf.format(Number((s.sysMB || 0).toFixed(1)))} MB`);

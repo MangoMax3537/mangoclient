@@ -790,3 +790,34 @@ tr:hover .copy-uuid, tr:focus-within .copy-uuid { opacity: 1; }
 .cp-pop { width: 268px; grid-template-columns: minmax(0, 1fr); }
 .cp-field { width: 100%; }
 .cp-presets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+/* ---- round: solid sticky headers, "+N" chip, floating tooltip, fitting KPI cards ---- */
+/* the sticky column header: solid panel colour, no box, a subtle divider below */
+.tbl-scroll .tbl thead th, .sheet-body .tbl thead th {
+  background: var(--ink-1); -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0; outline: 0; box-shadow: inset 0 -1px 0 var(--line);
+}
+.tbl-scroll .tbl thead th { position: sticky; top: 0; z-index: 2; }
+
+/* "+N" hidden columns */
+.tbl-scroll .tbl thead th.has-more { padding-right: 46px; }
+.more-cols {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  min-width: 30px; height: 22px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--mango) 55%, var(--line));
+  background: color-mix(in srgb, var(--mango) 14%, var(--ink-2)); color: var(--mango);
+  font: 600 var(--fs-xs)/1 var(--font-mono); cursor: pointer; transition: background var(--dur) var(--ease);
+}
+.more-cols:hover { background: color-mix(in srgb, var(--mango) 26%, var(--ink-2)); }
+.more-cols:focus-visible { outline-offset: 1px; }
+
+/* one tooltip on <body>, placed by script */
+.tip { position: fixed; z-index: 90; transform: none; white-space: normal; max-width: 320px; background: var(--ink-3); }
+
+/* KPI cards: the value shrinks to fit, the label may take two lines */
+.kpi { container-type: inline-size; cursor: default; align-items: start; }
+.kpi:focus-visible { outline-offset: 2px; }
+.kpi-value { font-size: clamp(1rem, 12cqi, 1.5625rem); overflow: visible; text-overflow: clip; }
+.kpi-label { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.kpi-ic { align-self: center; }
+/* the three KPI groups sit side by side only where each card has room */
+@media (max-width: 1499px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
