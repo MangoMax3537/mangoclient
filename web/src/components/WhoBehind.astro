@@ -20,7 +20,7 @@ const { lang } = Astro.props;
       <h3>{t(lang, 'gh.l.title')}</h3>
       <p set:html={t(lang, 'gh.l.code', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.codeLink')}</a>` })} />
       <p>{t(lang, 'gh.l.assets')}</p>
-      <p set:html={t(lang, 'gh.l.site', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.siteLink')}</a>` })} />
+      <p set:html={t(lang, 'gh.l.site', { link: `<a href="${LINKS.github}/tree/master/web">${t(lang, 'gh.l.siteLink')}</a>` })} />
     </div>
   </div>
 </section>
