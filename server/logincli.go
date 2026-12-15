@@ -17,8 +17,12 @@ Panel logins from the server's shell, for when the panel itself cannot help
 and 2FA at the first sign-in. Both are in the audit log.
 */
 func loginFromShell(dir string, args []string) {
+	if len(args) == 3 && args[0] == "rename" {
+		renameLogin(dir, args[1], args[2])
+		return
+	}
 	if len(args) != 3 || (args[0] != "add" && args[0] != "role") {
-		log.Fatal("usage: mango-presence login add|role <name> <owner|engineer|support>")
+		log.Fatal("usage: mango-presence login add|role <name> <owner|engineer|support>  |  login rename <old> <new>")
 	}
 	in, err := NewIntern("cli.invalid", false, dbFor(dir))
 	if err != nil {
@@ -52,4 +56,43 @@ func loginFromShell(dir string, args []string) {
 		Audit(in.db, "shell", "staff.role", name, map[string]string{"from": a.Role, "to": role}, "")
 		fmt.Fprintf(os.Stdout, "%s: %s -> %s\n", name, a.Role, role)
 	}
+}
+
+// renameLogin gives a login a new name everywhere it is used.
+func renameLogin(dir, from, to string) {
+	in, err := NewIntern("cli.invalid", false, dbFor(dir))
+	if err != nil {
+		log.Fatal(err)
+	}
+	from, to = cleanLogin(from), cleanLogin(to)
+	if from == "" || to == "" {
+		log.Fatal("names: 2 to 32 characters a-z 0-9 . _ -")
+	}
+	if _, ok := in.account(from); !ok {
+		log.Fatalf("no login %q", from)
+	}
+	if _, ok := in.account(to); ok {
+		log.Fatalf("login %q exists already", to)
+	}
+	tx, err := in.db.Begin()
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, q := range []string{
+		`UPDATE staff SET login = ? WHERE login = ?`,
+		`UPDATE sessions SET uuid = ? WHERE uuid = ?`,
+		`UPDATE mc_links SET login = ? WHERE login = ?`,
+		`UPDATE login_countries SET login = ? WHERE login = ?`,
+		`UPDATE geo_holds SET login = ? WHERE login = ?`,
+	} {
+		if _, err := tx.Exec(q, to, from); err != nil {
+			_ = tx.Rollback()
+			log.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		log.Fatal(err)
+	}
+	Audit(in.db, "shell", "staff.rename", to, map[string]string{"from": from}, "")
+	fmt.Fprintf(os.Stdout, "%s -> %s\n", from, to)
 }
