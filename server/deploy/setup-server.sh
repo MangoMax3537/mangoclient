@@ -45,7 +45,7 @@ if [ ! -f "$ENV" ]; then
     echo "MANGO_INTERN_DOMAIN=$INTERN_DOMAIN"
     echo "MANGO_ADMIN_LOGIN=$ADMIN_LOGIN"
     grep -E '^MANGO_ADMIN_PASSWORD=' /etc/mango-presence.env || true
-    [ -n "$STAFF" ] && echo "MANGO_STAFF=$STAFF"
+    if [ -n "$STAFF" ]; then echo "MANGO_STAFF=$STAFF"; fi
   } > "$ENV"
   chown root:mangoclient "$ENV"
   chmod 0640 "$ENV"
