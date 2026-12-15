@@ -408,3 +408,7 @@ input[type='color']::-moz-color-swatch { border: 0; }
 
 /* the built-in roles keep their hand-painted mango */
 .mango.painted { background: none; -webkit-mask: none; mask: none; image-rendering: pixelated; object-fit: contain; }
+
+/* activity: the daily line in leaf green, a short note above the cohort table */
+.chart .l3 { fill: none; stroke: var(--leaf); stroke-width: 1.25; opacity: 0.9; }
+.card-note { color: var(--paper-mute); font-size: var(--fs-sm); margin: -4px 0 12px; max-width: 60ch; }

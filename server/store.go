@@ -400,7 +400,7 @@ func (s *Store) statsLocked(now time.Time) Stats {
 // ActivityDay is one day of the team panel's activity chart.
 type ActivityDay struct {
 	Day    string `json:"day"`
-	Daily  int    `json:"daily"`  // installs open that day
+	Daily  int    `json:"daily"`  // installs open that day (installs as counted everywhere: seen on two days)
 	Weekly int    `json:"weekly"` // ... in the 7 days up to it
 	Month  int    `json:"month"`  // ... in the 30 days up to it
 	New    int    `json:"new"`    // first seen that day
@@ -446,9 +446,29 @@ func (s *Store) Activity(n int) ([]ActivityDay, []Cohort) {
 		}
 		r2.Close()
 	}
+	// the same rule as everywhere: only installs seen on two days count
+	kept := map[string]bool{}
+	if r4, err := s.db.Query(`SELECT id FROM install_days GROUP BY id HAVING COUNT(*) >= 2`); err == nil {
+		for r4.Next() {
+			var id string
+			if r4.Scan(&id) == nil {
+				kept[id] = true
+			}
+		}
+		r4.Close()
+	}
+	for d, ids := range byDay {
+		for id := range ids {
+			if !kept[id] {
+				delete(byDay[d], id)
+			}
+		}
+	}
 	newOn := map[string]int{}
-	for _, d := range firsts {
-		newOn[d]++
+	for id, d := range firsts {
+		if kept[id] {
+			newOn[d]++
+		}
 	}
 	window := func(end time.Time, days int) int {
 		seen := map[string]bool{}

@@ -73,7 +73,7 @@ func TestCleanupDropsDevInstallsAndKeepsABackup(t *testing.T) {
 			month = d.Month
 		}
 	}
-	if month != 2 { // once and kept, seeded from their first and last day
+	if month != 1 { // only the kept one: "once" was open on a single day
 		t.Fatalf("month peak = %d", month)
 	}
 	if len(cohorts) != 12 {

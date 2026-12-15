@@ -784,6 +784,10 @@ async function loadOverview() {
   $('ov-updated').textContent = 'Stand ' + timeFmt.format(new Date());
   lineChart($('chart-history'), ov.history || []);
   dayChart($('chart-days'), ov.days || []);
+  api('/api/activity').then((a) => {
+    activityChart($('chart-activity'), a.days || []);
+    cohortTable($('cohorts'), a.cohorts || []);
+  }).catch(() => {});
   breakdown($('bd-mc'), ov.byMC, (k) => (k === 'unknown' ? 'unbekannt (alte Mod)' : k));
   breakdown($('bd-mod'), ov.byMod, (k) => (k === 'unknown' ? 'älter als 1.10.1' : k));
   breakdown($('bd-server'), ov.byServer, (k) => (k === 'unknown' ? 'unbekannt / Menü' : k === 'singleplayer' ? 'Einzelspieler' : k));
@@ -958,6 +962,63 @@ function dayChart(host, days) {
     }
   });
   host.onmouseleave = () => { tip.hidden = true; };
+}
+
+// active installs: the 30-day, 7-day and daily counts as three lines
+function activityChart(host, days) {
+  const f = frame(host);
+  f.svg.setAttribute('aria-label', 'Aktive Installationen, letzte 90 Tage');
+  if (days.length < 2) { yAxis(f, 4); noData(f, 'Noch keine Tage gezählt.'); return; }
+  const max = niceMax(Math.max(1, ...days.map((d) => d.month)));
+  const axis = yAxis(f, max);
+  const x = (i) => f.pad.l + (i / (days.length - 1)) * f.iw;
+  const y = (v) => f.pad.t + f.ih - (v / max) * f.ih;
+  const line = (key) => days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join('');
+  f.svg.append(svgEl('path', { d: line('daily'), class: 'l3' }), svgEl('path', { d: line('weekly'), class: 'l2' }), svgEl('path', { d: line('month'), class: 'l1' }));
+  days.forEach((d, i) => {
+    if (i % 15 === 0 || i === days.length - 1) {
+      const label = svgEl('text', { x: x(i), y: f.h - 6, 'text-anchor': 'middle' });
+      label.textContent = d.day.slice(8, 10) + '.' + d.day.slice(5, 7) + '.';
+      axis.appendChild(label);
+    }
+  });
+  const tip = tooltip(host);
+  const hover = svgEl('line', { class: 'hover-line', y1: f.pad.t, y2: f.pad.t + f.ih, visibility: 'hidden' });
+  f.svg.appendChild(hover);
+  f.svg.addEventListener('mousemove', (e) => {
+    const rect = f.svg.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * f.w;
+    const i = Math.max(0, Math.min(days.length - 1, Math.round(((px - f.pad.l) / f.iw) * (days.length - 1))));
+    const d = days[i];
+    hover.setAttribute('x1', x(i)); hover.setAttribute('x2', x(i)); hover.setAttribute('visibility', 'visible');
+    const date = new Date(d.day + 'T12:00:00Z');
+    tip.replaceChildren(
+      document.createTextNode(date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' · '),
+      el('b', null, `${nf.format(d.month)} im Monat`),
+      document.createTextNode(` · ${nf.format(d.weekly)} in der Woche · ${nf.format(d.daily)} am Tag · ${nf.format(d.new)} neu`),
+    );
+    tip.style.left = `${(x(i) / f.w) * rect.width}px`;
+    tip.style.top = `${(y(d.month) / f.h) * rect.height}px`;
+    tip.hidden = false;
+  });
+  host.onmouseleave = () => { tip.hidden = true; hover.setAttribute('visibility', 'hidden'); };
+}
+
+function cohortTable(table, cohorts) {
+  const pct = (n, of) => (of ? `${nf.format(n)} · ${Math.round((n / of) * 100)} %` : '–');
+  const rows = cohorts.slice().reverse().map((c) => {
+    const tr = document.createElement('tr');
+    const d = new Date(c.week + 'T12:00:00Z');
+    tr.append(
+      el('td', null, d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })),
+      el('td', 'num', nf.format(c.size)),
+      el('td', 'num', pct(c.kept, c.size)),
+      el('td', 'num', pct(c.week1, c.size)),
+      el('td', 'num' + (c.pending ? ' muted' : ''), c.pending ? 'läuft noch' : pct(c.week4, c.size)),
+    );
+    return tr;
+  });
+  table.tBodies[0].replaceChildren(...rows);
 }
 
 window.addEventListener('resize', debounce(() => { if (view === 'overview' && !panel.hidden) run(loadOverview); }, 250));
