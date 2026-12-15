@@ -555,3 +555,10 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.92em; font-varian
 /* room for the longest button label ("Download für Windows") next to "Andere Systeme" */
 @media (min-width: 900px) { .hero .wrap:not(.hero-foot) { grid-template-columns: minmax(0, 11fr) minmax(0, 14fr); } }
 .hero-cta .btn.big { padding: 0 20px; }
+/* hero actions never run into the pictures: the second link and the facts wrap when there is no room */
+.hero-actions { display: grid; grid-template-columns: minmax(0, max-content); max-width: 100%; }
+.hero-cta { flex-wrap: wrap; gap: 12px 24px; }
+.hero-actions .facts.icons { flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; }
+.hero-copy { min-width: 0; }
+.os-in { display: inline-flex; margin-right: 0.3em; vertical-align: -0.12em; }
+.os-in .icon { width: 1em; height: 1em; color: var(--on-mango); }

@@ -41,10 +41,12 @@
     const build = { windows: rel.builds.windows, mac: rel.builds['mac-arm'], linux: rel.builds['linux-appimage'] }[os];
     if (!build) { note.textContent = os === 'phone' ? hero.phone : hero.unknown; note.hidden = false; return; }
     btn.href = build.url;
-    $('[data-primary-label]').textContent = hero.os[os];
-    // the big button shows the logo of the system it downloads for
-    const ic = $('[data-primary-icon]');
-    if (ic) ic.innerHTML = hero.icons[{ windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' }[os]];
+    // "Download for <logo> Linux": the system's logo sits right before its name (icon markup comes from the build)
+    const label = $('[data-primary-label]');
+    const [before, after] = hero.os[os].split(hero.osName[os]);
+    label.replaceChildren(document.createTextNode(before));
+    label.insertAdjacentHTML('beforeend', `<span class="os-in">${hero.icons[{ windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' }[os]]}</span>`);
+    label.append(document.createTextNode(hero.osName[os] + (after ?? '')));
     const rows = {
       windows: [['tag', rel.version], ['windows-logo', 'Windows 10, 11'], ['cpu', '64-bit'], ['hard-drive', build.size]],
       mac: [['tag', rel.version], ['apple-logo', 'Apple Silicon'], ['app-window', 'macOS 11+'], ['hard-drive', build.size]],

@@ -88,6 +88,7 @@ export function releaseData(lang: Lang) {
   return JSON.stringify({
     icons, repo: 'MangoMax3537/mangoclient', lang, builds,
     os: Object.fromEntries(['windows', 'mac', 'linux'].map((o) => [o, t(lang, 'cta.download', { os: t(lang, `os.${o}`) })])),
+    osName: Object.fromEntries(['windows', 'mac', 'linux'].map((o) => [o, t(lang, `os.${o}`)])),
     phone: t(lang, 'hero.phoneNote'), unknown: t(lang, 'hero.unknownNote'), all: t(lang, 'cta.downloads'),
   }).replace(/</g, '\\u003c');
 }
