@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"log"
 	"regexp"
@@ -53,6 +54,7 @@ type roleRegistry struct {
 	mu    sync.RWMutex
 	byID  map[string]Role
 	order []string
+	saved []string // the order set in the panel, if any
 }
 
 var roleReg = newRoleRegistry()
@@ -66,18 +68,55 @@ func newRoleRegistry() *roleRegistry {
 	return r
 }
 
+// reorderLocked puts the roles in their order: the one set in the panel, with
+// roles it does not know yet placed right above Mango+ (or at the end).
+// Without a saved order: by level, then by name.
 func (r *roleRegistry) reorderLocked() {
 	r.order = r.order[:0]
-	for id := range r.byID {
-		r.order = append(r.order, id)
+	seen := map[string]bool{}
+	for _, id := range r.saved {
+		if _, ok := r.byID[id]; ok && !seen[id] {
+			r.order = append(r.order, id)
+			seen[id] = true
+		}
 	}
-	sort.SliceStable(r.order, func(i, j int) bool {
-		a, b := r.byID[r.order[i]], r.byID[r.order[j]]
+	var rest []string
+	for id := range r.byID {
+		if !seen[id] {
+			rest = append(rest, id)
+		}
+	}
+	sort.SliceStable(rest, func(i, j int) bool {
+		a, b := r.byID[rest[i]], r.byID[rest[j]]
 		if a.Level != b.Level {
 			return a.Level > b.Level
 		}
 		return a.Label < b.Label
 	})
+	for _, id := range rest {
+		at := len(r.order)
+		if len(r.saved) > 0 {
+			for i, x := range r.order {
+				if x == "mangoplus" {
+					at = i
+					break
+				}
+			}
+		}
+		r.order = append(r.order[:at], append([]string{id}, r.order[at:]...)...)
+	}
+}
+
+// position is a role's place in the order (0 = strongest), -1 if unknown.
+func position(id string) int {
+	roleReg.mu.RLock()
+	defer roleReg.mu.RUnlock()
+	for i, x := range roleReg.order {
+		if x == id {
+			return i
+		}
+	}
+	return -1
 }
 
 // loadCustom reads the custom roles from the database (built-ins are code).
@@ -101,6 +140,11 @@ func (r *roleRegistry) loadCustom(db *sql.DB) {
 			x.Level = levelCustom
 			r.byID[x.ID] = x
 		}
+	}
+	r.saved = nil
+	var raw string
+	if db.QueryRow(`SELECT value FROM meta WHERE key = 'role_order'`).Scan(&raw) == nil {
+		_ = json.Unmarshal([]byte(raw), &r.saved)
 	}
 	r.reorderLocked()
 }
@@ -156,8 +200,9 @@ func roleList() []Role {
 }
 
 // mayGive says whether someone holding actor may put a player into, or take
-// them out of, rank: owners everything, engineers everything but owner,
-// support only what sits below support.
+// them out of, rank. It follows the order of the roles: owners everything,
+// engineers their own role and everything below it, support only what is
+// below support.
 func mayGive(actor, rank string) bool {
 	if !validRank(rank) {
 		return false
@@ -166,11 +211,64 @@ func mayGive(actor, rank string) bool {
 	case "owner":
 		return true
 	case "engineer":
-		return rank != "owner"
+		return rank != "owner" && position(rank) >= position("engineer")
 	case "support":
-		return levelOf(rank) < levelSupport
+		return position(rank) > position("support")
 	}
 	return false
+}
+
+// SetOrder saves a new order of the roles. The owner stays on top and the
+// three team roles keep owner > engineer > support; an engineer may only
+// rearrange what is below engineer.
+func (r *Ranks) SetOrder(actor string, ids []string) error {
+	cur := rankOrderNow()
+	if len(ids) != len(cur) {
+		return errors.New("the order must name every role once")
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if !validRank(id) || seen[id] {
+			return errors.New("the order must name every role once")
+		}
+		seen[id] = true
+	}
+	idx := func(list []string, id string) int {
+		for i, x := range list {
+			if x == id {
+				return i
+			}
+		}
+		return -1
+	}
+	if ids[0] != "owner" {
+		return errors.New("owner stays on top")
+	}
+	if !(idx(ids, "owner") < idx(ids, "engineer") && idx(ids, "engineer") < idx(ids, "support")) {
+		return errors.New("owner, engineer and support keep their order")
+	}
+	if actor == "engineer" {
+		e := idx(cur, "engineer")
+		for i := 0; i <= e; i++ {
+			if ids[i] != cur[i] {
+				return errors.New("you may only move roles below engineer")
+			}
+		}
+	} else if actor != "owner" {
+		return errors.New("only engineers and owners order roles")
+	}
+	raw, _ := json.Marshal(ids)
+	if _, err := r.db.Exec(`INSERT INTO meta (key, value) VALUES ('role_order', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, string(raw)); err != nil {
+		return err
+	}
+	roleReg.mu.Lock()
+	roleReg.saved = append([]string(nil), ids...)
+	roleReg.reorderLocked()
+	roleReg.mu.Unlock()
+	r.mu.Lock()
+	r.reindexLocked() // "strongest first" follows the new order
+	r.mu.Unlock()
+	return nil
 }
 
 var colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

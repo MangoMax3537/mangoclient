@@ -197,7 +197,7 @@ func TestWrongTriesLockTheLogin(t *testing.T) {
 
 func TestInternDataNeedsASession(t *testing.T) {
 	_, h := setupIntern(t)
-	for _, path := range []string{"/api/overview", "/api/activity", "/api/live", "/api/players", "/api/installs", "/api/system", "/api/ranks", "/api/roles", "/api/staff", "/api/audit", "/api/me"} {
+	for _, path := range []string{"/api/overview", "/api/activity", "/api/live", "/api/players", "/api/system", "/api/ranks", "/api/roles", "/api/staff", "/api/audit", "/api/me"} {
 		if got := call(h, http.MethodGet, path, "").Code; got != http.StatusUnauthorized {
 			t.Fatalf("%s without session = %d", path, got)
 		}

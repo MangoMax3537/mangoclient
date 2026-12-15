@@ -229,7 +229,6 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/activity", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminActivity)))))
 	mux.Handle("/api/live", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminLive)))))
 	mux.Handle("/api/players", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminPlayers)))))
-	mux.Handle("/api/installs", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminInstalls)))))
 	mux.Handle("/api/system", in.browser(in.signedIn(levelEngineer, method(http.MethodGet, http.HandlerFunc(handleAdminSystem)))))
 	mux.Handle("/api/ranks", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.ranksAPI)))))
 	mux.Handle("/api/roles", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.rolesAPI)))))
@@ -259,6 +258,13 @@ func internHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// panelViews are the panel's addresses (/live, /players ...): each is the same
+// page, which opens that view.
+var panelViews = map[string]bool{
+	"overview": true, "live": true, "servers": true, "players": true, "ranks": true,
+	"account": true, "logins": true, "audit": true, "system": true, "login": true,
+}
+
 // internFiles is everything the panel page loads; nothing else is served.
 var internFiles = map[string]bool{
 	"admin.html": true, "admin.js": true, "admin.css": true, "icon.png": true,
@@ -274,7 +280,7 @@ func handleInternSite(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("User-agent: *\nDisallow: /\n"))
 		return
 	}
-	if path == "" || path == "index.html" {
+	if path == "" || path == "index.html" || panelViews[strings.TrimSuffix(path, "/")] {
 		path = "admin.html"
 	}
 	wallpaper := strings.HasPrefix(path, "wallpapers/") && strings.HasSuffix(path, ".webp") && !strings.Contains(path, "..")
@@ -1050,10 +1056,11 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Action string `json:"action"`
-		ID     string `json:"id"`
-		Label  string `json:"label"`
-		Color  string `json:"color"`
+		Action string   `json:"action"`
+		ID     string   `json:"id"`
+		Label  string   `json:"label"`
+		Color  string   `json:"color"`
+		IDs    []string `json:"ids"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -1074,6 +1081,13 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		Audit(in.db, s.login, "role.update", body.ID, map[string]string{"label": body.Label, "color": body.Color}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true})
+	case "order":
+		if err := ranks.SetOrder(s.role, body.IDs); err != nil {
+			fail(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		Audit(in.db, s.login, "role.order", "", map[string]any{"order": body.IDs}, clientIP(r))
+		writeJSON(w, map[string]any{"ok": true, "order": rankOrderNow()})
 	case "delete":
 		label := rankLabelsNow()[body.ID]
 		n, err := ranks.DeleteRole(body.ID)
