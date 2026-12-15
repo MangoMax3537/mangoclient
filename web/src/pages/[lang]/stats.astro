@@ -58,7 +58,7 @@ const vMax = versions[0]?.[1] || 1;
         <div class="st-ranks" data-st-ranks data-painted={JSON.stringify(PAINTED)}>
           {r.order.filter((rank) => (r.ranks[rank]?.length ?? 0) > 0).map((rank) => (
             <section class="st-rank" style={`--rank:${color(rank)}`}>
-              <h3>{PAINTED.includes(rank) ? <img src={`/assets/ranks/mango-${rank}.png`} alt="" width="20" height="20" /> : <i class="st-mango" aria-hidden="true"></i>}{r.labels[rank]} <span>{r.ranks[rank].length}</span></h3>
+              <h3>{PAINTED.includes(rank) ? <img src={`/assets/ranks/mango-${rank}.png`} alt="" width="20" height="20" /> : <img class="st-mango" data-tint={color(rank)} src="/assets/ranks/mango-member.png" alt="" width="20" height="20" />}{r.labels[rank]} <span>{r.ranks[rank].length}</span></h3>
               <ul>{r.ranks[rank].map((m) => <li><img src={`/assets/heads/${m.uuid}.png`} alt="" width="32" height="32" loading="lazy" /><span>{m.name}</span></li>)}</ul>
             </section>
           ))}

@@ -900,7 +900,7 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 }
 
 /* a role without a painted mango: the mango shape in the role's colour */
-.st-mango { width: 20px; height: 20px; flex: none; background: var(--rank); -webkit-mask: url(/assets/ranks/mango-member.png) center / contain no-repeat; mask: url(/assets/ranks/mango-member.png) center / contain no-repeat; image-rendering: pixelated; }
+.st-mango { width: 20px; height: 20px; flex: none; image-rendering: pixelated; }
 .st-rank:not(:has(ul)) .st-none { margin-top: 8px; }
 .st-ranks { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 

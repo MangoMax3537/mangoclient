@@ -393,6 +393,25 @@
   }
 })();
 
+// ---- a custom role's mango, drawn like the mod draws it: the body tinted with the role colour (shading kept), the green leaf on top ----
+const mangoParts = Promise.all(['body', 'leaf'].map((p) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `/assets/ranks/mango-${p}.png`; })));
+const tinted = new Map();
+async function tintMango(img, colour) {
+  if (!tinted.has(colour)) {
+    tinted.set(colour, mangoParts.then(([body, leaf]) => {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const g = c.getContext('2d');
+      g.drawImage(body, 0, 0);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = colour; g.fillRect(0, 0, 16, 16);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(body, 0, 0);
+      g.globalCompositeOperation = 'source-over'; g.drawImage(leaf, 0, 0);
+      return c.toDataURL();
+    }));
+  }
+  try { img.src = await tinted.get(colour); } catch { /* keep the plain mango */ }
+}
+for (const img of document.querySelectorAll('img[data-tint]')) tintMango(img, img.dataset.tint);
+
 // ---- stats page: poll the presence service every ten seconds; on failure keep the last numbers and grey the dot ----
 {
   const root = document.querySelector('[data-stats]');
@@ -442,7 +461,7 @@
           const sec = document.createElement('section'); sec.className = 'st-rank'; sec.style.setProperty('--rank', colour(id));
           const h = document.createElement('h3');
           if (painted.includes(id)) { const img = document.createElement('img'); img.src = `/assets/ranks/mango-${id}.png`; img.alt = ''; img.width = 20; img.height = 20; h.append(img); }
-          else { const m = document.createElement('i'); m.className = 'st-mango'; m.setAttribute('aria-hidden', 'true'); h.append(m); }
+          else { const m = document.createElement('img'); m.className = 'st-mango'; m.alt = ''; m.width = 20; m.height = 20; tintMango(m, colour(id)); h.append(m); }
           const n = document.createElement('span'); n.textContent = String(d.ranks[id].length);
           h.append(d.labels?.[id] ?? id, ' ', n);
           const ul = document.createElement('ul');
