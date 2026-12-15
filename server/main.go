@@ -41,7 +41,6 @@ var startedAt = time.Now()
 var (
 	store *Store
 	ranks *Ranks
-	admin *Admin
 )
 
 func main() {
@@ -59,13 +58,31 @@ func main() {
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
 	cosmetics = NewCosmetics(dir)
-	admin = NewAdmin(os.Getenv("MANGO_ADMIN_PASSWORD"))
 
 	go store.Maintain()
 	go ranks.RefreshNames()
 
 	legacyMux := newLegacyMux()
 	webMux := newWebMux()
+
+	// The team panel: its own host name, its own handler.
+	var panel http.Handler
+	internName, internDev := internHost()
+	if internName != "" {
+		in, err := NewIntern(internName, internDev, dbFor(dir))
+		if err != nil {
+			log.Fatalf("intern: %v", err)
+		}
+		in.EnsureOwner(os.Getenv("MANGO_OWNER_UUID"))
+		ApplyStaffEnv(dbFor(dir), os.Getenv("MANGO_STAFF"))
+		panel = in.Handler()
+		if internDev {
+			log.Printf("intern: DEV mode on http://%s (no TLS) - never use this on the server", internName)
+		}
+	} else {
+		log.Print("MANGO_INTERN_DOMAIN is unset - the team panel is off")
+	}
+	webMux = byHost(internName, panel, webMux)
 
 	// 8880 is the port the mods in the wild already know; losing it would blind
 	// every copy of MangoConfig ever shipped. It stays plain HTTP for exactly
@@ -84,7 +101,7 @@ func main() {
 	manager := &autocert.Manager{
 		Cache:      autocert.DirCache(filepath.Join(dir, "acme")),
 		Prompt:     autocert.AcceptTOS,
-		HostPolicy: autocert.HostWhitelist(domain, "www."+domain),
+		HostPolicy: autocert.HostWhitelist(hostsFor(domain, internName)...),
 	}
 	go listenTLS(":443", webMux, manager)
 	// Port 80 answers the ACME challenge first, then sends anyone who came by
@@ -115,15 +132,8 @@ func newWebMux() http.Handler {
 	mux.Handle("/v1/stats", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleStats)))))
 	mux.Handle("/v1/ranks", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRanks)))))
 	mux.Handle("/v1/", http.NotFoundHandler())
-	mux.Handle("/admin/login", admin.secure(method(http.MethodPost, http.HandlerFunc(admin.handleLogin))))
-	mux.Handle("/admin/logout", admin.secure(admin.require(method(http.MethodPost, http.HandlerFunc(admin.handleLogout)))))
-	mux.Handle("/admin/session", admin.secure(method(http.MethodGet, http.HandlerFunc(admin.handleSession))))
-	mux.Handle("/admin/ranks", admin.secure(admin.require(methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(handleAdminRanks)))))
-	mux.Handle("/admin/overview", admin.secure(admin.require(method(http.MethodGet, http.HandlerFunc(handleAdminOverview)))))
-	mux.Handle("/admin/live", admin.secure(admin.require(method(http.MethodGet, http.HandlerFunc(handleAdminLive)))))
-	mux.Handle("/admin/players", admin.secure(admin.require(method(http.MethodGet, http.HandlerFunc(handleAdminPlayers)))))
-	mux.Handle("/admin/installs", admin.secure(admin.require(method(http.MethodGet, http.HandlerFunc(handleAdminInstalls)))))
-	mux.Handle("/admin/system", admin.secure(admin.require(method(http.MethodGet, http.HandlerFunc(handleAdminSystem)))))
+	mux.Handle("/admin", http.HandlerFunc(redirectToIntern))
+	mux.Handle("/admin/", http.HandlerFunc(redirectToIntern))
 	mux.Handle("/", methods([]string{http.MethodGet, http.MethodHead}, http.HandlerFunc(handleSite)))
 	return securityHeaders(mux)
 }
@@ -239,7 +249,7 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleRanks(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, map[string]any{"ranks": ranks.All(), "order": rankOrder, "labels": rankLabels})
+	writeJSON(w, map[string]any{"ranks": ranks.All(), "order": rankOrderNow(), "labels": rankLabelsNow(), "roles": roleList()})
 }
 
 func handleAdminRanks(w http.ResponseWriter, r *http.Request) {
@@ -275,17 +285,28 @@ func handleAdminRanks(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleSite serves the embedded pages; /admin is a page like any other, it is
-// the API behind it that checks the password.
+// handleSite: the public host forwards to the website's stats page and keeps
+// the rank mangos. The team panel lives on its own host.
 func handleSite(w http.ResponseWriter, r *http.Request) {
-	sub, _ := fs.Sub(webFiles, "web")
 	path := strings.TrimPrefix(r.URL.Path, "/")
 	switch path {
-	case "":
-		path = "index.html"
-	case "admin", "admin/":
-		path = "admin.html"
+	case "", "index.html":
+		// The stats page moved to the website; this host keeps the API.
+		lang := "en"
+		if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "de") {
+			lang = "de"
+		}
+		http.Redirect(w, r, "https://mangoclient.com/"+lang+"/stats/", http.StatusFound)
+		return
+	case "icon.png", "mango-owner.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png":
+		serveEmbedded(w, r, path)
+	default:
+		http.NotFound(w, r)
 	}
+}
+
+func serveEmbedded(w http.ResponseWriter, r *http.Request, path string) {
+	sub, _ := fs.Sub(webFiles, "web")
 	data, err := fs.ReadFile(sub, path)
 	if err != nil {
 		http.NotFound(w, r)
@@ -303,182 +324,35 @@ func handleSite(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(path, ".svg"):
 		w.Header().Set("Content-Type", "image/svg+xml")
 	}
-	w.Header().Set("Cache-Control", "no-cache")
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
 	_, _ = w.Write(data)
 }
 
-// --- admin sessions ---------------------------------------------------------
-
-// Admin is a password and the tokens it has handed out. No user table, no
-// database: there is exactly one person who edits the staff list.
-type Admin struct {
-	password string
-	mu       sync.Mutex
-	sessions map[string]time.Time
-	attempts map[string]*attempt
-}
-
-type attempt struct {
-	count int
-	until time.Time
-}
-
-const sessionLife = 14 * 24 * time.Hour
-const adminMapCap = 10_000
-
-func NewAdmin(password string) *Admin {
-	if password == "" {
-		log.Print("MANGO_ADMIN_PASSWORD is unset - the admin page cannot be used")
-	}
-	return &Admin{password: password, sessions: map[string]time.Time{}, attempts: map[string]*attempt{}}
-}
-
-func (a *Admin) handleLogin(w http.ResponseWriter, r *http.Request) {
-	if !sameOrigin(r) {
-		fail(w, http.StatusForbidden, "cross-origin request denied")
-		return
-	}
-	var body struct {
-		Password string `json:"password"`
-	}
-	if !readJSON(w, r, &body) {
-		return
-	}
-	ip := clientIP(r)
-	if wait, blocked := a.blocked(ip); blocked {
-		fail(w, http.StatusTooManyRequests, "too many tries, wait "+wait.Truncate(time.Second).String())
-		return
-	}
-	if a.password == "" || subtle.ConstantTimeCompare([]byte(body.Password), []byte(a.password)) != 1 {
-		a.miss(ip)
-		fail(w, http.StatusUnauthorized, "wrong password")
-		return
-	}
-
-	token := randomToken()
-	a.mu.Lock()
-	a.pruneLocked(time.Now())
-	if len(a.sessions) >= adminMapCap {
-		a.mu.Unlock()
-		fail(w, http.StatusServiceUnavailable, "too many admin sessions")
-		return
-	}
-	a.sessions[token] = time.Now().Add(sessionLife)
-	delete(a.attempts, ip)
-	for old, expiry := range a.sessions { // sweep, so tokens cannot pile up forever
-		if time.Now().After(expiry) {
-			delete(a.sessions, old)
+// The old /admin page moved to the team panel's own host.
+func redirectToIntern(w http.ResponseWriter, r *http.Request) {
+	if host, dev := internHost(); host != "" {
+		scheme := "https://"
+		if dev {
+			scheme = "http://"
 		}
-	}
-	a.mu.Unlock()
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "mango_admin",
-		Value:    token,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-		MaxAge:   int(sessionLife.Seconds()),
-	})
-	writeJSON(w, map[string]any{"ok": true})
-}
-
-func (a *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
-	if !sameOrigin(r) {
-		fail(w, http.StatusForbidden, "cross-origin request denied")
+		http.Redirect(w, r, scheme+host+"/", http.StatusMovedPermanently)
 		return
 	}
-	if cookie, err := r.Cookie("mango_admin"); err == nil {
-		a.mu.Lock()
-		delete(a.sessions, cookie.Value)
-		a.mu.Unlock()
-	}
-	http.SetCookie(w, &http.Cookie{Name: "mango_admin", Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
-	writeJSON(w, map[string]any{"ok": true})
+	http.NotFound(w, r)
 }
 
-func (a *Admin) handleSession(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, map[string]any{"authed": a.authed(r), "configured": a.password != ""})
-}
-
-func (a *Admin) require(next http.Handler) http.Handler {
+// byHost sends the team panel's host to the panel and everything else to the
+// public site, so the panel's API never answers on the public name.
+func byHost(internHostName string, panel, site http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !a.authed(r) {
-			fail(w, http.StatusUnauthorized, "sign in first")
+		if panel != nil && strings.EqualFold(r.Host, internHostName) {
+			panel.ServeHTTP(w, r)
 			return
 		}
-		next.ServeHTTP(w, r)
+		site.ServeHTTP(w, r)
 	})
-}
-
-func (a *Admin) secure(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.password == "" || r.TLS == nil {
-			fail(w, http.StatusForbidden, "admin requires configured HTTPS")
-			return
-		}
-		if r.Method == http.MethodPost && !sameOrigin(r) {
-			fail(w, http.StatusForbidden, "cross-origin request denied")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-func (a *Admin) authed(r *http.Request) bool {
-	cookie, err := r.Cookie("mango_admin")
-	if err != nil {
-		return false
-	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	expiry, ok := a.sessions[cookie.Value]
-	if !ok || time.Now().After(expiry) {
-		delete(a.sessions, cookie.Value)
-		return false
-	}
-	return true
-}
-
-func (a *Admin) blocked(ip string) (time.Duration, bool) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	rec, ok := a.attempts[ip]
-	if !ok || time.Now().After(rec.until) {
-		return 0, false
-	}
-	return time.Until(rec.until), rec.count >= 5
-}
-
-// miss slows a guesser down: five tries, then a minute more per try after that.
-func (a *Admin) miss(ip string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.pruneLocked(time.Now())
-	rec, ok := a.attempts[ip]
-	if !ok && len(a.attempts) >= adminMapCap {
-		return
-	}
-	if !ok || time.Now().After(rec.until) {
-		rec = &attempt{}
-		a.attempts[ip] = rec
-	}
-	rec.count++
-	rec.until = time.Now().Add(time.Duration(rec.count) * time.Minute)
-}
-
-func (a *Admin) pruneLocked(now time.Time) {
-	for token, expiry := range a.sessions {
-		if !expiry.After(now) {
-			delete(a.sessions, token)
-		}
-	}
-	for ip, rec := range a.attempts {
-		if !rec.until.After(now) {
-			delete(a.attempts, ip)
-		}
-	}
 }
 
 func randomToken() string {
@@ -644,4 +518,12 @@ func (l *ipLimiter) wrap(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func hostsFor(domain, intern string) []string {
+	hosts := []string{domain, "www." + domain}
+	if intern != "" && !strings.Contains(intern, ":") {
+		hosts = append(hosts, intern)
+	}
+	return hosts
 }

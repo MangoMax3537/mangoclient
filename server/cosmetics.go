@@ -2,12 +2,13 @@ package main
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -26,7 +27,7 @@ shown to everyone in the game anyway.
 */
 
 // What may be worn, per slot. The value names who may wear it: "" anyone,
-// "plus" Mango+ and staff, "staff" owner and support only. The mod carries the
+// "plus" Mango+ and every role above it, "staff" the team (owner, engineer, support). The mod carries the
 // same list; ids it does not know are simply not drawn.
 var catalogue = map[string]map[string]string{
 	"cape": {
@@ -64,7 +65,7 @@ type Cosmetics struct {
 	mu         sync.RWMutex
 	byUUID     map[string]storedLoadout
 	challenges map[string]challenge
-	path       string
+	db         *sql.DB
 }
 
 const challengeLife = 2 * time.Minute
@@ -73,7 +74,8 @@ const challengeCap = 50_000
 var cosmetics *Cosmetics
 
 func NewCosmetics(dir string) *Cosmetics {
-	c := &Cosmetics{byUUID: map[string]storedLoadout{}, challenges: map[string]challenge{}, path: filepath.Join(dir, "cosmetics.json")}
+	c := &Cosmetics{byUUID: map[string]storedLoadout{}, challenges: map[string]challenge{}, db: dbFor(dir)}
+	importOnce(filepath.Join(dir, "cosmetics.json"), c.importJSON)
 	c.load()
 	return c
 }
@@ -92,9 +94,9 @@ func allowed(slot, id, rank string) bool {
 	case "":
 		return true
 	case "plus":
-		return rank == "mangoplus" || rank == "owner" || rank == "support"
+		return levelOf(rank) >= levelPlus
 	case "staff":
-		return rank == "owner" || rank == "support"
+		return panelRole(rank)
 	}
 	return false
 }
@@ -144,7 +146,7 @@ func (c *Cosmetics) Set(key string, l Loadout) {
 	} else {
 		c.byUUID[key] = storedLoadout{Loadout: l, Updated: time.Now()}
 	}
-	c.saveLocked()
+	c.saveOneLocked(key)
 }
 
 func (c *Cosmetics) Of(uuid string) (Loadout, bool) {
@@ -167,28 +169,62 @@ func (c *Cosmetics) Lookup(uuids []string) map[string]Loadout {
 	return out
 }
 
-func (c *Cosmetics) load() {
-	data, err := os.ReadFile(c.path)
-	if err != nil {
-		return
-	}
+func (c *Cosmetics) importJSON(data []byte) error {
 	var stored map[string]storedLoadout
-	if json.Unmarshal(data, &stored) != nil {
+	if err := json.Unmarshal(data, &stored); err != nil {
+		return err
+	}
+	tx, err := c.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for raw, l := range stored {
+		key := normaliseUUID(raw)
+		if key == "" || l.empty() {
+			continue
+		}
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO cosmetics (uuid, cape, wings, hat, updated) VALUES (?, ?, ?, ?, ?)`,
+			key, l.Cape, l.Wings, l.Hat, l.Updated.Unix()); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (c *Cosmetics) load() {
+	rows, err := c.db.Query(`SELECT uuid, cape, wings, hat, updated FROM cosmetics`)
+	if err != nil {
+		log.Printf("cosmetics: %v", err)
 		return
 	}
-	for raw, l := range stored {
-		if key := normaliseUUID(raw); key != "" && !l.empty() {
-			c.byUUID[key] = l
+	defer rows.Close()
+	for rows.Next() {
+		var key string
+		var l storedLoadout
+		var at int64
+		if rows.Scan(&key, &l.Cape, &l.Wings, &l.Hat, &at) != nil || l.empty() {
+			continue
 		}
+		l.Updated = time.Unix(at, 0)
+		c.byUUID[key] = l
 	}
 }
 
-func (c *Cosmetics) saveLocked() {
-	data, err := json.MarshalIndent(c.byUUID, "", "  ")
-	if err != nil {
-		return
+// saveOneLocked writes (or removes) one player's loadout.
+func (c *Cosmetics) saveOneLocked(key string) {
+	l, ok := c.byUUID[key]
+	var err error
+	if !ok {
+		_, err = c.db.Exec(`DELETE FROM cosmetics WHERE uuid = ?`, key)
+	} else {
+		_, err = c.db.Exec(`INSERT INTO cosmetics (uuid, cape, wings, hat, updated) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT(uuid) DO UPDATE SET cape = excluded.cape, wings = excluded.wings, hat = excluded.hat, updated = excluded.updated`,
+			key, l.Cape, l.Wings, l.Hat, l.Updated.Unix())
 	}
-	writeAtomic(c.path, data)
+	if err != nil {
+		log.Printf("cosmetics save: %v", err)
+	}
 }
 
 // hasJoined asks Mojang which account, if any, joined serverID under name.

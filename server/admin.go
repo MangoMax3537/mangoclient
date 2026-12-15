@@ -36,9 +36,7 @@ func handleAdminInstalls(w http.ResponseWriter, r *http.Request) {
 func handleAdminSystem(w http.ResponseWriter, r *http.Request) {
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
-	admin.mu.Lock()
-	sessions := len(admin.sessions)
-	admin.mu.Unlock()
+	sessions := 0
 	writeJSON(w, map[string]any{
 		"startedAt":     startedAt,
 		"uptime":        int64(time.Since(startedAt).Seconds()),

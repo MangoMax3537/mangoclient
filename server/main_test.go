@@ -16,7 +16,6 @@ func setupHandlers(t *testing.T, password string) (http.Handler, http.Handler) {
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
 	cosmetics = NewCosmetics(dir)
-	admin = NewAdmin(password)
 	return newLegacyMux(), newWebMux()
 }
 
@@ -36,40 +35,11 @@ func TestLegacyAndWebRoutesAreSeparated(t *testing.T) {
 	if got := request(legacy, http.MethodGet, "/", "", false).Code; got != http.StatusNotFound {
 		t.Fatalf("legacy site status = %d", got)
 	}
-	if got := request(legacy, http.MethodGet, "/admin/session", "", false).Code; got != http.StatusNotFound {
-		t.Fatalf("legacy admin status = %d", got)
-	}
 	if got := request(web, http.MethodPost, "/v1/heartbeat", `{}`, true).Code; got != http.StatusNotFound {
 		t.Fatalf("web presence status = %d", got)
 	}
 	if got := request(legacy, http.MethodGet, "/v1/query", "", false).Code; got != http.StatusMethodNotAllowed {
 		t.Fatalf("method status = %d", got)
-	}
-}
-
-func TestAdminRequiresTLSOriginAndSecureCookie(t *testing.T) {
-	_, web := setupHandlers(t, "secret")
-	if got := request(web, http.MethodPost, "/admin/login", `{"password":"secret"}`, false).Code; got != http.StatusForbidden {
-		t.Fatalf("plaintext login status = %d", got)
-	}
-	r := httptest.NewRequest(http.MethodPost, "https://mango.example/admin/login", strings.NewReader(`{"password":"secret"}`))
-	r.TLS = &tls.ConnectionState{}
-	r.RemoteAddr = "192.0.2.1:1234"
-	r.Header.Set("Origin", "https://mango.example")
-	w := httptest.NewRecorder()
-	web.ServeHTTP(w, r)
-	if w.Code != http.StatusOK {
-		t.Fatalf("secure login status = %d, body %s", w.Code, w.Body.String())
-	}
-	cookies := w.Result().Cookies()
-	if len(cookies) != 1 || !cookies[0].Secure || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteStrictMode {
-		t.Fatalf("insecure cookie: %#v", cookies)
-	}
-	r.Header.Set("Origin", "https://evil.example")
-	w = httptest.NewRecorder()
-	web.ServeHTTP(w, r)
-	if w.Code != http.StatusForbidden {
-		t.Fatalf("cross-origin status = %d", w.Code)
 	}
 }
 
@@ -99,34 +69,11 @@ func TestBodyLimitCorsAndSecurityHeaders(t *testing.T) {
 	}
 }
 
-func TestRateLimitAndBoundedAdminMaps(t *testing.T) {
+func TestRateLimit(t *testing.T) {
 	limiter := newIPLimiter(60, 2, 2)
 	now := time.Now()
 	if !limiter.allow("a", now) || !limiter.allow("a", now) || limiter.allow("a", now) {
 		t.Fatal("burst was not enforced")
-	}
-	a := NewAdmin("secret")
-	for i := 0; i < adminMapCap+50; i++ {
-		a.miss(fmt.Sprintf("192.0.2.%d", i))
-	}
-	if len(a.attempts) > adminMapCap {
-		t.Fatalf("attempt map grew to %d", len(a.attempts))
-	}
-	before := a.attempts["192.0.2.0"].count
-	a.miss("192.0.2.0")
-	if a.attempts["192.0.2.0"].count != before+1 {
-		t.Fatal("existing rate record stopped updating at the cap")
-	}
-	a.sessions["expired"] = now.Add(-time.Second)
-	a.attempts["expired"] = &attempt{until: now.Add(-time.Second)}
-	a.mu.Lock()
-	a.pruneLocked(now)
-	a.mu.Unlock()
-	if _, ok := a.sessions["expired"]; ok {
-		t.Fatal("expired session was not pruned")
-	}
-	if _, ok := a.attempts["expired"]; ok {
-		t.Fatal("expired attempt was not pruned")
 	}
 }
 
@@ -187,14 +134,5 @@ func TestHeartbeatDetailsReachTheAdminViews(t *testing.T) {
 	request(legacy, http.MethodPost, "/v1/heartbeat", `{"uuid":"0123456789abcdef0123456789abcdef","name":"<script>"}`, false)
 	if players, _ := store.Directory("0123", 10); players[0].Name != "Mango_Max" {
 		t.Fatalf("name overwritten: %+v", players[0])
-	}
-}
-
-func TestAdminDataRoutesNeedASession(t *testing.T) {
-	_, web := setupHandlers(t, "secret")
-	for _, path := range []string{"/admin/overview", "/admin/live", "/admin/players", "/admin/installs", "/admin/system"} {
-		if got := request(web, http.MethodGet, path, "", true).Code; got != http.StatusUnauthorized {
-			t.Fatalf("%s without session = %d", path, got)
-		}
 	}
 }
