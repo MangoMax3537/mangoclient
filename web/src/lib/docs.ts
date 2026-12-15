@@ -22,7 +22,7 @@ function changelog(lang: Lang): Doc {
   const intro = lang === 'de'
     ? 'Alle Versionen von MangoClient und MangoConfig, neueste zuerst. Der Changelog wird auf Englisch geführt.\n\n'
     : 'Every MangoClient and MangoConfig version, newest first.\n\n';
-  return { title: 'Changelog', description: lang === 'de' ? 'Was sich in jeder Version geändert hat.' : 'What changed in each version.', body: intro + src.replace(/^### /gm, '## '), section: 'help', lang: 'en' };
+  return { title: 'Changelog', description: t(lang, 'meta.clDesc'), body: intro + src.replace(/^### /gm, '## '), section: 'help', lang: 'en' };
 }
 const DOCS = Object.fromEntries(LANGS.map((lang) => {
   const docs: Record<string, Doc> = {};

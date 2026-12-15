@@ -2,8 +2,8 @@
   "lang": "en",
   "langName": "English",
   "otherLang": "Deutsch",
-  "meta.title": "MangoClient: a free Minecraft launcher for Windows, macOS and Linux",
-  "meta.description": "Profiles, Modrinth mods and Microsoft accounts in one free launcher, plus MangoConfig, the in-game mod that brings the same menu into Minecraft. No ads.",
+  "meta.title": "MangoClient: free Minecraft launcher for Windows, macOS, Linux",
+  "meta.description": "Profiles, Modrinth mods and Microsoft accounts in one free launcher. Plus MangoConfig: switch accounts, modules and your own HUD right in the game.",
   "skip": "Skip to content",
   "nav.label": "Main",
   "nav.launcher": "Launcher",
@@ -258,5 +258,12 @@
   "docs.sd.start": "Install MangoClient, start it and sign in.",
   "docs.sd.launcher": "Profiles, mods, servers, accounts and everything else in the launcher.",
   "docs.sd.mangoconfig": "Our mod in the game: modules, HUD, cosmetics and options.",
-  "docs.sd.help": "When something goes wrong, what we store, and what changed."
+  "docs.sd.help": "When something goes wrong, what we store, and what changed.",
+  "meta.launcherTitle": "MangoClient Launcher: profiles, Modrinth mods, accounts, Java",
+  "meta.mcTitle": "MangoConfig: switch accounts, modules and HUD in Minecraft",
+  "meta.dlTitle": "Download MangoClient {version} for Windows, macOS and Linux",
+  "meta.dlDesc": "MangoClient {version} for Windows (installer), macOS (Apple Silicon and Intel) and Linux (AppImage, .deb, .rpm). Free, with automatic updates.",
+  "meta.impDesc": "Legal notice for mangoclient.com: who runs the site and how to reach us.",
+  "meta.clDesc": "Every MangoClient and MangoConfig release, newest first: new features, fixes and changes.",
+  "meta.topic": "{name}: overview"
 }

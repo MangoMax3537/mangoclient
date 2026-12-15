@@ -16,6 +16,7 @@ const jsonLd = [
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, inLanguage: lang,
     author: contributors.map((c) => ({ '@type': 'Person', name: c.login, url: c.url })),
   },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: 'MangoClient', url: SITE, logo: `${SITE}/assets/brand/512x512.png`, sameAs: [LINKS.github, LINKS.discord] },
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'MangoClient', url: `${SITE}/${lang}/`, inLanguage: lang, sameAs: [LINKS.github, LINKS.discord] },
 ];
 ---

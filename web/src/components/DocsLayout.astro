@@ -22,13 +22,14 @@ const crumbs = [{ name: t(lang, 'docs.title'), url: `${SITE}${p}/docs/` },
   ...(doc.section ? [{ name: t(lang, `docs.s.${doc.section}`), url: `${SITE}${topicUrl(doc.section)}` }] : []),
   ...(slug === 'index' || topic ? [] : [{ name: doc.title, url: `${SITE}${path}` }])];
 const pageTitle = topic ? t(lang, `docs.s.${topic}`) : doc.title;
+const metaTitle = topic ? t(lang, 'meta.topic', { name: pageTitle }) : pageTitle;
 const pageDesc = topic ? t(lang, `docs.sd.${topic}`) : doc.description;
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, n) => ({ '@type': 'ListItem', position: n + 1, name: c.name, item: c.url })) },
   { '@context': 'https://schema.org', '@type': 'TechArticle', headline: pageTitle, description: pageDesc, inLanguage: doc.lang ?? lang, url: `${SITE}${path}`, about: 'MangoClient' },
 ];
 ---
-<Base lang={lang} path={path} current={slug === 'changelog' ? 'changelog' : 'docs'} title={`${pageTitle} · MangoClient ${t(lang, 'docs.title')}`} description={pageDesc ?? ''} jsonLd={jsonLd} plain>
+<Base lang={lang} path={path} current={slug === 'changelog' ? 'changelog' : 'docs'} title={`${metaTitle} · MangoClient ${t(lang, 'docs.title')}`} description={pageDesc ?? ''} jsonLd={jsonLd} plain>
   <div class="page-wall docs-wall" aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
   <div class="docs" data-nav="closed">
     <aside class="docs-side" aria-label={t(lang, 'docs.nav')}>

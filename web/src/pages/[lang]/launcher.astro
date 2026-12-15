@@ -7,7 +7,7 @@ import { t, icon, shot, release, langPaths, type Lang } from '../../lib/site';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
 ---
-<Base lang={lang} path={`/${lang}/launcher/`} current="launcher" title={`${t(lang, 'nav.launcher')} · MangoClient`} description={t(lang, 'launcher.about')}>
+<Base lang={lang} path={`/${lang}/launcher/`} current="launcher" title={t(lang, 'meta.launcherTitle')} description={t(lang, 'launcher.about')}>
   <section class="sec page-top" id="launcher" aria-labelledby="launcher-title">
     <div class="wrap">
       <PageHead id="launcher-title" title={t(lang, 'nav.launcher')} text={t(lang, 'launcher.about')} />

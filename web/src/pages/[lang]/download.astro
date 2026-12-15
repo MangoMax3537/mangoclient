@@ -8,7 +8,7 @@ const lang = Astro.params.lang as Lang;
 const lede = t(lang, 'dl.lede', { version: `<span data-rel-version>${release.version}</span>`, date: `<span data-rel-date>${fmtDate(release.published, lang)}</span>` });
 const jsonLd = [{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MangoClient', applicationCategory: 'GameApplication', operatingSystem: 'Windows 10, Windows 11, macOS 11+, Linux', softwareVersion: release.version, downloadUrl: `${SITE}/${lang}/download/`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, license: 'https://opensource.org/licenses/MIT' }];
 ---
-<Base lang={lang} path={`/${lang}/download/`} current="download" title={`${t(lang, 'nav.download')} MangoClient ${release.version} · Windows, macOS, Linux`} description={t(lang, 'dl.lede', { version: release.version, date: fmtDate(release.published, lang) })} jsonLd={jsonLd}>
+<Base lang={lang} path={`/${lang}/download/`} current="download" title={t(lang, 'meta.dlTitle', { version: release.version })} description={t(lang, 'meta.dlDesc', { version: release.version })} jsonLd={jsonLd}>
   <div class="page-wall" aria-hidden="true"><img data-hero-wall data-walls={JSON.stringify(walls.map((w) => [w.file, w.label]))} src={`/assets/wallpapers/${HERO_WALL.file}.webp`} srcset={`/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w`} sizes="100vw" alt="" /></div>
   <section class="sec page-top dl-page" id="download" aria-labelledby="dl-title">
     <div class="wrap">

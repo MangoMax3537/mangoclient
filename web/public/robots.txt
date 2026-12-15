@@ -1,3 +1,5 @@
+# robots.txt for https://mangoclient.com
+
 #                             ....
 #                         ....::%%
 #                         ..::::++..
@@ -45,9 +47,7 @@
 #                               @@    @@@@####@@
 #                                     @@@@@@@@@@
 #                                         @@@@
-#
-#   MangoClient, a free Minecraft launcher. https://mangoclient.com
-#   Source: https://github.com/MangoMax3537/mangoclient
+
 
 User-agent: *
 Allow: /
