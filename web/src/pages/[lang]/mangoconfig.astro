@@ -1,28 +1,58 @@
 ---
+// MangoConfig, built like the Launcher page: what it is, where it runs, then its three main things, each with a real in-game shot.
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import ModuleBoard from '../../components/ModuleBoard.astro';
-import VersionPicker from '../../components/VersionPicker.astro';
-import { t, icon, shot, langPaths, type Lang } from '../../lib/site';
+import SectionHead from '../../components/SectionHead.astro';
+import FeatureList from '../../components/FeatureList.astro';
+import { t, icon, shot, mango, langPaths, type Lang } from '../../lib/site';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
-const items = ['cards', 'layout', 'sliders-horizontal', 'monitor', 'music-notes', 'toggle-left'];
+const oldest = mango.versions[mango.versions.length - 1];
+const newest = mango.versions[0];
+// the launcher-style menu ships for 1.21.11 and 26.1 to 26.3 (see scripts/extract-mangoconfig.mjs)
+const web = mango.webMenu.slice().reverse();
+const webText = web.length > 1 ? `${web[0]}, ${web[1]} – ${web[web.length - 1]}` : web.join(', ');
+const want = `${t(lang, 'home.want')} <a class="link want" href="/${lang}/download/">${t(lang, 'home.wantLink')}</a>`;
+const sections = [
+  { id: 'menu', shotName: 'ingame-menu-mods', icons: ['magnifying-glass-plus', 'crosshair', 'eye', 'sword'] },
+  { id: 'hud', shotName: 'ingame-hud-edit', icons: ['layout', 'arrows-out-cardinal', 'arrows-out', 'palette'] },
+  { id: 'cos', shotName: 'ingame-cosmetics', icons: ['t-shirt', 'user', 'users', 'arrows-clockwise'] },
+];
 ---
 <Base lang={lang} path={`/${lang}/mangoconfig/`} current="mangoconfig" title="MangoConfig · MangoClient" description={t(lang, 'mc.about')} image={`/assets/og/og-mc-${lang}.png`}>
-  <section class="sec page-top mc" id="mangoconfig" aria-labelledby="mc-title">
-    <div class="mc-wall"><img data-mc-wall src="/assets/wallpapers/badlands.webp" srcset="/assets/wallpapers/badlands-800.webp 800w, /assets/wallpapers/badlands.webp 1920w" sizes="100vw" alt="" loading="lazy" /></div>
+  <section class="sec page-top" aria-labelledby="mc-title">
     <div class="wrap">
       <PageHead id="mc-title" title="MangoConfig" text={t(lang, 'mc.about')} />
-      <figure class="mc-shot"><Fragment set:html={shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'), { sizes: '(max-width: 1280px) 100vw, 880px' })} /><figcaption>{t(lang, 'mc.shotCaption')}</figcaption></figure>
-      <div class="board">
-        <ModuleBoard lang={lang} />
-        <div>
-          <VersionPicker lang={lang} />
-          <ul class="feat" style="margin-top:var(--s-6)">
-            {items.map((ic, i) => <li><Fragment set:html={icon(ic)} /><h3>{t(lang, `mc.i${i + 1}.t`)}</h3><p>{t(lang, `mc.i${i + 1}.d`)}</p></li>)}
-          </ul>
-        </div>
+      <div class="split">
+        <dl class="support">
+          <div><dt><Fragment set:html={icon('puzzle-piece')} />{t(lang, 'mc.sup.loader')}</dt><dd>Fabric, Quilt</dd></div>
+          <div><dt><Fragment set:html={icon('tag')} />{t(lang, 'mc.sup.versions')}</dt><dd>{oldest} – {newest}</dd></div>
+          <div><dt><Fragment set:html={icon('app-window')} />{t(lang, 'mc.sup.menu')}</dt><dd>{webText}</dd></div>
+          <div><dt><Fragment set:html={icon('keyboard')} />{t(lang, 'mc.sup.key')}</dt><dd>{t(lang, 'mc.sup.keyD')}</dd></div>
+          <p class="support-note">{t(lang, 'mc.sup.note')}</p>
+        </dl>
+        <figure class="shot"><Fragment set:html={shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'))} /><figcaption set:html={want} /></figure>
       </div>
     </div>
   </section>
+  {sections.map((s, i) => (
+    <section class="sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+      <div class="wrap">
+        <SectionHead id={`${s.id}-title`} title={t(lang, `mcs.${s.id}.name`)} lede={t(lang, `mcs.${s.id}.lede`)} />
+        <div class={i % 2 ? 'split flip' : 'split'}>
+          {i % 2 ? (
+            <Fragment>
+              <figure class="shot"><Fragment set:html={shot(lang, s.shotName, t(lang, `mcs.${s.id}.alt`))} /><figcaption set:html={want} /></figure>
+              <FeatureList lang={lang} base={`mcs.${s.id}`} icons={s.icons} />
+            </Fragment>
+          ) : (
+            <Fragment>
+              <FeatureList lang={lang} base={`mcs.${s.id}`} icons={s.icons} />
+              <figure class="shot"><Fragment set:html={shot(lang, s.shotName, t(lang, `mcs.${s.id}.alt`))} /><figcaption set:html={want} /></figure>
+            </Fragment>
+          )}
+        </div>
+      </div>
+    </section>
+  ))}
 </Base>

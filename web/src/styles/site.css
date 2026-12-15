@@ -584,3 +584,12 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.92em; font-varian
 .after-code code { background: var(--ink-2); border: 1px solid var(--line-soft); padding: 1px 5px; font-size: 0.85em; color: var(--paper); }
 .after-code b { color: var(--paper); font-weight: 600; }
 
+/* MangoConfig: where it runs, beside the in-game shot */
+.support { margin: 0; display: grid; gap: 0; align-content: start; }
+.support > div { display: grid; grid-template-columns: minmax(0, 11rem) 1fr; gap: 4px 16px; padding: var(--s-4) 0; border-bottom: 1px solid var(--line-soft); }
+.support dt { display: flex; align-items: center; gap: 10px; color: var(--paper-dim); font-weight: 500; }
+.support dt .icon { color: var(--mango); width: 20px; height: 20px; }
+.support dd { margin: 0; font: 500 var(--fs-body)/1.5 var(--font-ui); color: var(--paper); }
+.support-note { margin-top: var(--s-4); color: var(--paper-mute); font-size: var(--fs-md); }
+@media (max-width: 599px) { .support > div { grid-template-columns: 1fr; } }
+.page-head + .split { margin-top: var(--s-7); }
