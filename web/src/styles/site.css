@@ -805,3 +805,12 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .doc-foot .pager a.nb { display: flex; align-items: center; justify-content: center; min-width: 15rem; min-height: 48px; padding: 10px 20px; text-align: center; }
 .doc-foot .pager a.nb b { justify-content: center; }
 @media (max-width: 640px) { .doc-foot .pager a.nb { min-width: 0; } }
+/* topic overview as a compact list: title and a one-line description per row, the whole section fits on one screen */
+.topic-grid { grid-template-columns: 1fr; gap: 0; margin-top: var(--s-5); border-top: 1px solid var(--line-soft); }
+.topic-card { --n: 0px; display: grid; grid-template-columns: minmax(11rem, 15rem) 1fr auto; align-items: baseline; gap: var(--s-4); padding: 12px 12px; background: transparent; border: 0; border-bottom: 1px solid var(--line-soft); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topic-card:hover { background: color-mix(in srgb, var(--ink-2) 60%, transparent); border-color: var(--line-soft); }
+.topic-card b { font: 600 var(--fs-md)/1.4 var(--font-ui); }
+.topic-card span { font-size: var(--fs-sm); color: var(--paper-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topic-card::after { content: '›'; color: var(--paper-mute); font-size: var(--fs-lg); line-height: 1; }
+.topic-card:hover::after, .topic-card:hover b { color: var(--mango); }
+@media (max-width: 640px) { .topic-card { grid-template-columns: 1fr auto; } .topic-card span { display: none; } }
