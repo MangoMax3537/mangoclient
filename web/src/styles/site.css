@@ -651,3 +651,51 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dl-tabs [role=tab] { background: transparent; border: 1px solid transparent; padding: 12px 8px 10px; cursor: pointer; }
 .dl-tabs [role=tab][aria-selected='true'] { background: var(--ink-0); border-color: var(--line); }
 .dl-tabs [role=tab]:hover:not([aria-selected='true']) { background: var(--ink-3); }
+
+/* download page, compact: the whole window of one system (files and first start) fits a normal screen */
+.dl-page { padding-top: clamp(32px, 4vw, 56px); padding-bottom: clamp(40px, 5vw, 72px); }
+.dl-page .page-head h1 { font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.4rem); }
+.dl-page .page-head p { margin-top: var(--s-3); font-size: var(--fs-body); }
+.dl-page .dl { margin-top: var(--s-5); }
+.dl-page .dl-tabs { margin-bottom: var(--s-3); padding: 4px; gap: 4px; }
+.dl-page .dl-tabs [role=tab] { padding: 8px 8px 7px; gap: 4px; font-size: var(--fs-md); }
+.dl-page .dl-tab-icon .icon { width: 22px; height: 22px; }
+.dl-page .dl-win { padding: clamp(16px, 2.2vw, 24px) clamp(16px, 2.6vw, 28px); }
+.dl-page .dl-win-head { gap: var(--s-3); padding-bottom: var(--s-3); }
+.dl-page .dl-win-mark .icon { width: 32px; height: 32px; }
+.dl-page .dl-win-head h2 { font-size: var(--fs-lg); }
+.dl-page .dl-win-head .req { margin-top: 0; font-size: var(--fs-md); }
+.dl-page .dl-rows li { padding: 10px 0; }
+.dl-page .dl-rows .btn { min-height: 40px; min-width: 140px; }
+.dl-page .dl-first { padding-top: var(--s-3); }
+.dl-page .dl-first p { font-size: var(--fs-md); margin-top: 2px; }
+.dl-page .dl-first .code { margin-top: var(--s-2); }
+.dl-page .dl-first .code pre { padding: 10px 14px; padding-right: 104px; }
+
+/* download page: the launcher's wallpaper behind the whole page (a new one per visit, like the home page), the panels
+   see-through and blurred like the launcher's panes */
+.page-wall { position: fixed; inset: 0; z-index: -1; background: var(--ink-0); }
+.page-wall img { width: 100%; height: 100%; object-fit: cover; }
+.page-wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 12, 14, 0.78) 0%, rgba(11, 12, 14, 0.7) 40%, rgba(11, 12, 14, 0.82) 100%); }
+body:has(.page-wall) { background: transparent; }
+body:has(.page-wall) .site-foot { background: color-mix(in srgb, var(--ink-1) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.dl-page .dl-tabs { background: color-mix(in srgb, var(--ink-2) 55%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); border-color: rgba(255, 255, 255, 0.06); }
+.dl-page .dl-tabs [role=tab][aria-selected='true'] { background: color-mix(in srgb, var(--ink-0) 78%, transparent); }
+.dl-page .dl-tabs [role=tab]:hover:not([aria-selected='true']) { background: color-mix(in srgb, var(--ink-3) 60%, transparent); }
+.dl-page .dl-win { --fill: color-mix(in srgb, var(--ink-1) 58%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); }
+.dl-page .dl-rows .btn:not(.accent) { background: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+.dl-page .dl-first .code { background: color-mix(in srgb, var(--ink-0) 60%, transparent); }
+/* the footer only shows after scrolling: the download page fills the screen below the header */
+.dl-page { min-height: calc(100vh - 64px); min-height: calc(100svh - 64px); }
+
+/* the copy button sits next to the command, never on top of it */
+.dl-first .code { display: flex; align-items: center; gap: 8px; padding-right: 8px; }
+.dl-first .code pre, .dl-page .dl-first .code pre { flex: 1 1 auto; min-width: 0; padding: 10px 14px; }
+.dl-first .code .copy { position: static; flex: none; }
+.tk-c { color: var(--paper-mute); font-style: italic; }
+/* every code field with a copy button: the button sits beside the code (top right), never over it */
+.code:has(.copy) { display: flex; align-items: flex-start; gap: 8px; padding-right: 8px; }
+.code:has(.copy) pre { flex: 1 1 auto; min-width: 0; padding-right: 14px; }
+.code:has(.copy) .copy { position: static; flex: none; margin-top: 7px; }
+.dl-first .code:has(.copy) { align-items: center; }
+.dl-first .code:has(.copy) .copy { margin-top: 0; }

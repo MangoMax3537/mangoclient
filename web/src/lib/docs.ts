@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Marked, type Tokens } from 'marked';
-import { t, esc, icon, shot, release, mango, LANGS, type Lang } from './site';
+import { t, esc, icon, shot, shellHtml, release, mango, LANGS, type Lang } from './site';
 
 const ROOT = process.cwd();
 export const NAV = JSON.parse(readFileSync(join(ROOT, 'src/content/docs/nav.json'), 'utf8')) as { section: string; pages: string[] }[];
@@ -63,7 +63,8 @@ export function renderDoc(lang: Lang, slug: string): { html: string; toc: TocEnt
         return `<h${depth} id="${id}">${text}</h${depth}>\n`;
       },
       code({ text, lang: l }: Tokens.Code) {
-        return `<div class="code notch"><pre><code${l ? ` data-lang="${esc(l)}"` : ''}>${esc(text)}</code></pre><button class="btn small copy" type="button" data-copy data-label="${esc(t(lang, 'copy'))}" data-done-label="${esc(t(lang, 'copied'))}">${icon('copy')}<span>${t(lang, 'copy')}</span></button></div>\n`;
+        const body = l === 'sh' ? shellHtml(text) : esc(text);
+        return `<div class="code notch"><pre><code${l ? ` data-lang="${esc(l)}"` : ''}>${body}</code></pre><button class="btn small copy" type="button" data-copy data-label="${esc(t(lang, 'copy'))}" data-done-label="${esc(t(lang, 'copied'))}">${icon('copy')}<span>${t(lang, 'copy')}</span></button></div>\n`;
       },
       blockquote(this: any, { tokens }: Tokens.Blockquote) {
         const inner = this.parser.parse(tokens);

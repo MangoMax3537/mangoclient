@@ -87,7 +87,13 @@
       const z = $('[data-rel-size]', a) ?? $(`[data-build-size="${a.dataset.build}"]`); if (z) z.textContent = b.size;
     }
     const app = rel.builds['linux-appimage'];
-    for (const c of $$('[data-rel-chmod]')) if (app) c.textContent = `chmod +x ${app.name}`;
+    for (const c of $$('[data-rel-chmod]')) if (app) {
+      // keep the highlighting: command, option, file
+      c.replaceChildren(...[['tk-m', 'chmod'], [null, ' '], ['tk-k', '+x'], [null, ' '], ['tk-s', app.name]].map(([cls, txt]) => {
+        if (!cls) return document.createTextNode(txt);
+        const sp = document.createElement('span'); sp.className = cls; sp.textContent = txt; return sp;
+      }));
+    }
   }
   if (hero) {
     fillHero({ version: hero.builds.windows?.name.match(/_(\d+\.\d+\.\d+)_/)?.[1] ?? '', builds: hero.builds });

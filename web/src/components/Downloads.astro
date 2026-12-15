@@ -2,7 +2,7 @@
 // The download page's body: a system picker (preset to the visitor's system by site.js, or ?os= / #windows) and one window
 // that lists everything for that system: what it needs, every file with its real name and size (live from GitHub through
 // site.js), and what to do on the first start. Without script all three windows are shown one below the other.
-import { t, icon, osIcon, release, fmtSize, releaseData, type Lang, type Build } from '../lib/site';
+import { t, icon, osIcon, shellHtml, release, fmtSize, releaseData, type Lang, type Build } from '../lib/site';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const by = (os: string) => release.builds.filter((b) => b.os === os);
@@ -17,14 +17,14 @@ const systems = [
 <div class="dl" data-dl>
   <div class="dl-tabs" role="tablist" aria-label={t(lang, 'dl.pick')} data-dl-tabs>
     {systems.map((s, i) => (
-      <button type="button" role="tab" id={`dl-tab-${s.os}`} aria-controls={s.os} aria-selected={String(i === 0)} tabindex={i === 0 ? 0 : -1} data-os={s.os}>
+      <button type="button" role="tab" id={`dl-tab-${s.os}`} aria-controls={`dl-${s.os}`} aria-selected={String(i === 0)} tabindex={i === 0 ? 0 : -1} data-os={s.os}>
         <span class="dl-tab-icon" set:html={osIcon(s.os)} /><span>{t(lang, `os.${s.os}`)}</span>
       </button>
     ))}
   </div>
 
   {systems.map((s) => (
-    <section class="dl-win nb" id={s.os} data-os={s.os} role="tabpanel" aria-labelledby={`dl-tab-${s.os}`}>
+    <section class="dl-win nb" id={`dl-${s.os}`} data-os={s.os} role="tabpanel" aria-labelledby={`dl-tab-${s.os}`}>
       <header class="dl-win-head">
         <span class="dl-win-mark" set:html={osIcon(s.os)} />
         <div><h2 data-nomark>{t(lang, `os.${s.os}`)}<span class="mine-tag" hidden>{t(lang, 'dl.mine')}</span></h2><p class="req" data-nomark>{t(lang, s.req)}</p></div>
@@ -41,7 +41,7 @@ const systems = [
       <div class="dl-first">
         <h3><Fragment set:html={icon('info')} />{t(lang, 'dl.first')}</h3>
         <p>{t(lang, s.note)}</p>
-        {s.code && <div class="code"><pre><code data-rel-chmod={s.os === 'linux' ? '' : undefined}>{s.code}</code></pre><button class="btn small copy" type="button" data-copy data-label={t(lang, 'copy')} data-done-label={t(lang, 'copied')}><Fragment set:html={icon('copy')} /><span>{t(lang, 'copy')}</span></button></div>}
+        {s.code && <div class="code"><pre><code data-rel-chmod={s.os === 'linux' ? '' : undefined} set:html={shellHtml(s.code)} /></pre><button class="btn small copy" type="button" data-copy data-label={t(lang, 'copy')} data-done-label={t(lang, 'copied')}><Fragment set:html={icon('copy')} /><span>{t(lang, 'copy')}</span></button></div>}
       </div>
     </section>
   ))}

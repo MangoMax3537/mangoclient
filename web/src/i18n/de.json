@@ -107,7 +107,7 @@
   "priv.more": "Alles, womit sich der Launcher verbindet",
   "dl.kicker": "Download",
   "dl.title": "Such dir deinen Download aus.",
-  "dl.lede": "MangoClient {version}, erschienen am {date}. Kostenlos, für Windows, macOS und Linux.",
+  "dl.lede": "MangoClient {version}, erschienen am {date}.",
   "dl.mine": "dein System",
   "dl.win.req": "Windows 10 und 11, 64 Bit",
   "dl.mac.req": "macOS 11 oder neuer",

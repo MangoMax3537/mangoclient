@@ -95,5 +95,20 @@ export function releaseData(lang: Lang) {
   }).replace(/</g, '\\u003c');
 }
 
+/** Quiet shell highlighting for one-line commands: the command, its options, paths and files, comments. Escaped. */
+export function shellHtml(cmd: string): string {
+  return cmd.split('\n').map((line) => {
+    if (/^\s*#/.test(line)) return `<span class="tk-c">${esc(line)}</span>`;
+    let first = true;
+    return line.split(/(\s+)/).map((w) => {
+      if (/^\s+$/.test(w) || !w) return w;
+      if (first) { first = false; return `<span class="tk-m">${esc(w)}</span>`; }
+      if (/^[-+][\w-]+$/.test(w)) return `<span class="tk-k">${esc(w)}</span>`;
+      if (/[/.]/.test(w) || /^\.\//.test(w)) return `<span class="tk-s">${esc(w)}</span>`;
+      return esc(w);
+    }).join('');
+  }).join('\n');
+}
+
 /** getStaticPaths for every page that exists once per language */
 export const langPaths = () => LANGS.map((lang) => ({ params: { lang } }));
