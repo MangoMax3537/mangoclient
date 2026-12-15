@@ -41,7 +41,8 @@ const lang = Astro.params.lang as Lang;
       <div class="split">
         <FeatureList lang={lang} base="priv" icons={['lock-key', 'copy', 'warning-circle', 'broadcast']} />
         <div><h3 class="tbl-title">{t(lang, 'priv.pingT')}</h3>
-          <div class="code"><pre><code>{`POST /v1/launcher\n{ "id": "<random install id>", "version": "${release.version}", "os": "<platform>" }`}</code></pre><button class="btn small copy" type="button" data-copy data-label={t(lang, 'copy')} data-done-label={t(lang, 'copied')}><Fragment set:html={icon('copy')} /><span>{t(lang, 'copy')}</span></button></div>
+          <div class="code fit" aria-label={t(lang, 'priv.pingT')}><pre><code><span class="tk-m">POST</span> <span class="tk-p">/v1/launcher</span>
+{'{'} <span class="tk-k">"id"</span>: <span class="tk-s">"&lt;random install id&gt;"</span>, <span class="tk-k">"version"</span>: <span class="tk-s">"{release.version}"</span>, <span class="tk-k">"os"</span>: <span class="tk-s">"&lt;platform&gt;"</span> {'}'}</code></pre></div>
           <p class="after-code"><a class="link" href={`/${lang}/docs/privacy/`}>{t(lang, 'priv.more')}</a></p>
         </div>
       </div>
