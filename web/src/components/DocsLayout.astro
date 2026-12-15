@@ -29,7 +29,7 @@ const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'TechArticle', headline: pageTitle, description: pageDesc, inLanguage: doc.lang ?? lang, url: `${SITE}${path}`, about: 'MangoClient' },
 ];
 ---
-<Base lang={lang} path={path} current={slug === 'changelog' ? 'changelog' : 'docs'} title={`${metaTitle} · MangoClient ${t(lang, 'docs.title')}`} description={pageDesc ?? ''} jsonLd={jsonLd} plain>
+<Base lang={lang} path={path} current={slug === 'changelog' ? 'changelog' : 'docs'} title={slug === 'index' && !topic ? `MangoClient ${t(lang, 'docs.title')}` : `${metaTitle} · MangoClient ${t(lang, 'docs.title')}`} description={pageDesc ?? ''} jsonLd={jsonLd} plain>
   <div class="docs" data-nav="closed">
     <aside class="docs-side" aria-label={t(lang, 'docs.nav')}>
       <form class="search" role="search" action={`${p}/docs/search/`} data-search data-index={`${p}/search.json`} data-none={t(lang, 'docs.noResults')} data-clear={t(lang, 'docs.clear')} style="margin-top:var(--s-5)">
