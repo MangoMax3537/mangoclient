@@ -4,18 +4,18 @@ description: Modpacks installieren, importieren und exportieren.
 ---
 ## Von Modrinth
 
-Wähle in **Entdecken, Modpacks** den Button **Installieren**. Ein Modpack wird zu einem neuen Profil mit eigenem Namen, Symbol und empfohlenem RAM. Die Dateien werden gegen die Hashes im Pack geprüft.
+Klick in **Entdecken, Modpacks** auf **Installieren**. Das Pack wird ein neues Profil mit Name, Symbol und empfohlenem RAM; die Dateien werden per Hash geprüft.
 
 ## Datei importieren
 
-**Bibliothek, Importieren** (oder die Datei aufs Fenster ziehen) nimmt:
+Über **Bibliothek, Importieren** oder per Drag & Drop aufs Fenster (max. 2 GB):
 
-- eine Modrinth-`.mrpack`,
-- eine `.zip` aus Prism Launcher oder MultiMC,
-- Instanzen, die mit der CurseForge-App installiert wurden (ihre Dateien werden kopiert; nichts wird heruntergeladen).
+- Modrinth-`.mrpack`
+- `.zip` aus Prism Launcher oder MultiMC
+- Instanzen aus der CurseForge-App (Dateien werden kopiert, nichts geladen)
 
-Dateien bis 2 GB. Eine CurseForge-Pack-`.zip` wird mit einer Erklärung abgelehnt, weil ihre Dateien von CurseForge kommen müssen. Nur `.mrpack` und `.zip` lassen sich ablegen; einzelne Mod-Jars abzulegen wird nicht unterstützt (kopier sie in den mods-Ordner und wähle **Neu laden**).
+CurseForge-Pack-`.zip`s werden abgelehnt, weil die Dateien von CurseForge kommen müssen. Einzelne Mod-Jars kannst du nicht reinziehen: Kopier sie in den mods-Ordner und klick **Neu laden**.
 
 ## Exportieren
 
-Rechtsklick auf ein Profil, dann **Als .mrpack exportieren**. Dateien von Modrinth werden als Downloads eingetragen; andere lokale Dateien werden eingepackt. Konfigurationsdateien sind optional. Serverlisten, Welten, Screenshots, Logs und Account-Daten kommen nie hinein.
+Rechtsklick aufs Profil, **Als .mrpack exportieren**. Modrinth-Dateien werden verlinkt, andere eingepackt, Configs optional. Serverlisten, Welten, Screenshots, Logs und Account-Daten kommen nie mit.

@@ -1,37 +1,37 @@
 ---
 title: Mods und andere Inhalte
-description: Auf Modrinth finden und installieren, aktualisieren, Mods an- und ausschalten und eigene Jars nutzen.
+description: Von Modrinth installieren, updaten, Mods an- und ausschalten, eigene Jars nutzen.
 ---
-**Entdecken** durchsucht Modrinth nach Mods, Modpacks, Ressourcenpaketen, Shadern und Datenpaketen. Filtere nach Loader und Spielversion, sortiere nach Relevanz, Downloads oder Datum. Bei jedem Ergebnis steht, ob es auf dem Client, dem Server oder beiden gebraucht wird.
+**Entdecken** durchsucht Modrinth nach Mods, Modpacks, Ressourcenpaketen, Shadern und Datenpaketen. Filter nach Loader und Version, sortier nach Relevanz, Downloads oder Datum. Bei jedem Ergebnis steht, ob es auf Client, Server oder beiden läuft.
 
-![Entdecken: Fabric API, Sodium, Iris Shaders und mehr mit Installieren-Buttons](shot:discover)
+![Entdecken mit Installieren-Buttons](shot:discover)
 
-Klick ein Ergebnis an, um es zu öffnen: **Beschreibung** zeigt die ganze Seite, **Versionen** listet jede Datei. Klick auf einen Autor, um sein Profil und alle seine Projekte zu sehen.
+Öffne ein Ergebnis für **Beschreibung** und **Versionen**. Ein Klick auf den Autor zeigt alle seine Projekte.
 
-![Ein Projekt in Entdecken: Fabric API mit Beschreibung und Versionen](shot:discover-project)
+![Fabric API in Entdecken](shot:discover-project)
 
 ## Installieren
 
-1. Wähle **Installieren**. Die Instanzauswahl listet deine Profile. Profile, die den Eintrag nicht aufnehmen können, bleiben sichtbar, aber abgeblendet, mit dem Grund: falscher Loader, falsche Spielversion, keine passende Version oder ein Inhaltstyp, den das Profil nicht unterstützt.
-2. Braucht der Eintrag andere Mods, listet ein Plan sie auf. Pflicht-Abhängigkeiten sind angekreuzt und gesperrt; optionale werden nur installiert, wenn du sie ankreuzt; bereits vorhandene zeigen ihre Version. Konflikte erscheinen als Warnung.
-3. Bestätige. Vorher wird nichts heruntergeladen.
+1. Klick **Installieren** und wähl ein Profil. Profile, die nicht passen, sind abgeblendet, mit Grund (falscher Loader oder Version, keine passende Datei, Typ nicht unterstützt).
+2. Check den Plan mit den nötigen Mods: Pflicht-Abhängigkeiten sind fest angehakt, optionale nur, wenn du sie ankreuzt, vorhandene zeigen ihre Version. Konflikte kommen als Warnung.
+3. Bestätige. Vorher wird nichts geladen.
 
 ## Die Inhalte eines Profils
 
-Jedes Profil hat die Tabs **Mods**, **Shader**, **Ressourcenpakete** und **Datenpakete**. Mods stehen in einer Tabelle: Projekt, Version, Client- oder Serverseite und Aktionen. Wähl mehrere aus, um sie gemeinsam zu aktualisieren, zu aktivieren, zu deaktivieren oder zu löschen.
+Tabs: **Mods**, **Shader**, **Ressourcenpakete**, **Datenpakete**. Die Mod-Tabelle zeigt Projekt, Version, Seite und Aktionen. Markier mehrere, um sie auf einmal zu updaten, an- oder auszuschalten oder zu löschen.
 
-![Der Mods-Tab von ZirtoCraft: 42 Mods mit Versionen und Schaltern, ein Update verfügbar](shot:instance-mods)
+![Der Mods-Tab von ZirtoCraft: 42 Mods, ein Update](shot:instance-mods)
 
-- **Aktivieren und Deaktivieren** benennt die Datei mit oder ohne `.disabled` um. Eine Mod, die andere brauchen, wird zusammen mit diesen geschaltet, und der Launcher sagt das vorher.
-- **Alle aktualisieren** zeigt zuerst jedes Update. Nichts ändert sich, bis du bestätigst; nimm bei einem Update den Haken raus, um es zu überspringen. Nicht mehr benötigte Abhängigkeiten bleiben installiert.
-- Der Launcher sucht bei jedem Start still nach Mod-Updates.
+- **Aktivieren/Deaktivieren** hängt `.disabled` an die Datei an oder entfernt es. Mods, von denen andere abhängen, werden nach einem Hinweis mitgeschaltet.
+- **Alle aktualisieren** listet erst alle Updates; Haken raus zum Überspringen. Nicht mehr gebrauchte Abhängigkeiten bleiben.
+- Bei jedem Start wird still nach Updates gesucht.
 
 ## Deine eigenen Jars
 
-Jars, die du selbst in den `mods`-Ordner des Profils kopierst, erscheinen nach **Neu laden** mit dem Tag **Lokale Datei**. Du kannst sie aktivieren, deaktivieren und löschen; aktualisiert werden sie nicht, weil der Launcher nicht weiß, woher sie stammen. **Ordner öffnen** öffnet den richtigen Ordner.
+Jars, die du selbst in den `mods`-Ordner kopierst, tauchen nach **Neu laden** mit dem Tag **Lokale Datei** auf. Du kannst sie schalten und löschen, aber sie werden nie geupdatet. **Ordner öffnen** bringt dich hin.
 
 ## Shader
 
-Shaderpakete kommen in den Tab **Shader**. Zum Laufen brauchen sie eine Shader-Mod wie Iris; installiere sie über Entdecken in dasselbe Profil.
+Shaderpacks kommen in den Tab **Shader** und brauchen eine Shader-Mod wie Iris im selben Profil (gibt's in Entdecken).
 
-![Der Shader-Tab von ZirtoCraft: Bliss, BSL, Complementary Unbound und Photon](shot:instance-shaders)
+![Der Shader-Tab von ZirtoCraft](shot:instance-shaders)

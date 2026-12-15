@@ -1,64 +1,64 @@
 ---
 title: Profiles
-description: One profile per setup: version, loader, memory, Java, window and look.
+description: One profile per setup: version, loader, memory, Java, window, look.
 ---
-A profile (also called an instance) is one Minecraft setup: its own game version, loader, mods, resource packs, shaders, worlds, settings and play time. Profiles never share mods, so a PvP setup and a modpack can sit side by side.
+A profile (or instance) is one Minecraft setup with its own version, loader, mods, packs, worlds, settings and play time. Profiles never share mods.
 
-![The ZirtoCraft profile: header with Play, tabs, play time and the last log](shot:instance "A profile's Overview: play time, created, last played and the last log.")
+![The ZirtoCraft profile: Play, tabs, play time and the last log](shot:instance "A profile's Overview.")
 
 ## Loaders
 
-Pick the loader when you create the profile, or change it later under **Settings, Game version and loader**:
+Pick one when creating the profile, or later in **Settings, Game version and loader**:
 
-- **Vanilla**: Minecraft as Mojang ships it.
-- **Fabric** and **Quilt**: light mod loaders. New Fabric profiles get Fabric API. MangoConfig is added to Fabric and Quilt profiles when a build exists for that version.
+- **Vanilla**: plain Minecraft.
+- **Fabric** and **Quilt**: light mod loaders. Fabric gets Fabric API; both get MangoConfig where a build exists.
 - **Forge** and **NeoForge**.
 
 ## Library
 
-**Library** lists every profile as cards or as a list. Search by name, group or tag, filter by tag, and sort by last played, name or play time. Right-click a profile for everything you can do with it: Play or Stop, Open, Rename (<kbd>F2</kbd>), Change icon, Change background, Group and tags, Duplicate, Open folder, Export as .mrpack, Delete, **What happened?** after a crash, and Export diagnostics.
+**Library** shows all profiles as cards or a list. Search by name, group or tag; filter by tag; sort by last played, name or play time. Groups hold up to 48 characters; a profile takes up to 12 tags of up to 24.
 
-![Library with the profiles MangoConfig Test, ZirtoCraft, MangoConfig Test 26, Vincent and Fabric 26.4](shot:library)
+Right-click a profile for: Play or Stop, Open, Rename (<kbd>F2</kbd>), Change icon, Change background, Group and tags, Duplicate, Open folder, Export as .mrpack, Delete, **What happened?** (after a crash), Export diagnostics.
 
-Groups hold up to 48 characters; a profile can have up to 12 tags of up to 24 characters.
+![Library with five profiles](shot:library)
 
 ## Memory
 
-Each profile has its own memory value. New profiles start with **Default for new instances** from Settings, which depends on your computer:
+Each profile has its own value. New ones start with **Default for new instances** from Settings:
 
-| Your computer | Default |
+| Your RAM | Default |
 | --- | --- |
-| under 6 GB | half your RAM, at most 2 GB |
+| under 6 GB | half, at most 2 GB |
 | 6 to 12 GB | 3 GB |
 | 12 to 24 GB | 4 GB |
 | 24 to 48 GB | 5 GB |
-| more than 48 GB | 6 GB |
+| over 48 GB | 6 GB |
 
-The slider moves in steps of 256 MB, from 1 GB up to your RAM minus 2 GB (half your RAM on computers under 6 GB). It warns above 75% of your memory. Modpacks can recommend a value; the launcher shows it.
+The slider goes from 1 GB to your RAM minus 2 GB (half your RAM under 6 GB) in 256 MB steps and warns above 75%. Modpacks can show a recommended value.
 
 ## Java
 
-Under the profile's **Settings, Java** choose:
+In the profile's **Settings, Java**:
 
-- **Automatic** (default): a path you set, a runtime MangoClient installed, one on your system, or else Temurin is downloaded on the first launch.
-- a detected runtime from the list,
-- **Custom path...** to your own `java` binary.
+- **Automatic** (default): your set path, a runtime MangoClient installed, a system one, or Temurin downloaded on first launch.
+- A detected runtime from the list.
+- **Custom path...** to your own `java`.
 
-If the needed Java is not installed yet, the page says so and offers **Install Java** now.
-
-**Java arguments** of a profile are appended after the launcher-wide arguments from Settings.
+If the needed Java is missing, the page offers **Install Java**. A profile's **Java arguments** come after the ones from Settings.
 
 ## Game window
 
-**Default** uses the launcher-wide size from Settings (1280 × 720 unless you change it). **Custom size** takes a width and height, with presets 854 × 480, 1280 × 720, 1600 × 900 and 1920 × 1080. **Fullscreen** starts in fullscreen. Minecraft has no option to start maximised.
+- **Default**: the size from Settings (1280 × 720 unless changed).
+- **Custom size**: width and height, or a preset (854 × 480, 1280 × 720, 1600 × 900, 1920 × 1080).
+- **Fullscreen**. (Minecraft can't start maximised.)
 
 ## Icon and background
 
-- **Icon**: a block from your own game files, an uploaded picture (PNG, JPG, WebP or GIF up to 10 MB), or the modpack's logo.
-- **Background** (the picture behind the profile on Home): **Auto** (the launcher's wallpapers, changing every 30 seconds), one **Wallpaper**, the **Minecraft panorama** of that version, **Your image** (fitted into 1920 × 1080) or **None**. Dim and Blur adjust it.
+- **Icon**: a block from your game files, a picture (PNG, JPG, WebP or GIF, max 10 MB) or the modpack logo.
+- **Background** behind the profile on Home: **Auto** (launcher wallpapers, new one every 30 s), one **Wallpaper**, the version's **Minecraft panorama**, **Your image** (fitted to 1920 × 1080) or **None**. Adjust with Dim and Blur.
 
 ## MangoConfig per profile
 
-The **MangoConfig** row in the profile's settings is Default, On or Off. Profiles where MangoConfig cannot run show **Off (not supported)**. See [MangoConfig](doc:mangoconfig/).
+Set the **MangoConfig** row to Default, On or Off. Unsupported profiles show **Off (not supported)**. See [MangoConfig](doc:mangoconfig/).
 
-![A profile's settings: General with name, group, tags, icon and background](shot:instance-settings)
+![A profile's settings: name, group, tags, icon and background](shot:instance-settings)

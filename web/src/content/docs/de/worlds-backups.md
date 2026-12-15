@@ -1,26 +1,27 @@
 ---
 title: Welten, Screenshots und Backups
-description: Welten und Screenshots ansehen, sichern und sicher wiederherstellen.
+description: Welten und Screenshots ansehen, sichern, sicher wiederherstellen.
 ---
 ## Welten und Screenshots
 
-Der Tab **Welten & Screenshots** eines Profils zeigt jede Welt mit Spielmodus, Hardcore, Größe, zuletzt gespielt und Version, dazu jeden Screenshot. Drück im Spiel <kbd>F2</kbd>, um einen aufzunehmen. Screenshots lassen sich kopieren, im Ordner zeigen oder löschen.
+Der Tab **Welten & Screenshots** zeigt jede Welt (Modus, Hardcore, Größe, zuletzt gespielt, Version) und jeden Screenshot (<kbd>F2</kbd> im Spiel). Screenshots kannst du kopieren, im Ordner zeigen oder löschen.
 
 ![Der Tab Welten & Screenshots von ZirtoCraft](shot:instance-worlds)
 
 - **Sichern** packt eine Welt als Zip in die Backups des Profils.
-- **Löschen** bietet **Vorher sichern** an. Solange das Spiel läuft, ist Löschen gesperrt.
+- **Löschen** bietet **Vorher sichern** an und geht nicht, solange das Spiel läuft.
 
 ## Backups
 
-Der Tab **Backups** listet Welt-Backups und Snapshots. Backups liegen außerhalb des Profils, im Datenordner unter `backups/<profile id>/`.
+Der Tab **Backups** listet Welt-Backups und Snapshots. Sie liegen im Datenordner unter `backups/<profile id>/`. Bei jedem steht der Grund: Manuell, Vor Update, Vor dem Löschen oder Automatisch.
 
-- Ein **Snapshot** sichert Mods, Konfiguration, Ressourcenpakete, Shaderpakete und die Mod-Liste. Welten sind nicht enthalten.
-- **Eine Welt wiederherstellen** überschreibt nie eine vorhandene: Sie kommt unter neuem Namen zurück oder als neue Kopie.
-- **Einen Snapshot wiederherstellen** ersetzt diese Ordner und legt vorher einen Sicherheits-Snapshot an.
-
-Bei jedem Backup steht, warum es angelegt wurde: Manuell, Vor Update, Vor dem Löschen oder Automatisch.
+- Ein **Snapshot** sichert Mods, Configs, Ressourcenpakete, Shaderpacks und die Mod-Liste, aber keine Welten.
+- **Eine Welt wiederherstellen** überschreibt nie etwas: Sie kommt unter neuem Namen oder als Kopie zurück.
+- **Einen Snapshot wiederherstellen** ersetzt diese Ordner, nach einem Sicherheits-Snapshot.
 
 ![Der Tab Backups mit Snapshot erstellen](shot:instance-backups)
 
-In **Einstellungen, Backups**: **Snapshot vor Änderungen** (standardmäßig aus) legt vor Updates und Löschvorgängen einen Snapshot an; **Automatische Backups behalten** geht von 1 bis 50, Standard ist 5. Manuelle Backups werden nie entfernt.
+In **Einstellungen, Backups**:
+
+- **Snapshot vor Änderungen** (standardmäßig aus): Snapshot vor Updates und Löschen.
+- **Automatische Backups behalten**: 1 bis 50, Standard 5. Manuelle Backups werden nie gelöscht.

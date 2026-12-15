@@ -1,22 +1,22 @@
 ---
 title: Accounts, Skins und Cosmetics
-description: Accounts verwalten, deinen Skin ändern, Capes, Flügel und Hüte wählen.
+description: Accounts verwalten, Skin ändern, Capes, Flügel und Hüte wählen.
 ---
 ## Accounts
 
-Der Account-Button unten in der Seitenleiste öffnet deine Accounts: Microsoft-Account hinzufügen, Offline-Account hinzufügen, wechseln, erneut anmelden oder einen entfernen. Beim Entfernen steht vorher da, was bleibt und was gelöscht wird. Siehe [Anmelden](doc:sign-in/).
+Über den Account-Button unten in der Seitenleiste fügst du Microsoft- oder Offline-Accounts hinzu, wechselst, meldest dich neu an oder entfernst einen (vorher steht da, was wegfällt). Siehe [Anmelden](doc:sign-in/).
 
-![Die Account-Liste: 0xHenrik (Microsoft), Mit Microsoft anmelden und ein Feld für einen Offline-Namen](shot:accounts)
+![Die Account-Liste](shot:accounts)
 
 ## Cosmetics
 
-**Cosmetics** zeigt deinen Spieler in 3D. Ziehen dreht ihn, Doppelklick setzt die Ansicht zurück.
+**Cosmetics** zeigt deinen Spieler in 3D: Ziehen dreht, Doppelklick setzt zurück.
 
-![Cosmetics: der Spieler mit Ember-Cape, Flügeln und Heiligenschein, die Skin-Bibliothek und die Mango-Capes](shot:cosmetics)
+![Cosmetics: Spieler mit Cape, Flügeln und Heiligenschein, Skin-Bibliothek, Mango-Capes](shot:cosmetics)
 
-- **Skin hochladen** nimmt eine Skin-Datei; **In Bibliothek speichern** behält den aktuellen. Deine Bibliothek zeigt jeden gespeicherten Skin in 3D; **Anwenden** zieht ihn an.
-- **Classic** und **Slim** direkt unter dem Spieler stellen die Armbreite um.
+- **Skin hochladen** fügt einen Skin hinzu, **In Bibliothek speichern** behält den aktuellen, **Anwenden** zieht einen aus der Bibliothek an.
+- **Classic** / **Slim** stellt die Armbreite um.
 - Deine **Capes** von Mojang kannst du hier wählen.
-- **Mango-Capes**, **Flügel** und **Hüte** kommen von MangoConfig und sind für alle sichtbar, die mit MangoClient spielen. Was du hier wählst, bleibt im Spiel gewählt, und umgekehrt. Siehe [Cosmetics in MangoConfig](doc:cosmetics/).
+- **Mango-Capes**, **Flügel** und **Hüte** kommen von MangoConfig, alle MangoClient-Spieler sehen sie, und sie bleiben mit dem Spiel synchron. Siehe [Cosmetics in MangoConfig](doc:cosmetics/).
 
-Änderungen an Skin und Cape gehen an deinen Microsoft-Account und sind deshalb überall sichtbar, wo du spielst. Offline-Accounts behalten den Standard-Skin.
+Skin und Cape gehen an deinen Microsoft-Account und sind daher überall sichtbar. Offline-Accounts behalten den Standard-Skin.

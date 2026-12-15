@@ -1,37 +1,37 @@
 ---
 title: Mods and other content
-description: Find and install from Modrinth, update, turn mods on and off, and use your own jars.
+description: Install from Modrinth, update, toggle mods, use your own jars.
 ---
-**Discover** searches Modrinth for mods, modpacks, resource packs, shaders and data packs. Filter by loader and game version, sort by relevance, downloads or date. Every result says whether it is needed on the client, the server or both.
+**Discover** searches Modrinth for mods, modpacks, resource packs, shaders and data packs. Filter by loader and version; sort by relevance, downloads or date. Each result says if it runs on client, server or both.
 
-![Discover: Fabric API, Sodium, Iris Shaders and more with Install buttons](shot:discover)
+![Discover with Install buttons](shot:discover)
 
-Click a result to open it: **Description** shows the full page, **Versions** lists every file. Click an author to see their profile and all their projects.
+Open a result for its **Description** and **Versions**. Click an author to see all their projects.
 
-![A project in Discover: Fabric API with its description and versions](shot:discover-project)
+![Fabric API in Discover](shot:discover-project)
 
 ## Installing
 
-1. Choose **Install**. The instance picker lists your profiles. Profiles that cannot take the item stay visible but dimmed, with the reason: wrong loader, wrong game version, no compatible version, or a content type the profile does not support.
-2. If the item needs other mods, a plan lists them. Required dependencies are ticked and locked; optional ones are not installed unless you tick them; ones you already have show their version. Conflicts appear as a warning.
-3. Confirm. Nothing is downloaded before that.
+1. Choose **Install** and pick a profile. Profiles that can't take it are dimmed with the reason (wrong loader or version, no compatible file, unsupported type).
+2. Check the plan of needed mods: required ones are locked on, optional ones off unless you tick them, installed ones show their version. Conflicts show as a warning.
+3. Confirm. Nothing downloads before that.
 
 ## The profile's content
 
-Each profile has the tabs **Mods**, **Shaders**, **Resource packs** and **Data packs**. Mods are a table: project, version, client or server side, and actions. Select several to update, enable, disable or delete them together.
+Tabs: **Mods**, **Shaders**, **Resource packs**, **Data packs**. The mods table shows project, version, side and actions. Select several to update, enable, disable or delete at once.
 
-![ZirtoCraft's Mods tab: 42 mods with versions and switches, one update available](shot:instance-mods)
+![ZirtoCraft's Mods tab: 42 mods, one update](shot:instance-mods)
 
-- **Enable and disable** renames the file with or without `.disabled`. A mod that others need is switched together with them, and the launcher says so first.
-- **Update all** shows every update first. Nothing changes until you confirm; untick an update to skip it. Dependencies no longer needed stay installed.
-- The launcher checks for mod updates quietly on every start.
+- **Enable/disable** adds or removes `.disabled` on the file. Mods others depend on switch together, after a warning.
+- **Update all** lists every update first; untick to skip. Unused dependencies stay.
+- Updates are checked quietly on every start.
 
 ## Your own jars
 
-Jars you copy into the profile's `mods` folder yourself appear with a **Local file** tag after **Reload**. You can enable, disable and delete them; they are not updated, since the launcher does not know where they came from. **Open folder** opens the right folder.
+Jars you copy into the profile's `mods` folder show a **Local file** tag after **Reload**. You can toggle and delete them, but they never update. **Open folder** opens the folder.
 
 ## Shaders
 
-Shader packs go to the **Shaders** tab. They need a shader mod such as Iris to run; install it from Discover into the same profile.
+Shader packs go in the **Shaders** tab and need a shader mod like Iris in the same profile (get it from Discover).
 
-![ZirtoCraft's Shaders tab: Bliss, BSL, Complementary Unbound and Photon](shot:instance-shaders)
+![ZirtoCraft's Shaders tab](shot:instance-shaders)

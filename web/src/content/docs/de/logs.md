@@ -1,23 +1,23 @@
 ---
 title: Logs und Abstürze
-description: Logs lesen, herausfinden, warum das Spiel abgestürzt ist, ein Log teilen.
+description: Logs lesen, Absturzgrund finden, ein Log teilen.
 ---
-Der Tab **Logs** eines Profils listet drei Arten:
+Der Tab **Logs** eines Profils hat drei Arten:
 
-- **Spiel**: die Logs von Minecraft aus dem `logs`-Ordner des Profils,
-- **Absturz**: Absturzberichte aus `crash-reports`,
-- **Launcher**: was der Launcher für dieses Profil getan hat (Download, Java, Start). Es liegt im Datenordner unter `logs/`, eine Datei pro Profil, und wird bei jedem Start ersetzt.
+- **Spiel**: aus dem `logs`-Ordner des Profils.
+- **Absturz**: aus `crash-reports`.
+- **Launcher**: Downloads, Java und Start für dieses Profil. Eine Datei pro Profil unter `logs/` im Datenordner, bei jedem Start neu.
 
-![Der Tab Logs: latest.log mit Analysieren, Diagnose exportieren und Zu mclo.gs hochladen](shot:instance-logs)
+![Der Tab Logs mit Analysieren, Diagnose exportieren und Zu mclo.gs hochladen](shot:instance-logs)
 
 ## Log teilen
 
-**Zu mclo.gs hochladen** lädt das Log hoch (höchstens 25.000 Zeilen) und gibt dir einen Link, den du auf Discord oder in einem Issue einfügen kannst. Hochgeladen wird erst, wenn du es auswählst.
+**Zu mclo.gs hochladen** lädt das Log hoch (max. 25.000 Zeilen) und gibt dir einen Link für Discord oder ein Issue. Hochgeladen wird erst, wenn du klickst.
 
 ## Warum ist es abgestürzt?
 
-Nach einem Absturz: Rechtsklick auf das Profil und **Was ist passiert?** wählen, oder **Analysieren** im Tab Logs. Der Launcher liest das Log und nennt wahrscheinliche Ursachen samt Sicherheit, zum Beispiel: falsche Java-Version, zu wenig RAM, eine Mod für eine andere Minecraft-Version, eine fehlende Abhängigkeit, ein unpassender Loader, zwei Kopien derselben Mod, ein Mixin-Fehler, Probleme mit Grafiktreiber oder Shadern, eine beschädigte Welt, eine volle Festplatte oder eine abgelaufene Sitzung.
+Rechtsklick aufs Profil, **Was ist passiert?**, oder **Analysieren** im Tab Logs. Der Launcher nennt wahrscheinliche Ursachen und wie sicher er ist: falsches Java, zu wenig RAM, Mod für eine andere Version, fehlende Abhängigkeit, falscher Loader, doppelte Mod, Mixin-Fehler, Grafiktreiber- oder Shader-Probleme, kaputte Welt, volle Platte, abgelaufene Sitzung.
 
 ## Diagnose exportieren
 
-**Diagnose exportieren** speichert ein Zip mit Logs und Einstellungen für einen Fehlerbericht. Der Pfad deines Home-Ordners, dein Benutzername, Tokens und Anmeldedaten werden daraus entfernt.
+**Diagnose exportieren** speichert ein Zip mit Logs und Einstellungen für Bug-Reports, ohne deinen Home-Pfad, Benutzernamen, Tokens oder Logins.
