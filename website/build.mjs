@@ -293,11 +293,13 @@ ${releaseData(lang)}
   const gh = `<section class="sec gh" aria-labelledby="gh-title">
 <div class="wrap">
 <div class="gh-head">
+<div class="gh-left">
 <h2 id="gh-title">${t(lang, 'gh.title')}</h2>
-<a class="btn big" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'gh.cta')}</span></a>
-</div>
 <ul class="avatars" aria-label="${esc(t(lang, 'gh.people'))}">${contributors.map((c) => `<li><a href="${c.url}" data-name="${esc(c.login)}" aria-label="${esc(c.login)}"><img src="${c.avatar}" width="56" height="56" alt=""></a></li>`).join('')}</ul>
 <p class="gh-bug">${icon('bug')}${t(lang, 'gh.bug')} <a class="link" href="${LINKS.issues}">${t(lang, 'gh.bugLink')}</a></p>
+</div>
+<a class="btn accent big" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'gh.cta')}</span></a>
+</div>
 <div class="legal">
 <h3>${t(lang, 'gh.l.title')}</h3>
 <p>${t(lang, 'gh.l.code', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.codeLink')}</a>` })}</p>

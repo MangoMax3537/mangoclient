@@ -532,3 +532,6 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.92em; font-varian
 .legal p { color: var(--paper-dim); }
 .legal p + p { margin-top: var(--s-3); }
 .legal a { color: var(--mango); text-decoration: underline; text-underline-offset: 3px; }
+/* GitHub button: mango, notched, vertically centred on the right of the people block */
+.gh-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-wrap: wrap; }
+.gh-head > .btn { flex: none; }
