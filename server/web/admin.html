@@ -9,42 +9,69 @@
 <link rel="icon" href="icon.png">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="admin.css">
-<script src="webauthn.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 
-<!-- Sign-in: code from the launcher, then a passkey -->
+<!-- the wallpaper behind everything (picked at random by admin.js) -->
+<div class="wall" aria-hidden="true"><img id="wall" alt=""></div>
+
+<!-- Sign-in: login + password, then the 6-digit code from the authenticator app -->
 <main class="login-wrap" id="login" hidden>
   <div class="login nb">
-    <div class="brand"><img src="icon.png" width="28" height="28" alt="">MangoClient</div>
+    <div class="brand"><img src="icon.png" width="28" height="28" alt="">MangoClient <span class="brand-sub">Team</span></div>
 
-    <section id="step-code" hidden>
+    <form id="step-form" hidden>
       <h1>Team-Panel</h1>
-      <p class="login-lede">Öffne MangoClient, geh zu Einstellungen → Accounts → Team-Panel und gib diesen Code ein.</p>
-      <div class="code-box" id="code-box">
-        <output class="code-big" id="login-code" aria-live="polite">····-····</output>
-        <button class="btn ghost small" type="button" id="code-copy" data-icon="copy"><span>Kopieren</span></button>
-      </div>
-      <div class="code-time" id="code-time"><i id="code-bar"></i></div>
-      <p class="code-left" id="code-left">&nbsp;</p>
-      <p class="waiting" id="code-wait"><i></i>Warte auf den Launcher</p>
-      <div class="expired" id="code-expired" hidden>
-        <p>Code abgelaufen.</p>
-        <button class="btn accent" type="button" id="code-new" data-icon="arrow-clockwise"><span>Neuer Code</span></button>
-      </div>
-    </section>
+      <label class="lbl">Login
+        <input type="text" id="f-login" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+      </label>
+      <label class="lbl">Passwort
+        <input type="password" id="f-password" name="password" autocomplete="current-password" maxlength="200" required>
+      </label>
+      <button class="btn accent big" type="submit" id="f-go"><span>Anmelden</span></button>
+    </form>
 
-    <section id="step-passkey" hidden>
-      <h1>Passkey</h1>
-      <p class="login-who">Angemeldet als <b id="pk-name"></b> <span id="pk-role"></span></p>
-      <p class="login-lede" id="pk-text"></p>
-      <button class="btn accent big" type="button" id="pk-go" data-icon="fingerprint"><span id="pk-go-label">Passkey anlegen</span></button>
-      <button class="btn ghost small" type="button" id="pk-restart">Anderer Account</button>
-    </section>
+    <form id="step-password" hidden>
+      <h1>Eigenes Passwort</h1>
+      <p class="login-lede">Erste Anmeldung als <b class="login-name"></b>. Wähl jetzt ein eigenes Passwort: mindestens 12 Zeichen, ohne deinen Login-Namen.</p>
+      <input type="text" class="sr-only" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" id="p-user">
+      <label class="lbl">Neues Passwort
+        <input type="password" id="p-new" autocomplete="new-password" minlength="12" maxlength="200" required>
+      </label>
+      <label class="lbl">Passwort wiederholen
+        <input type="password" id="p-confirm" autocomplete="new-password" minlength="12" maxlength="200" required>
+      </label>
+      <button class="btn accent big" type="submit"><span>Passwort speichern</span></button>
+    </form>
+
+    <form id="step-setup" hidden>
+      <h1>2FA einrichten</h1>
+      <p class="login-lede">Scanne den Code mit einer Authenticator-App, z. B. Google Authenticator, Aegis oder 1Password, und gib den 6-stelligen Code ein.</p>
+      <div class="qr"><img id="s-qr" alt="QR-Code für die Authenticator-App" width="200" height="200"></div>
+      <div class="secret">
+        <span class="secret-label">Oder von Hand eingeben:</span>
+        <code id="s-secret"></code>
+        <button class="btn ghost small" type="button" id="s-copy" data-icon="copy"><span>Kopieren</span></button>
+      </div>
+      <label class="lbl">6-stelliger Code
+        <input type="text" class="otp" id="s-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+      <button class="btn accent big" type="submit"><span>Bestätigen</span></button>
+    </form>
+
+    <form id="step-code" hidden>
+      <h1>Bestätigen</h1>
+      <p class="login-lede">Gib den 6-stelligen Code aus deiner Authenticator-App ein (<b class="login-name"></b>).</p>
+      <label class="lbl">6-stelliger Code
+        <input type="text" class="otp" id="c-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+      <button class="btn accent big" type="submit"><span>Anmelden</span></button>
+    </form>
 
     <p class="login-err" id="login-err" role="alert"></p>
+    <button class="btn ghost small" type="button" id="login-cancel" hidden>Anderer Login</button>
   </div>
 </main>
 
@@ -72,6 +99,7 @@
       <button type="button" data-view="ranks" data-icon="crown"><span>Ränge</span></button>
       <hr>
       <button type="button" data-view="account" data-icon="user-circle"><span>Konto</span></button>
+      <button type="button" data-view="staff" data-icon="identification-card" data-owner hidden><span>Zugänge</span></button>
       <button type="button" data-view="audit" data-icon="scroll" data-owner hidden><span>Protokoll</span></button>
       <button type="button" data-view="system" data-icon="gear" data-owner hidden><span>System</span></button>
     </nav>
@@ -199,13 +227,45 @@
       <section class="view" id="view-account" hidden>
         <header class="vh"><h1>Konto</h1><span class="sub" id="acc-sub"></span></header>
         <article class="card">
-          <header><h2>Passkeys</h2><button type="button" class="btn small" id="pk-add" data-icon="plus"><span>Passkey hinzufügen</span></button></header>
-          <p class="card-lede">Mit einem Passkey meldest du dich an. Leg am besten einen zweiten an (Handy oder Sicherheitsschlüssel), falls ein Gerät verloren geht.</p>
-          <ul class="rows" id="acc-passkeys"></ul>
+          <header><h2>Dein Zugang</h2></header>
+          <dl class="facts-list" id="acc-facts"></dl>
+        </article>
+        <article class="card">
+          <header><h2>Passwort ändern</h2></header>
+          <p class="card-lede">Danach werden alle anderen Geräte abgemeldet. Dieses Gerät bleibt angemeldet.</p>
+          <form class="pw-form" id="pw-form">
+            <input type="text" class="sr-only" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" id="pw-user">
+            <label class="lbl">Aktuelles Passwort<input type="password" id="pw-current" autocomplete="current-password" maxlength="200" required></label>
+            <label class="lbl">Neues Passwort<input type="password" id="pw-new" autocomplete="new-password" minlength="12" maxlength="200" required></label>
+            <label class="lbl">Neues Passwort wiederholen<input type="password" id="pw-confirm" autocomplete="new-password" minlength="12" maxlength="200" required></label>
+            <label class="lbl">2FA-Code<input type="text" class="otp" id="pw-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+            <div class="pw-actions"><button class="btn accent" type="submit" id="pw-go"><span>Passwort ändern</span></button></div>
+          </form>
         </article>
         <article class="card">
           <header><h2>Angemeldete Geräte</h2><button type="button" class="btn small" id="sess-others" data-icon="sign-out"><span>Alle anderen abmelden</span></button></header>
           <ul class="rows" id="acc-sessions"></ul>
+        </article>
+      </section>
+
+      <!-- Zugänge -->
+      <section class="view" id="view-staff" hidden>
+        <header class="vh"><h1>Zugänge</h1><span class="sub" id="staff-sub">Logins für das Team-Panel</span></header>
+        <div class="tbl-box">
+          <table class="tbl" id="staff-table">
+            <thead><tr><th>Login</th><th>Rolle</th><th>Status</th><th>Letzter Login</th><th>Angelegt von</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <article class="card staff-new">
+          <header><h2>Neuer Zugang</h2></header>
+          <p class="card-lede">Login aus 2 bis 32 Zeichen (a–z, 0–9, Punkt, Unterstrich, Bindestrich). Ohne Start-Passwort erzeugt der Server eines.</p>
+          <form class="staff-form" id="staff-form">
+            <label class="lbl">Login<input type="text" id="sf-login" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="2" maxlength="32" pattern="[A-Za-z0-9._\-]{2,32}" required></label>
+            <label class="lbl">Rolle<select id="sf-role"></select></label>
+            <label class="lbl">Start-Passwort (optional)<input type="text" id="sf-password" autocomplete="off" spellcheck="false" maxlength="200"></label>
+            <div class="pw-actions"><button class="btn accent" type="submit" id="sf-go" data-icon="plus"><span>Zugang anlegen</span></button></div>
+          </form>
         </article>
       </section>
 
@@ -245,6 +305,16 @@
       <button class="btn ghost" value="cancel" type="submit">Abbrechen</button>
       <button class="btn accent" value="ok" type="submit" id="confirm-ok">OK</button>
     </div>
+  </form>
+</dialog>
+
+<dialog class="dlg nb" id="secret-dlg" aria-labelledby="secret-title">
+  <form method="dialog">
+    <h2 id="secret-title">Start-Passwort</h2>
+    <p>Gib dieses Start-Passwort sicher weiter. Beim ersten Login wählt die Person ein eigenes Passwort und richtet 2FA ein.</p>
+    <div class="secret big"><code id="secret-value"></code><button class="btn ghost small" type="button" id="secret-copy" data-icon="copy"><span>Kopieren</span></button></div>
+    <p class="secret-note">Es wird nur jetzt angezeigt.</p>
+    <div class="dlg-actions"><button class="btn accent" value="ok" type="submit">Fertig</button></div>
   </form>
 </dialog>
 

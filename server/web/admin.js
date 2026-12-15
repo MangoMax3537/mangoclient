@@ -2,8 +2,8 @@
 /*
  * The MangoClient team panel (intern.mangoclient.com).
  *
- * Sign-in: a code typed into the launcher, then a passkey (webauthn.js).
- * The panel: one page, ten views, fed by /api/*. Everything is drawn with
+ * Sign-in: login + password, then a 6-digit code from an authenticator app.
+ * The panel: one page, eleven views, fed by /api/*. Everything is drawn with
  * textContent and plain SVG: no library, no inline handlers, nothing a player
  * name or server address could inject into.
  */
@@ -15,11 +15,9 @@ const FALLBACK_ROLES = [
   { id: 'support', label: 'Support', color: '#4ea3ff', level: 60, builtin: true, panel: true },
   { id: 'mangoplus', label: 'Mango+', color: '#ffad32', level: 20, builtin: true, panel: false },
 ];
-const PANEL_ROLES = ['owner', 'engineer', 'support'];
 const INITIAL_COLORS = ['#ffad32', '#7fa9c4', '#86b86b', '#ed665c', '#ffc83d', '#4ea3ff', '#b48cff', '#c4c0b5'];
 const LIVE_MS = 10_000;
 const SLOW_MS = 30_000;
-const LOGIN_POLL_MS = 2_000;
 
 // Phosphor (bold) paths, 256 x 256.
 const ICONS = {
@@ -33,7 +31,9 @@ const ICONS = {
   'user-circle': 'M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20ZM79.57,196.57a60,60,0,0,1,96.86,0,83.72,83.72,0,0,1-96.86,0ZM100,120a28,28,0,1,1,28,28A28,28,0,0,1,100,120ZM194,179.94a83.48,83.48,0,0,0-29-23.42,52,52,0,1,0-74,0,83.48,83.48,0,0,0-29,23.42,84,84,0,1,1,131.9,0Z',
   scroll: 'M92,92a12,12,0,0,1,12-12h60a12,12,0,0,1,0,24H104A12,12,0,0,1,92,92Zm12,52h60a12,12,0,0,0,0-24H104a12,12,0,0,0,0,24Zm132,48a36,36,0,0,1-36,36H88a36,36,0,0,1-36-36V64a12,12,0,0,0-24,0c0,3.73,3.35,6.51,3.38,6.54l-.18-.14h0A12,12,0,1,1,16.81,89.59h0C15.49,88.62,4,79.55,4,64A36,36,0,0,1,40,28H176a36,36,0,0,1,36,36V164h4a12,12,0,0,1,7.2,2.4C224.51,167.38,236,176.45,236,192ZM92.62,172.2A12,12,0,0,1,104,164h84V64a12,12,0,0,0-12-12H73.94A35.88,35.88,0,0,1,76,64V192a12,12,0,0,0,24,0c0-3.58-3.17-6.38-3.2-6.4A12,12,0,0,1,92.62,172.2ZM212,192a7.69,7.69,0,0,0-1.24-4h-87a30.32,30.32,0,0,1,.26,4,35.84,35.84,0,0,1-2.06,12H200A12,12,0,0,0,212,192Z',
   'sign-out': 'M124,216a12,12,0,0,1-12,12H48a12,12,0,0,1-12-12V40A12,12,0,0,1,48,28h64a12,12,0,0,1,0,24H60V204h52A12,12,0,0,1,124,216Zm108.49-96.49-40-40a12,12,0,0,0-17,17L195,116H112a12,12,0,0,0,0,24h83l-19.52,19.51a12,12,0,0,0,17,17l40-40A12,12,0,0,0,232.49,119.51Z',
-  fingerprint: 'M160,128a224.48,224.48,0,0,1-26.37,105.54,12,12,0,1,1-21.16-11.32A200.33,200.33,0,0,0,136,128a8,8,0,0,0-16,0,12,12,0,0,1-24,0,32,32,0,0,1,64,0ZM128,56a12,12,0,1,0,0,24,48.05,48.05,0,0,1,48,48c0,7.62-.36,15.32-1.07,22.87A12,12,0,0,0,185.74,164c.38,0,.76,0,1.14,0a12,12,0,0,0,11.93-10.87c.79-8.3,1.18-16.76,1.18-25.13A72.08,72.08,0,0,0,128,56ZM96,92.23A12,12,0,0,0,80,74.35,72.1,72.1,0,0,0,56,128a120.11,120.11,0,0,1-15.12,58.37,12,12,0,0,0,21,11.69A144.14,144.14,0,0,0,80,128,48.08,48.08,0,0,1,96,92.23Zm10.1,64.1a12,12,0,0,0-14.46,8.9,158.61,158.61,0,0,1-18.88,45.86,12,12,0,0,0,20.5,12.48A182.86,182.86,0,0,0,115,170.79,12,12,0,0,0,106.1,156.33Zm76.73,24.07A12,12,0,0,0,168.19,189a241.5,241.5,0,0,1-8,24.87,12,12,0,0,0,6.91,15.49,11.76,11.76,0,0,0,4.29.8,12,12,0,0,0,11.21-7.71,260.2,260.2,0,0,0,8.79-27.37A12,12,0,0,0,182.83,180.4ZM128,16A112.12,112.12,0,0,0,16,127.44c0,.19,0,.38,0,.57a79.81,79.81,0,0,1-5,27.82,12,12,0,1,0,22.5,8.35A103.59,103.59,0,0,0,40,128.58c0-.19,0-.38,0-.57a88,88,0,0,1,176-.5c0,.16,0,.33,0,.5a282.12,282.12,0,0,1-6.74,61.38,12,12,0,0,0,9.09,14.33A11.84,11.84,0,0,0,221,204a12,12,0,0,0,11.7-9.38A305.87,305.87,0,0,0,240,128.55c0-.18,0-.36,0-.54A112.13,112.13,0,0,0,128,16Z',
+  'identification-card': 'M148,108a12,12,0,0,1,12-12h28a12,12,0,0,1,0,24H160A12,12,0,0,1,148,108Zm40,28H168a12,12,0,0,0,0,24h20a12,12,0,0,0,0-24Zm48-80V200a20,20,0,0,1-20,20H40a20,20,0,0,1-20-20V56A20,20,0,0,1,40,36H216A20,20,0,0,1,236,56Zm-24,4H44V196H212ZM58.28,159.37A43.82,43.82,0,0,1,71.53,142a36,36,0,1,1,56.94,0,43.84,43.84,0,0,1,13.26,17.37,12,12,0,0,1-22.15,9.26C116.48,161.19,108.42,156,100,156s-16.47,5.2-19.59,12.63a12,12,0,1,1-22.13-9.26ZM88,120a12,12,0,1,0,12-12A12,12,0,0,0,88,120Z',
+  'lock-simple': 'M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Z',
+  'lock-simple-open': 'M208,76H100V56a28,28,0,0,1,28-28c13.51,0,25.65,9.62,28.24,22.39a12,12,0,1,0,23.52-4.78C174.87,21.5,153.1,4,128,4A52.06,52.06,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76Zm-4,128H52V100H204Z',
   key: 'M196,76a16,16,0,1,1-16-16A16,16,0,0,1,196,76Zm48,22.74A84.3,84.3,0,0,1,160.11,180H160a83.52,83.52,0,0,1-23.65-3.38l-7.86,7.87A12,12,0,0,1,120,188H108v12a12,12,0,0,1-12,12H84v12a12,12,0,0,1-12,12H40a20,20,0,0,1-20-20V187.31a19.86,19.86,0,0,1,5.86-14.14l53.52-53.52A84,84,0,1,1,244,98.74ZM202.43,53.57A59.48,59.48,0,0,0,158,36c-32,1-58,27.89-58,59.89a59.69,59.69,0,0,0,4.2,22.19,12,12,0,0,1-2.55,13.21L44,189v23H60V200a12,12,0,0,1,12-12H84V176a12,12,0,0,1,12-12h19l9.65-9.65a12,12,0,0,1,13.22-2.55A59.58,59.58,0,0,0,160,156h.08c32,0,58.87-26.07,59.89-58A59.55,59.55,0,0,0,202.43,53.57Z',
   'download-simple': 'M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z',
   x: 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z',
@@ -63,7 +63,7 @@ let liveRows = [];
 let liveSort = { key: 'since', dir: 1 };
 let dirRows = [];
 let installRows = [];
-let me = null; // {uuid, name, role, ...} from /api/me
+let me = null; // {login, role, level, account, sessions} from /api/me
 let roleMeta = { roles: FALLBACK_ROLES, you: { role: '', level: 0 } };
 
 // --- small helpers -------------------------------------------------------------
@@ -119,32 +119,48 @@ function toast(message, bad) {
 
 // The server answers in short English; the panel speaks German.
 const MESSAGES = {
-  'add another passkey before removing your last one': 'Leg erst einen weiteren Passkey an, bevor du deinen letzten entfernst.',
-  'challenge expired, try again': 'Zeit abgelaufen, bitte noch einmal.',
-  'code unknown or expired': 'Code unbekannt oder abgelaufen.',
-  'confirm the code in the launcher first': 'Bestätige zuerst den Code im Launcher.',
-  'could not remove it': 'Konnte nicht entfernt werden.',
-  'could not save the passkey': 'Der Passkey konnte nicht gespeichert werden.',
+  'wrong login or password': 'Login oder Passwort falsch.',
+  'too many wrong tries; this login is locked for a few minutes': 'Zu viele Fehlversuche. Dieser Login ist für ein paar Minuten gesperrt.',
+  'this login is disabled': 'Dieser Login ist gesperrt.',
+  'wrong code - check the time on your phone': 'Falscher Code. Prüfe, ob die Uhrzeit auf deinem Handy stimmt.',
+  'wrong code': 'Falscher Code.',
+  'this code was used already, wait for the next one': 'Dieser Code wurde schon benutzt. Warte auf den nächsten.',
+  'too many wrong codes, sign in again': 'Zu viele falsche Codes. Bitte melde dich neu an.',
+  '2FA is already set up for this login': '2FA ist für diesen Login schon eingerichtet.',
+  'pick a password other than the start password': 'Nimm ein anderes Passwort als das Start-Passwort.',
+  'password: at least 12 characters': 'Das Passwort braucht mindestens 12 Zeichen.',
+  'password: at most 200 characters': 'Das Passwort darf höchstens 200 Zeichen haben.',
+  'password: must not contain the login name': 'Das Passwort darf deinen Login-Namen nicht enthalten.',
+  'the current password is wrong': 'Das aktuelle Passwort ist falsch.',
+  'could not save the password': 'Das Passwort konnte nicht gespeichert werden.',
   'could not start a session': 'Die Anmeldung konnte nicht gestartet werden.',
+  'could not read the logins': 'Die Zugänge konnten nicht gelesen werden.',
+  'could not reset': 'Zurücksetzen hat nicht geklappt.',
   'cross-origin request denied': 'Anfrage von einer fremden Seite abgelehnt.',
+  'login: 2 to 32 characters, a-z 0-9 . _ -': 'Login: 2 bis 32 Zeichen, nur a–z, 0–9, Punkt, Unterstrich und Bindestrich.',
+  'role: owner, engineer or support': 'Rolle: Owner, Engineer oder Support.',
+  'this login exists already': 'Diesen Login gibt es schon.',
+  'no such login': 'Diesen Login gibt es nicht.',
+  'change your own login under Konto': 'Deinen eigenen Zugang änderst du unter Konto.',
+  'your role may not create this login': 'Deine Rolle darf diesen Zugang nicht anlegen.',
+  'your role may not change this login': 'Deine Rolle darf diesen Zugang nicht ändern.',
+  'your role may not do this': 'Das darf deine Rolle nicht.',
+  'your role may not give this role': 'Deine Rolle darf diese Rolle nicht vergeben.',
+  'only engineers and owners manage roles': 'Rollen verwalten nur Engineers und Owner.',
+  'name: 1 to 24 characters': 'Name: 1 bis 24 Zeichen.',
+  'name: letters, digits and simple signs only': 'Name: nur Buchstaben, Ziffern und einfache Zeichen.',
+  'colour: #rrggbb': 'Farbe als Hex-Wert wie #ffad32.',
+  'no such role': 'Diese Rolle gibt es nicht.',
+  'built-in roles stay as they are': 'Feste Rollen lassen sich nicht ändern.',
   'Mojang could not confirm this account': 'Mojang konnte diesen Account nicht bestätigen.',
   'Mojang is not answering': 'Mojang antwortet gerade nicht.',
-  'no such passkey': 'Diesen Passkey gibt es nicht mehr.',
-  'not available to you': 'Für dich nicht verfügbar.',
-  'only an owner may do this': 'Das darf nur ein Owner.',
-  'pick someone else': 'Das geht nur bei anderen Team-Mitgliedern.',
   'rate limit exceeded': 'Zu viele Anfragen. Warte kurz.',
   'sign in first': 'Bitte melde dich an.',
   'start again': 'Bitte noch einmal von vorn.',
-  'the passkey did not match': 'Der Passkey passt nicht zu diesem Account.',
-  'the passkey was not accepted': 'Der Passkey wurde nicht angenommen.',
+  'try again': 'Bitte noch einmal versuchen.',
   'there must always be one owner': 'Es muss immer einen Owner geben.',
-  'this account already has a passkey': 'Dieser Account hat schon einen Passkey.',
-  'this account is not on the team': 'Dieser Account ist nicht im Team.',
-  'this passkey looks copied; sign-in refused': 'Dieser Passkey sieht kopiert aus. Anmeldung abgelehnt.',
   'this player holds a rank your role may not change': 'Dieser Spieler hat einen Rang, den deine Rolle nicht ändern darf.',
   'too many sign-ins at once, try again in a minute': 'Zu viele Anmeldungen gleichzeitig. Versuch es in einer Minute noch einmal.',
-  'too many tries for this code': 'Zu viele Versuche mit diesem Code.',
   'you are the last owner': 'Du bist der letzte Owner.',
   'your role may not give this rank': 'Deine Rolle darf diesen Rang nicht vergeben.',
   'your role may not take this rank': 'Deine Rolle darf diesen Rang nicht entfernen.',
@@ -412,23 +428,30 @@ function ask({ title, text, ok = 'OK', danger = false }) {
 }
 
 // --- sign-in ---------------------------------------------------------------------------
+//
+// Login + password, then (first time) an own password and the authenticator
+// setup, else the 6-digit code. Every answer names the next step in `state`.
 
-const login = { poll: 0, tick: 0, expires: 0, started: 0, code: '', busy: false };
-
-function stopLogin() {
-  clearInterval(login.poll);
-  clearInterval(login.tick);
-  login.poll = 0;
-  login.tick = 0;
-}
+const STEPS = ['form', 'password', 'setup', 'code'];
 
 function loginError(message) {
   say($('login-err'), message);
 }
 
-function showStep(name) {
-  $('step-code').hidden = name !== 'code';
-  $('step-passkey').hidden = name !== 'passkey';
+function showStep(name, data) {
+  for (const s of STEPS) $('step-' + s).hidden = s !== name;
+  $('login-cancel').hidden = name === 'form';
+  for (const n of document.querySelectorAll('.login-name')) n.textContent = (data && data.login) || '';
+  const form = $('step-' + name);
+  for (const input of form.querySelectorAll('input:not(.sr-only)')) if (name !== 'form') input.value = '';
+  if (name === 'password') $('p-user').value = (data && data.login) || '';
+  if (name === 'setup') {
+    $('s-qr').src = data.qr || '';
+    $('s-secret').textContent = (data.secret || '').replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
+  }
+  if (name === 'form') $('f-password').value = '';
+  const first = form.querySelector('input:not(.sr-only):not([value]), input:not(.sr-only)');
+  if (first) setTimeout(() => (name === 'form' && $('f-login').value ? $('f-password') : first).focus(), 0);
 }
 
 function showLogin() {
@@ -445,180 +468,117 @@ function signedOut() {
   if (signingOut || !loginEl.hidden) return;
   signingOut = true;
   showLogin();
-  bootLogin().finally(() => { signingOut = false; });
+  showStep('form');
+  loginError('Abgemeldet. Bitte melde dich neu an.');
+  signingOut = false;
+}
+
+// A step object from the server: go to the step it names.
+function step(data) {
+  switch (data && data.state) {
+    case 'signedin':
+      openPanel();
+      break;
+    case 'password':
+    case 'setup':
+    case 'code':
+      showLogin();
+      showStep(data.state, data);
+      break;
+    default:
+      if (data && data.ok) { openPanel(); break; }
+      showLogin();
+      showStep('form');
+  }
 }
 
 async function bootLogin() {
   loginError('');
-  let status;
   try {
-    status = await api('/api/login/status', undefined, { login: true });
+    step(await api('/api/login/status', undefined, { login: true }));
   } catch (error) {
     showLogin();
-    showStep('code');
+    showStep('form');
     loginError(error.message);
-    return;
-  }
-  switch (status.state) {
-    case 'signedin':
-      openPanel();
-      break;
-    case 'account':
-      showLogin();
-      showPasskey(status);
-      break;
-    default: // none, waiting: a fresh code
-      showLogin();
-      startCode();
   }
 }
 
-async function startCode() {
-  stopLogin();
-  showStep('code');
+// Runs one sign-in request with the form's button locked; 429 after too many
+// wrong codes means the server dropped the attempt: back to the start.
+async function submitStep(form, path, body) {
+  const b = form.querySelector('button[type="submit"]');
+  b.disabled = true;
   loginError('');
-  $('code-expired').hidden = true;
-  $('code-wait').hidden = false;
-  $('code-box').hidden = false;
-  $('login-code').textContent = '····-····';
   try {
-    const data = await api('/api/login/start', {}, { login: true });
-    login.code = data.code;
-    login.started = Date.now();
-    login.expires = new Date(data.expires).getTime() || Date.now() + 5 * 60_000;
-    $('login-code').textContent = data.code;
-    tickCode();
-    login.tick = setInterval(tickCode, 1000);
-    login.poll = setInterval(pollLogin, LOGIN_POLL_MS);
+    step(await api(path, body, { login: true }));
   } catch (error) {
     loginError(error.message);
-    codeExpired('Kein Code bekommen.');
-  }
-}
-
-function tickCode() {
-  const left = Math.max(0, login.expires - Date.now());
-  const total = Math.max(1, login.expires - login.started);
-  const s = Math.ceil(left / 1000);
-  $('code-left').textContent = `Gültig noch ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  $('code-bar').style.width = `${(left / total) * 100}%`;
-  if (left <= 0) codeExpired();
-}
-
-function codeExpired(text) {
-  stopLogin();
-  $('code-wait').hidden = true;
-  $('code-box').hidden = true;
-  $('code-left').textContent = ' ';
-  $('code-bar').style.width = '0%';
-  $('code-expired').querySelector('p').textContent = text || 'Code abgelaufen.';
-  $('code-expired').hidden = false;
-}
-
-async function pollLogin() {
-  if (document.hidden || login.busy) return;
-  login.busy = true;
-  try {
-    const status = await api('/api/login/status', undefined, { login: true });
-    if (status.state === 'account') {
-      stopLogin();
-      showPasskey(status);
-    } else if (status.state === 'signedin') {
-      stopLogin();
-      openPanel();
-    } else if (status.state === 'none') {
-      codeExpired();
-    }
-  } catch {
-    // a missed poll is fine; the next one tries again
+    if (error.status === 429 && path !== '/api/login') showStep('form');
+    else if (error.status === 401 && /Bitte noch einmal|Bitte melde dich an/.test(error.message)) showStep('form');
+    const otp = form.querySelector('.otp');
+    if (otp) { otp.value = ''; otp.focus(); }
   } finally {
-    login.busy = false;
+    b.disabled = false;
   }
 }
 
-let pendingAccount = null;
-function showPasskey(status) {
-  pendingAccount = status;
-  showStep('passkey');
-  loginError('');
-  $('pk-name').textContent = status.name || 'Unbekannt';
-  const onTeam = PANEL_ROLES.includes(status.role);
-  $('pk-role').textContent = status.role ? `(${roleLabel(status.role)})` : '';
-  const go = $('pk-go');
-  if (!onTeam) {
-    $('pk-text').textContent = 'Dieser Account ist nicht im Team. Melde dich mit einem anderen Account an.';
-    go.hidden = true;
+const sixDigits = (input) => input.value.replace(/\D/g, '').slice(0, 6);
+for (const input of document.querySelectorAll('.otp')) {
+  input.addEventListener('input', () => {
+    const v = sixDigits(input);
+    if (v !== input.value) input.value = v;
+    if (v.length === 6 && input.form && input.form.closest('#login')) input.form.requestSubmit();
+  });
+}
+
+$('step-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const login = $('f-login').value.trim();
+  submitStep(event.target, '/api/login', { login, password: $('f-password').value });
+  $('f-password').value = '';
+});
+
+$('step-password').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const pw = $('p-new').value;
+  if (pw !== $('p-confirm').value) {
+    loginError('Die beiden Passwörter sind nicht gleich.');
+    $('p-confirm').focus();
     return;
   }
-  go.hidden = false;
-  if (status.hasPasskey) {
-    $('pk-text').textContent = 'Bestätige die Anmeldung mit deinem Passkey.';
-    $('pk-go-label').textContent = 'Mit Passkey bestätigen';
-  } else {
-    $('pk-text').textContent = 'Lege jetzt einen Passkey an. Damit meldest du dich ab jetzt an (Fingerabdruck, Windows Hello, Handy oder Sicherheitsschlüssel).';
-    $('pk-go-label').textContent = 'Passkey anlegen';
-  }
-  if (!window.MangoPasskey || !window.MangoPasskey.supported()) {
-    go.disabled = true;
-    loginError('Dieser Browser kann keine Passkeys. Nimm einen aktuellen Chrome, Edge, Firefox oder Safari.');
-  } else {
-    go.disabled = false;
-    go.focus();
-  }
-}
+  submitStep(event.target, '/api/login/password', { password: pw });
+});
 
-async function passkeyLogin() {
-  const go = $('pk-go');
-  go.disabled = true;
+$('step-setup').addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitStep(event.target, '/api/login/setup', { code: sixDigits($('s-code')) });
+});
+
+$('step-code').addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitStep(event.target, '/api/login/code', { code: sixDigits($('c-code')) });
+});
+
+$('s-copy').addEventListener('click', () => copy($('s-secret').textContent.replace(/\s+/g, '')));
+
+$('login-cancel').addEventListener('click', async () => {
+  try { await api('/api/login/cancel', {}, { login: true }); } catch { /* back to the start either way */ }
   loginError('');
-  try {
-    const { mode, options } = await api('/api/login/passkey/options', {}, { login: true });
-    let credential;
-    try {
-      credential = mode === 'register' ? await MangoPasskey.create(options) : await MangoPasskey.get(options);
-    } catch (error) {
-      throw new Error(MangoPasskey.message(error));
-    }
-    await api('/api/login/passkey/finish', credential, { login: true });
-    openPanel();
-  } catch (error) {
-    if (error.status === 401 && /Bestätige zuerst/.test(error.message)) {
-      startCode();
-      loginError('Die Anmeldung ist abgelaufen. Hier ist ein neuer Code.');
-      return;
-    }
-    loginError(error.message);
-  } finally {
-    go.disabled = false;
-  }
-}
-
-$('pk-go').addEventListener('click', passkeyLogin);
-$('pk-restart').addEventListener('click', () => startCode());
-$('code-new').addEventListener('click', () => startCode());
-$('code-copy').addEventListener('click', () => { if (login.code) copy(login.code); });
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && login.poll) pollLogin();
+  showStep('form');
 });
 
 // --- the panel -------------------------------------------------------------------------
 
 async function openPanel() {
-  stopLogin();
   loginError('');
   try {
-    const [who, ranks] = await Promise.all([api('/api/me'), api('/api/ranks').catch(() => null)]);
+    const [who, ranks] = await Promise.all([api('/api/me', undefined, { login: true }), api('/api/ranks', undefined, { login: true }).catch(() => null)]);
     me = who;
     if (ranks) setMeta(ranks);
-    if (!roleMeta.you.role) roleMeta.you.role = who.role;
+    roleMeta.you = Object.assign({}, roleMeta.you, { login: who.login, role: who.role, level: who.level || roleMeta.you.level });
   } catch (error) {
     showLogin();
-    if (error.status === 401) {
-      await startCode();
-    } else {
-      showStep('code');
-      codeExpired('Das Panel konnte nicht geladen werden.');
-    }
+    showStep('form');
     loginError(error.message);
     return;
   }
@@ -632,8 +592,8 @@ async function openPanel() {
 
 function renderMe() {
   const chip = $('me-chip');
-  chip.replaceChildren(mango(me.role, 'md'), el('b', null, me.name), document.createTextNode(roleLabel(me.role)));
-  chip.title = `${me.name} (${roleLabel(me.role)})`;
+  chip.replaceChildren(mango(me.role, 'md'), el('b', null, me.login), document.createTextNode(roleLabel(me.role)));
+  chip.title = `${me.login} (${roleLabel(me.role)})`;
 }
 
 $('logout').addEventListener('click', async () => {
@@ -644,7 +604,7 @@ $('logout').addEventListener('click', async () => {
   }
   showLogin();
   history.replaceState(null, '', location.pathname);
-  startCode();
+  showStep('form');
 });
 
 // --- navigation and polling --------------------------------------------------------------
@@ -657,10 +617,11 @@ const LOADERS = {
   installs: [loadInstalls, SLOW_MS],
   ranks: [loadRanks, 0],
   account: [loadAccount, 0],
+  staff: [loadStaff, 0],
   audit: [loadAudit, SLOW_MS],
   system: [loadSystem, SLOW_MS],
 };
-const ADMIN_VIEWS = ['audit', 'system'];
+const ADMIN_VIEWS = ['staff', 'audit', 'system'];
 
 function stopTimers() {
   timers.forEach(clearInterval);
@@ -1302,7 +1263,7 @@ async function loadRanks() {
     const h = el('h2');
     h.append(mango(id, 'lg'), document.createTextNode(r.label), el('span', null, String(list.length)));
     section.appendChild(h);
-    section.appendChild(el('p', null, r.panel ? 'Darf ins Team-Panel.' : editable ? 'Mango-Abzeichen im Spiel.' : 'Nur ansehen: deine Rolle darf diesen Rang nicht ändern.'));
+    section.appendChild(el('p', null, editable ? 'Mango-Abzeichen im Spiel.' : 'Nur ansehen: deine Rolle darf diesen Rang nicht ändern.'));
 
     if (editable) {
       const form = el('form', 'adder');
@@ -1327,7 +1288,7 @@ async function loadRanks() {
       section.appendChild(el('p', 'none', 'Noch niemand.'));
     } else {
       const ul = el('ul', 'people');
-      for (const member of list) ul.appendChild(rankRow(member, id, editable, r.panel));
+      for (const member of list) ul.appendChild(rankRow(member, id, editable));
       section.appendChild(ul);
     }
     frag.appendChild(section);
@@ -1337,7 +1298,7 @@ async function loadRanks() {
   if (isAdmin()) await loadRoles();
 }
 
-function rankRow(member, id, editable, panelRole) {
+function rankRow(member, id, editable) {
   const li = el('li', 'person');
   li.style.setProperty('--rank', roleColor(id));
   const who = el('div', 'who');
@@ -1347,14 +1308,6 @@ function rankRow(member, id, editable, panelRole) {
   li.appendChild(who);
 
   const acts = el('div', 'acts');
-  const self = me && member.uuid === me.uuid;
-  if (self) acts.appendChild(el('span', 'you', 'du'));
-  if (panelRole && isOwner() && !self) {
-    const reset = button('', 'ghost small', 'key', () => resetStaff(member));
-    reset.title = 'Passkeys zurücksetzen';
-    reset.setAttribute('aria-label', `Passkeys von ${member.name} zurücksetzen`);
-    acts.appendChild(reset);
-  }
   if (editable) {
     const kill = button('', 'ghost small danger', 'x', () => removeRank(id, member));
     kill.title = 'Rang entfernen';
@@ -1385,7 +1338,7 @@ async function addRank(id, input, add) {
 async function removeRank(id, member) {
   const ok = await ask({
     title: `${member.name} entfernen?`,
-    text: `${member.name} verliert den Rang ${roleLabel(id)}.` + ((role(id) || {}).panel ? ' Alle Anmeldungen im Team-Panel enden sofort.' : ''),
+    text: `${member.name} verliert den Rang ${roleLabel(id)}.`,
     ok: 'Entfernen',
     danger: true,
   });
@@ -1394,22 +1347,6 @@ async function removeRank(id, member) {
     await api('/api/ranks', { action: 'remove', rank: id, uuid: member.uuid });
     toast(`${member.name} entfernt.`);
     await loadRanks();
-  } catch (error) {
-    toast(error.message, true);
-  }
-}
-
-async function resetStaff(member) {
-  const ok = await ask({
-    title: `Passkeys von ${member.name} zurücksetzen?`,
-    text: `Alle Passkeys und Anmeldungen von ${member.name} werden gelöscht. Bei der nächsten Anmeldung muss ${member.name} einen neuen Passkey anlegen. Nimm das, wenn ein Gerät verloren gegangen ist.`,
-    ok: 'Zurücksetzen',
-    danger: true,
-  });
-  if (!ok) return;
-  try {
-    await api('/api/staff/reset', { uuid: member.uuid });
-    toast(`Passkeys von ${member.name} zurückgesetzt.`);
   } catch (error) {
     toast(error.message, true);
   }
@@ -1441,7 +1378,6 @@ function roleRow(r) {
   const what = el('div', 'what');
   const title = el('b', null, r.label);
   if (r.builtin) title.appendChild(el('span', 'tag off', 'fest'));
-  if (r.panel) title.appendChild(el('span', 'tag', 'Team-Panel'));
   const n = r.members || 0;
   what.append(title, el('span', null, `${r.color} · ${n === 1 ? '1 Mitglied' : nf.format(n) + ' Mitglieder'}`));
   li.append(sw, what);
@@ -1569,21 +1505,24 @@ async function loadAccount() {
   const data = await api('/api/me');
   me = Object.assign({}, me, data);
   renderMe();
-  $('acc-sub').textContent = `${data.name} · ${roleLabel(data.role)}`;
+  const acc = data.account || {};
+  $('acc-sub').textContent = `${data.login} · ${roleLabel(data.role)}`;
+  $('pw-user').value = data.login || '';
 
-  const keys = data.passkeys || [];
-  $('acc-passkeys').replaceChildren(...(keys.length ? keys.map((k) => {
-    const li = el('li');
-    const ic = el('span', 'ic');
-    ic.appendChild(icon('fingerprint'));
-    const what = el('div', 'what');
-    const used = validDate(k.lastUsed);
-    what.append(el('b', null, k.name || 'Passkey'),
-      el('span', null, `angelegt ${validDate(k.created) ? dateFmt.format(new Date(k.created)) : '–'} · zuletzt benutzt ${used ? ago(k.lastUsed) : 'noch nie'}`));
-    const remove = button('Entfernen', 'ghost small danger', 'trash', () => removePasskey(k));
-    li.append(ic, what, remove);
-    return li;
-  }) : [el('li', 'none', 'Noch kein Passkey.')]));
+  const facts = [
+    ['Login', data.login],
+    ['Rolle', rankTag(data.role)],
+    ['2FA', acc.twoFactor ? el('span', 'tag on', 'aktiv') : el('span', 'tag old', 'fehlt')],
+    ['Letzter Login', validDate(acc.lastLogin) ? dateTimeFmt.format(new Date(acc.lastLogin)) : '–'],
+    ['Angelegt', (validDate(acc.created) ? dateFmt.format(new Date(acc.created)) : '–') + (acc.createdBy ? ` von ${acc.createdBy}` : '')],
+  ];
+  $('acc-facts').replaceChildren(...facts.map(([k, v]) => {
+    const div = el('div');
+    const dd = el('dd');
+    if (v instanceof Node) dd.appendChild(v); else dd.textContent = v || '–';
+    div.append(el('dt', null, k), dd);
+    return div;
+  }));
 
   const sessions = data.sessions || [];
   const others = sessions.filter((s) => !s.current);
@@ -1605,48 +1544,6 @@ async function loadAccount() {
   }));
 }
 
-async function addPasskey() {
-  if (!window.MangoPasskey || !MangoPasskey.supported()) {
-    toast('Dieser Browser kann keine Passkeys.', true);
-    return;
-  }
-  const b = $('pk-add');
-  b.disabled = true;
-  try {
-    const { options } = await api('/api/me/passkeys/options', {});
-    let credential;
-    try {
-      credential = await MangoPasskey.create(options);
-    } catch (error) {
-      throw new Error(MangoPasskey.message(error));
-    }
-    await api('/api/me/passkeys/finish', credential);
-    toast('Passkey hinzugefügt.');
-    await loadAccount();
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    b.disabled = false;
-  }
-}
-
-async function removePasskey(k) {
-  const ok = await ask({
-    title: `${k.name || 'Passkey'} entfernen?`,
-    text: 'Mit diesem Passkey kannst du dich danach nicht mehr anmelden.',
-    ok: 'Entfernen',
-    danger: true,
-  });
-  if (!ok) return;
-  try {
-    await api('/api/me/passkeys/remove', { id: k.id });
-    toast('Passkey entfernt.');
-    await loadAccount();
-  } catch (error) {
-    toast(error.message, true);
-  }
-}
-
 async function revokeSession(s, label) {
   try {
     await api('/api/me/sessions/revoke', { id: s.id });
@@ -1657,7 +1554,29 @@ async function revokeSession(s, label) {
   }
 }
 
-$('pk-add').addEventListener('click', addPasskey);
+$('pw-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const next = $('pw-new').value;
+  if (next !== $('pw-confirm').value) {
+    toast('Die beiden neuen Passwörter sind nicht gleich.', true);
+    $('pw-confirm').focus();
+    return;
+  }
+  const b = $('pw-go');
+  b.disabled = true;
+  try {
+    await api('/api/me/password', { current: $('pw-current').value, new: next, code: sixDigits($('pw-code')) });
+    event.target.reset();
+    toast('Passwort geändert. Alle anderen Geräte sind jetzt abgemeldet.');
+    await loadAccount();
+  } catch (error) {
+    toast(error.message, true);
+    $('pw-code').value = '';
+  } finally {
+    b.disabled = false;
+  }
+});
+
 $('sess-others').addEventListener('click', async () => {
   const ok = await ask({ title: 'Alle anderen Geräte abmelden?', text: 'Nur dieses Gerät bleibt angemeldet.', ok: 'Abmelden' });
   if (!ok) return;
@@ -1670,6 +1589,144 @@ $('sess-others').addEventListener('click', async () => {
   }
 });
 
+// --- panel logins (owner + engineer) -------------------------------------------------------------
+
+const STAFF_ROLES = ['owner', 'engineer', 'support'];
+let staffYou = { login: '', role: '' };
+
+// owner: every panel role; engineer: engineer and support.
+function staffRolesFor(mine) {
+  if (mine === 'owner') return STAFF_ROLES;
+  if (mine === 'engineer') return ['engineer', 'support'];
+  return [];
+}
+
+function roleSelect(roles, value) {
+  const select = el('select');
+  for (const r of roles) select.appendChild(new Option(roleLabel(r), r));
+  if (value) select.value = value;
+  return select;
+}
+
+function showSecret(title, password) {
+  $('secret-title').textContent = title;
+  $('secret-value').textContent = password;
+  const dlg = $('secret-dlg');
+  if (typeof dlg.showModal === 'function') dlg.showModal();
+  else window.alert(`${title}: ${password}`);
+}
+$('secret-copy').addEventListener('click', () => copy($('secret-value').textContent));
+$('secret-dlg').addEventListener('close', () => { $('secret-value').textContent = ''; });
+
+async function loadStaff() {
+  const data = await api('/api/staff');
+  staffYou = data.you || staffYou;
+  const logins = (data.logins || []).slice().sort((a, b) => (role(b.role) || {}).level - (role(a.role) || {}).level || a.login.localeCompare(b.login));
+  $('staff-sub').textContent = `${nf.format(logins.length)} ${logins.length === 1 ? 'Zugang' : 'Zugänge'} für das Team-Panel`;
+  const mine = staffRolesFor(staffYou.role || myRole());
+  const sel = $('sf-role');
+  const keep = sel.value;
+  sel.replaceChildren(...mine.map((r) => new Option(roleLabel(r), r)));
+  sel.value = mine.includes(keep) ? keep : 'support';
+
+  $('staff-table').querySelector('tbody').replaceChildren(...logins.map((s) => {
+    const tr = el('tr');
+    const self = s.login === (staffYou.login || (me && me.login));
+    const mayAct = !self && mine.includes(s.role);
+    const name = el('div', 'who');
+    name.append(initial(s.login, s.login), el('span', 'n', s.login));
+    if (self) name.appendChild(el('span', 'tag off', 'du'));
+
+    const chips = el('div', 'chips');
+    chips.appendChild(s.twoFactor ? el('span', 'tag on', '2FA aktiv') : el('span', 'tag old', '2FA fehlt'));
+    if (s.mustChangePassword) chips.appendChild(el('span', 'tag warn', 'Erstanmeldung offen'));
+    if (s.disabled) chips.appendChild(el('span', 'tag old', 'Gesperrt'));
+
+    const acts = el('div', 'acts');
+    if (mayAct) {
+      const pick = roleSelect(mine, s.role);
+      pick.setAttribute('aria-label', `Rolle von ${s.login}`);
+      pick.addEventListener('change', () => staffAction(s, { action: 'role', role: pick.value }, `${s.login} ist jetzt ${roleLabel(pick.value)}.`, null, () => { pick.value = s.role; }));
+      const pw = button('', 'ghost small', 'key', () => staffAction(s, { action: 'reset-password' }, null, {
+        title: `Passwort von ${s.login} zurücksetzen?`,
+        text: `${s.login} bekommt ein neues Start-Passwort und wird überall abgemeldet. Beim nächsten Login wählt ${s.login} ein eigenes Passwort.`,
+        ok: 'Zurücksetzen',
+      }));
+      pw.title = 'Passwort zurücksetzen';
+      pw.setAttribute('aria-label', `Passwort von ${s.login} zurücksetzen`);
+      const tfa = button('', 'ghost small', 'arrow-clockwise', () => staffAction(s, { action: 'reset-2fa' }, `2FA von ${s.login} zurückgesetzt.`, {
+        title: `2FA von ${s.login} zurücksetzen?`,
+        text: `Beim nächsten Login richtet ${s.login} die Authenticator-App neu ein. Nimm das, wenn das Handy verloren gegangen ist.`,
+        ok: 'Zurücksetzen',
+      }));
+      tfa.title = '2FA zurücksetzen';
+      tfa.setAttribute('aria-label', `2FA von ${s.login} zurücksetzen`);
+      const lock = s.disabled
+        ? button('', 'ghost small', 'lock-simple-open', () => staffAction(s, { action: 'enable' }, `${s.login} ist wieder entsperrt.`))
+        : button('', 'ghost small', 'lock-simple', () => staffAction(s, { action: 'disable' }, `${s.login} ist gesperrt.`, {
+          title: `${s.login} sperren?`,
+          text: `${s.login} wird sofort überall abgemeldet und kann sich nicht mehr anmelden, bis du den Zugang wieder entsperrst.`,
+          ok: 'Sperren',
+        }));
+      lock.title = s.disabled ? 'Entsperren' : 'Sperren';
+      lock.setAttribute('aria-label', `${s.login} ${s.disabled ? 'entsperren' : 'sperren'}`);
+      const del = button('', 'ghost small danger', 'trash', () => staffAction(s, { action: 'delete' }, `Zugang ${s.login} gelöscht.`, {
+        title: `Zugang ${s.login} löschen?`,
+        text: `${s.login} wird abgemeldet und der Login verschwindet. Das lässt sich nicht rückgängig machen.`,
+        ok: 'Löschen',
+      }));
+      del.title = 'Löschen';
+      del.setAttribute('aria-label', `Zugang ${s.login} löschen`);
+      acts.append(pick, pw, tfa, lock, del);
+    }
+
+    tr.append(
+      td(name),
+      td(rankTag(s.role)),
+      td(chips),
+      td(validDate(s.lastLogin) ? ago(s.lastLogin) : 'noch nie', validDate(s.lastLogin) ? '' : 'muted'),
+      td(s.createdBy || '–', s.createdBy ? '' : 'muted'),
+      td(acts),
+    );
+    return tr;
+  }));
+}
+
+async function staffAction(s, body, done, confirm, undo) {
+  if (confirm && !(await ask(Object.assign({ danger: true }, confirm)))) { if (undo) undo(); return; }
+  try {
+    const data = await api('/api/staff', Object.assign({ login: s.login }, body));
+    if (data.password) showSecret(`Neues Start-Passwort für ${s.login}`, data.password);
+    else if (done) toast(done);
+    await loadStaff();
+  } catch (error) {
+    toast(error.message, true);
+    if (undo) undo();
+  }
+}
+
+$('staff-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const login = $('sf-login').value.trim().toLowerCase();
+  const body = { action: 'create', login, role: $('sf-role').value };
+  const pw = $('sf-password').value;
+  if (pw) body.password = pw;
+  const b = $('sf-go');
+  b.disabled = true;
+  try {
+    const data = await api('/api/staff', body);
+    event.target.reset();
+    $('sf-role').value = 'support';
+    if (data.password) showSecret(`Start-Passwort für ${login}`, data.password);
+    else toast(`Zugang ${login} angelegt. Gib das Start-Passwort sicher weiter.`);
+    await loadStaff();
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    b.disabled = false;
+  }
+});
+
 // --- audit log ------------------------------------------------------------------------------------
 
 const ACTIONS = {
@@ -1677,26 +1734,34 @@ const ACTIONS = {
   'rank.remove': 'Rang entfernt',
   'rank.set': 'Rang gesetzt (Server)',
   login: 'Angemeldet',
-  'login.account': 'Account im Launcher bestätigt',
-  'login.denied': 'Abgelehnt: nicht im Team',
-  'login.passkey.failed': 'Passkey falsch',
-  'passkey.register.first': 'Ersten Passkey angelegt',
-  'passkey.register.failed': 'Passkey nicht angenommen',
-  'passkey.clone-warning': 'Passkey sieht kopiert aus',
-  'passkey.add': 'Passkey hinzugefügt',
-  'passkey.remove': 'Passkey entfernt',
+  'login.password.failed': 'Falsches Passwort',
+  'login.code.failed': 'Falscher 2FA-Code',
+  'password.set': 'Eigenes Passwort gesetzt',
+  'password.change': 'Passwort geändert',
+  'password.change.failed': 'Passwort ändern fehlgeschlagen',
+  '2fa.setup': '2FA eingerichtet',
   'sessions.revoke': 'Sitzungen beendet',
-  'staff.reset': 'Passkeys zurückgesetzt',
   logout: 'Abgemeldet',
+  'staff.create': 'Zugang angelegt',
+  'staff.reset-password': 'Passwort zurückgesetzt',
+  'staff.reset-2fa': '2FA zurückgesetzt',
+  'staff.role': 'Rolle geändert',
+  'staff.disable': 'Zugang gesperrt',
+  'staff.enable': 'Zugang entsperrt',
+  'staff.delete': 'Zugang gelöscht',
   'role.create': 'Rolle angelegt',
   'role.update': 'Rolle geändert',
   'role.delete': 'Rolle gelöscht',
 };
-const BAD_ACTIONS = ['login.denied', 'login.passkey.failed', 'passkey.register.failed', 'passkey.clone-warning'];
+const BAD_ACTIONS = ['login.password.failed', 'login.code.failed', 'password.change.failed'];
 
-function who(uuid, names) {
-  if (!uuid) return '–';
-  return names[uuid] || shortId(uuid);
+const isUuid = (s) => /^[0-9a-f]{32}$/.test(s || '');
+
+// Actors and targets are login names, or a uuid for in-game rank targets.
+function who(id, names) {
+  if (!id) return '–';
+  if (names[id]) return names[id];
+  return isUuid(id) ? shortId(id) : id;
 }
 
 function auditDetail(entry, names) {
@@ -1709,12 +1774,14 @@ function auditDetail(entry, names) {
   if (d.label) parts.push(d.label);
   if (d.color) parts.push(d.color);
   if (d.name && d.name !== names[entry.target]) parts.push(d.name);
+  if (d.login && d.login !== entry.target) parts.push(d.login);
   if (d.others) parts.push('alle anderen Geräte');
   else if (entry.action === 'sessions.revoke' && d.id) parts.push('ein Gerät');
+  if (d.fails) parts.push(`${d.fails}. Fehlversuch`);
   if (d.error) parts.push(d.error);
   if (d.members !== undefined) parts.push(`${d.members} Mitglieder`);
   for (const [k, v] of Object.entries(d)) {
-    if (['rank', 'role', 'label', 'color', 'name', 'others', 'id', 'error', 'members'].includes(k)) continue;
+    if (['rank', 'role', 'label', 'color', 'name', 'login', 'others', 'id', 'fails', 'error', 'members'].includes(k)) continue;
     if (v !== '' && v !== null && v !== false) parts.push(`${k}: ${v}`);
   }
   return parts.join(' · ');
@@ -1734,11 +1801,11 @@ async function loadAudit() {
     const tr = el('tr');
     const at = validDate(e.at);
     const time = el('span', 'mono', at ? fullFmt.format(at) : '–');
-    const actor = el('span', names[e.actor] ? 'n' : 'mono', who(e.actor, names));
-    if (e.actor) actor.title = dashed(e.actor);
+    const actor = el('span', isUuid(e.actor) && !names[e.actor] ? 'mono' : 'n', who(e.actor, names));
+    if (isUuid(e.actor)) actor.title = dashed(e.actor);
     const other = e.target && e.target !== e.actor;
-    const target = el('span', other && !names[e.target] ? 'mono' : '', other ? who(e.target, names) : (e.target ? 'sich selbst' : '–'));
-    if (e.target) target.title = dashed(e.target);
+    const target = el('span', other && isUuid(e.target) && !names[e.target] ? 'mono' : '', other ? who(e.target, names) : (e.target ? 'sich selbst' : '–'));
+    if (isUuid(e.target)) target.title = dashed(e.target);
     tr.append(
       td(time, 'muted'),
       td(actor),
@@ -1773,6 +1840,13 @@ async function loadSystem() {
 }
 
 // --- start ----------------------------------------------------------------------------------------------
+
+// One of the launcher's wallpapers behind everything, a different one per page load.
+const WALLPAPERS = ['badlands', 'cherry-grove', 'coral-reef', 'dappled-forest-dusk', 'dappled-forest-gold', 'deep-dark',
+  'nether', 'pale-garden', 'sky-islands', 'spring-meadow', 'taiga-aurora', 'trial-chambers'];
+const wall = $('wall');
+wall.addEventListener('load', () => wall.classList.add('in'), { once: true });
+wall.src = `wallpapers/${WALLPAPERS[Math.floor(Math.random() * WALLPAPERS.length)]}-800.webp`;
 
 fillIcons(document);
 panel.dataset.nav = 'closed';

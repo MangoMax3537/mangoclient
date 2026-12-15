@@ -88,7 +88,7 @@ button { font: inherit; color: inherit; }
 .link:hover { color: var(--paper); text-decoration-color: var(--mango); }
 
 /* ---- fields (site.css .search) ---- */
-input[type='text'], input[type='search'], select {
+input[type='text'], input[type='search'], input[type='password'], select {
   min-height: 40px; padding: 0 12px; background: var(--ink-1); border: 1px solid var(--line); border-radius: 0; color: var(--paper);
   font: var(--fs-sm) var(--font-ui); transition: border-color var(--dur) var(--ease);
 }
@@ -353,23 +353,23 @@ input[type='color']::-moz-color-swatch { border: 0; }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: var(--s-5) var(--s-4); }
 .login { --n: var(--notch-l); --fill: var(--ink-1); width: min(480px, 100%); padding: clamp(24px, 5vw, 40px); display: grid; gap: var(--s-4); }
 .login > .brand { margin-bottom: var(--s-2); }
-.login section { display: grid; gap: var(--s-4); }
+.login form { display: grid; gap: var(--s-4); }
 .login h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); font-weight: 800; letter-spacing: -0.03em; }
 .login-lede { color: var(--paper-dim); }
-.login-who { color: var(--paper-dim); }
-.login-who b { color: var(--paper); }
-.code-box { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); background: var(--ink-0); border: 1px solid var(--line); }
-.code-big { font: 500 clamp(1.6rem, 1rem + 4vw, 2.5rem)/1.1 var(--font-mono); letter-spacing: 0.16em; color: var(--paper); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.code-time { height: 2px; background: var(--ink-3); margin-top: calc(-1 * var(--s-4)); }
-.code-time i { display: block; height: 100%; width: 100%; background: var(--mango); transition: width 1s linear; }
-.code-left { font: var(--fs-sm)/1.4 var(--font-mono); color: var(--paper-mute); }
-.waiting { display: flex; align-items: center; gap: 10px; color: var(--paper-mute); font-size: var(--fs-sm); }
-.waiting i { width: 8px; height: 8px; background: var(--mango); animation: blink 1.2s ease-in-out infinite; }
-@keyframes blink { 50% { opacity: 0.25; } }
-.expired { display: grid; justify-items: start; gap: var(--s-3); }
-.expired p { color: var(--tomato); font-weight: 600; }
-#pk-go { width: 100%; }
-#pk-restart { justify-self: start; }
+.login-lede b { color: var(--paper); }
+.login .btn.big { width: 100%; margin-top: var(--s-2); }
+#login-cancel { justify-self: start; }
+.lbl { display: grid; gap: 6px; font-size: var(--fs-sm); font-weight: 500; color: var(--paper-dim); }
+.lbl input, .lbl select { width: 100%; min-height: 44px; font-size: var(--fs-md); }
+.otp { font: 500 1.5rem/1 var(--font-mono) !important; letter-spacing: 0.35em; text-align: center; }
+.qr { justify-self: center; padding: 12px; background: #fff; }
+.qr img { width: 200px; height: 200px; image-rendering: pixelated; }
+.secret { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-3); }
+.secret-label { width: 100%; font-size: var(--fs-sm); color: var(--paper-mute); }
+.secret code { font: 500 var(--fs-md)/1.4 var(--font-mono); letter-spacing: 0.08em; color: var(--paper); overflow-wrap: anywhere; }
+.secret.big { margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); justify-content: space-between; }
+.secret.big code { font-size: var(--fs-lg); letter-spacing: 0.04em; }
+.secret-note { font-size: var(--fs-sm); color: var(--paper-mute) !important; }
 .login-err { min-height: 1.5em; color: var(--tomato); font-size: var(--fs-sm); }
 .login-err:empty { min-height: 0; }
 
@@ -395,8 +395,6 @@ input[type='color']::-moz-color-swatch { border: 0; }
   .card { padding: var(--s-4); }
   .toolbar .field:not(.grow) { flex: 1 1 140px; }
   .toolbar .field:not(.grow) select { width: 100%; }
-  .code-box { padding-left: var(--s-4); }
-  .code-box .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rows li { grid-template-columns: auto minmax(0, 1fr); }
   .rows li > .btn { grid-column: 2; justify-self: start; }
   .toast { left: var(--s-4); right: var(--s-4); bottom: var(--s-4); }
@@ -412,3 +410,55 @@ input[type='color']::-moz-color-swatch { border: 0; }
 /* activity: the daily line in leaf green, a short note above the cohort table */
 .chart .l3 { fill: none; stroke: var(--leaf); stroke-width: 1.25; opacity: 0.9; }
 .card-note { color: var(--paper-mute); font-size: var(--fs-sm); margin: -4px 0 12px; max-width: 60ch; }
+
+/* ---- account + logins ---- */
+.facts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: var(--s-4); margin: 0; }
+.facts-list div { border-left: 2px solid var(--line); padding-left: var(--s-3); min-width: 0; }
+.facts-list dt { color: var(--paper-mute); font-size: var(--fs-sm); }
+.facts-list dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.pw-form, .staff-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--s-3) var(--s-4); align-items: end; }
+.pw-actions { display: flex; align-items: end; }
+.pw-actions .btn { min-height: 44px; }
+.staff-new { margin-top: var(--s-5); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag.warn { border-color: color-mix(in srgb, var(--mango) 50%, var(--line)); color: var(--mango); }
+#staff-table .acts { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+#staff-table .acts select { margin-right: var(--s-2); }
+#staff-table .who .tag { margin-left: 2px; }
+
+/* ---- the wallpaper: fixed behind everything, blurred and darkened (site.css .docs-wall) ---- */
+.wall { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: var(--ink-0); }
+.wall img { width: 100%; height: 100%; object-fit: cover; filter: blur(18px) saturate(1.1); transform: scale(1.08); opacity: 0; transition: opacity var(--dur-slow) var(--ease); }
+.wall img.in { opacity: 1; }
+.wall::after { content: ''; position: absolute; inset: 0; background: rgba(11, 12, 14, 0.74); transition: background var(--dur-slow) var(--ease); }
+body:has(#login:not([hidden])) .wall::after { background: rgba(11, 12, 14, 0.56); }
+body { background: transparent; }
+html { background: var(--ink-0); }
+
+/* ---- every box slightly see-through and blurred, like the website's download page ---- */
+:root { --glass-blur: blur(14px) saturate(1.15); }
+.card, .tile, .tbl-box, .side, .person, .rows .ic, .tip, .toast, .secret.big,
+input[type='text'], input[type='search'], input[type='password'], select, input[type='color'] {
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.card { background: color-mix(in srgb, var(--ink-1) 62%, transparent); border-color: rgba(255, 255, 255, 0.06); }
+.nb { --fill: color-mix(in srgb, var(--ink-1) 62%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.server-card { --fill: color-mix(in srgb, var(--ink-1) 62%, transparent); }
+.login { --fill: color-mix(in srgb, var(--ink-1) 70%, transparent); }
+.dlg { --fill: color-mix(in srgb, var(--ink-2) 80%, transparent); }
+.tile { background: color-mix(in srgb, var(--ink-1) 55%, transparent); padding: var(--s-3) var(--s-4); }
+.tbl-box { background: color-mix(in srgb, var(--ink-1) 58%, transparent); border: 1px solid rgba(255, 255, 255, 0.06); padding: 0 var(--s-4); }
+.card .tbl-box { background: transparent; border: 0; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 1px solid var(--line); }
+.tbl tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+.side { background: color-mix(in srgb, var(--ink-0) 45%, transparent); }
+.side button:hover, .side button[aria-current='page'] { background: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+.person { background: color-mix(in srgb, var(--ink-1) 62%, transparent); }
+.rows .ic { background: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+input[type='text'], input[type='search'], input[type='password'], input[type='color'] { background-color: color-mix(in srgb, var(--ink-0) 55%, transparent); }
+select { background-color: color-mix(in srgb, var(--ink-0) 55%, transparent); }
+.btn:not(.accent):not(.ghost) { background: color-mix(in srgb, var(--ink-3) 70%, transparent); }
+.btn:not(.accent):not(.ghost):hover { background: color-mix(in srgb, var(--ink-4) 80%, transparent); }
+.tip { background: color-mix(in srgb, var(--ink-3) 82%, transparent); }
+.toast { background: color-mix(in srgb, var(--ink-3) 85%, transparent); }
+.barrow .track, .chart .grid line { opacity: 0.9; }
+@media (max-width: 899px) { .side { background: color-mix(in srgb, var(--ink-1) 82%, transparent); } }
