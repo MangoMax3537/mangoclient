@@ -535,3 +535,8 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.92em; font-varian
 /* GitHub button: mango, notched, vertically centred on the right of the people block */
 .gh-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-wrap: wrap; }
 .gh-head > .btn { flex: none; }
+/* sub page head: just the name and what it is */
+.page-head { max-width: 50rem; }
+.page-head h1 { font-size: var(--fs-hero); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.page-head p { margin-top: var(--s-5); font-size: var(--fs-lg); line-height: 1.55; color: var(--paper-dim); }
+.page-head + .split, .page-head + .cols { margin-top: var(--s-8); }

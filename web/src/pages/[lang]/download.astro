@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import SectionHead from '../../components/SectionHead.astro';
+import PageHead from '../../components/PageHead.astro';
 import Downloads from '../../components/Downloads.astro';
 import { t, release, fmtDate, langPaths, SITE, type Lang } from '../../lib/site';
 export const getStaticPaths = langPaths;
@@ -11,7 +11,7 @@ const jsonLd = [{ '@context': 'https://schema.org', '@type': 'SoftwareApplicatio
 <Base lang={lang} path={`/${lang}/download/`} current="download" title={`${t(lang, 'nav.download')} MangoClient ${release.version} · Windows, macOS, Linux`} description={t(lang, 'dl.lede', { version: release.version, date: fmtDate(release.published, lang) })} jsonLd={jsonLd}>
   <section class="sec page-top" id="download" aria-labelledby="dl-title">
     <div class="wrap">
-      <SectionHead level={1} id="dl-title" icon="download-simple" kicker={t(lang, 'dl.kicker')} title={t(lang, 'dl.title')} lede={lede} />
+      <PageHead id="dl-title" title={t(lang, 'nav.download')} text={lede} />
       <Downloads lang={lang} />
     </div>
   </section>

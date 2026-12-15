@@ -42,7 +42,7 @@
   "launcher.f5.d": "Live-Ping und Schnellbeitritt, Welt-Backups, Snapshots vor Änderungen, Logs zum Teilen über mclo.gs.",
   "accounts.kicker": "Accounts und Cosmetics",
   "accounts.title": "Mehrere Accounts, nur einen Klick auseinander.",
-  "accounts.lede": "Microsoft- und Offline-Accounts liegen nebeneinander. Wechsel ohne Neustart, änder deinen Skin mit 3D-Vorschau und such dir das MangoConfig-Cape, Flügel und einen Hut aus, die jeder auf MangoClient sieht.",
+  "accounts.lede": "Microsoft- und Offline-Accounts liegen nebeneinander, gewechselt wird ohne Neustart. Skins änderst du mit 3D-Vorschau, und die MangoConfig-Capes, -Flügel und -Hüte, die du auswählst, sieht jeder auf MangoClient.",
   "accounts.shotAlt": "Cosmetics in MangoClient: eine 3D-Figur mit Ember-Cape, Flügeln und Heiligenschein, die Skin-Library und die Mango-Capes.",
   "accounts.shotCaption": "Cosmetics: Skins, Mojang-Capes und die Capes, Flügel und Hüte von MangoConfig in 3D.",
   "accounts.f1.t": "Microsoft-Anmeldung im eigenen Fenster",
@@ -98,7 +98,7 @@
   "perf.ram.r5": "mehr als 48 GB",
   "priv.kicker": "Datenschutz und Sicherheit",
   "priv.title": "Keine Werbung, keine verkauften Daten, und eine kopierte Account-Datei bringt niemandem was.",
-  "priv.lede": "MangoClient ist kostenlos, hat keine Werbung und du brauchst zum Installieren keinen Account. Was er speichert und sendet, steht hier und in der Doku.",
+  "priv.lede": "Keine Werbung, keine verkauften Daten, kein Account zum Installieren. Hier steht, was der Launcher speichert und sendet.",
   "priv.tokT": "Dein Microsoft-Login",
   "priv.tok1": "Gespeichert wird nur das Refresh-Token von Microsoft, verschlüsselt mit XChaCha20-Poly1305. Der Key ist zufällig, wird auf deinem Gerät erzeugt und liegt nur im Keystore deines Systems: Windows Credential Manager, macOS-Schlüsselbund oder Secret Service unter Linux.",
   "priv.tok2": "Eine accounts.json, die jemand auf einen anderen PC kopiert, ist deshalb nicht lesbar. Gibt es keinen Keystore, wird gar nichts gespeichert, und der Login gilt nur, bis du den Launcher schließt.",
@@ -107,7 +107,7 @@
   "priv.more": "Womit sich der Launcher verbindet",
   "dl.kicker": "Download",
   "dl.title": "Such dir deinen Download aus.",
-  "dl.lede": "Version {version}, erschienen am {date}. Kostenlos, ohne Anmeldung. Dateinamen und Größen kommen direkt aus dem GitHub-Release.",
+  "dl.lede": "MangoClient {version}, erschienen am {date}, für Windows, macOS und Linux. Kostenlos, ohne Anmeldung. Dateinamen und Größen kommen direkt aus dem GitHub-Release.",
   "dl.mine": "dein System",
   "dl.win.req": "Windows 10 und 11, 64 Bit",
   "dl.mac.req": "macOS 11 oder neuer",
@@ -180,5 +180,10 @@
   "gh.l.title": "Weitere Infos",
   "gh.l.codeLink": "Open Source",
   "gh.l.siteLink": "Quellcode",
-  "foot.rights": "Unter MIT-Lizenz."
+  "foot.rights": "Unter MIT-Lizenz.",
+  "launcher.about": "MangoClient ist eine Desktop-App für Windows, macOS und Linux, die Minecraft: Java Edition für dich installiert und startet. Jedes Setup bekommt sein eigenes Profil mit eigener Version, eigenem Loader, eigenen Mods und eigenem RAM. Mods, Modpacks und Shader holst du direkt von Modrinth, du loggst dich mit Microsoft ein oder spielst offline, und um Java kümmert sich der Launcher selbst.",
+  "accounts.name": "Accounts und Cosmetics",
+  "perf.name": "Java und RAM",
+  "priv.name": "Datenschutz und Sicherheit",
+  "mc.about": "MangoConfig ist die Fabric-Mod, die mit MangoClient kommt. Der Launcher packt sie von selbst in deine Fabric- und Quilt-Profile. Im Spiel drückst du Rechts-Shift und bekommst das Menü des Launchers direkt über Minecraft: Module wie Zoom und Freelook, ein HUD, das du selbst platzierst, Cosmetics, Skins und Account-Wechsel, dazu Titel-, Pause- und Ladebildschirm von MangoClient."
 }

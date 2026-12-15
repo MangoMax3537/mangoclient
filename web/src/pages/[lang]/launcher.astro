@@ -1,16 +1,17 @@
 ---
 import Base from '../../layouts/Base.astro';
 import SectionHead from '../../components/SectionHead.astro';
+import PageHead from '../../components/PageHead.astro';
 import FeatureList from '../../components/FeatureList.astro';
 import { t, shot, release, langPaths, type Lang } from '../../lib/site';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
 const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], ['perf.ram.r3', '4 GB'], ['perf.ram.r4', '5 GB'], ['perf.ram.r5', '6 GB']];
 ---
-<Base lang={lang} path={`/${lang}/launcher/`} current="launcher" title={`${t(lang, 'launcher.title')} · MangoClient`} description={t(lang, 'launcher.lede')}>
+<Base lang={lang} path={`/${lang}/launcher/`} current="launcher" title={`${t(lang, 'nav.launcher')} · MangoClient`} description={t(lang, 'launcher.about')}>
   <section class="sec page-top" id="launcher" aria-labelledby="launcher-title">
     <div class="wrap">
-      <SectionHead level={1} id="launcher-title" icon="squares-four" kicker={t(lang, 'launcher.kicker')} title={t(lang, 'launcher.title')} lede={t(lang, 'launcher.lede')} />
+      <PageHead id="launcher-title" title={t(lang, 'nav.launcher')} text={t(lang, 'launcher.about')} />
       <div class="split">
         <FeatureList lang={lang} base="launcher" icons={['stack', 'list-checks', 'file', 'package', 'hard-drives']} />
         <figure class="shot"><Fragment set:html={shot(lang, 'discover', t(lang, 'launcher.shotAlt'))} /><figcaption>{t(lang, 'launcher.shotCaption')} <a class="link" href={`/${lang}/docs/content/`}>{t(lang, 'nav.docs')}</a></figcaption></figure>
@@ -19,7 +20,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
   </section>
   <section class="sec" id="accounts" aria-labelledby="accounts-title">
     <div class="wrap">
-      <SectionHead id="accounts-title" icon="users" kicker={t(lang, 'accounts.kicker')} title={t(lang, 'accounts.title')} lede={t(lang, 'accounts.lede')} />
+      <SectionHead id="accounts-title" title={t(lang, 'accounts.name')} lede={t(lang, 'accounts.lede')} />
       <div class="split flip">
         <figure class="shot"><Fragment set:html={shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'))} /><figcaption>{t(lang, 'accounts.shotCaption')}</figcaption></figure>
         <FeatureList lang={lang} base="accounts" icons={['microsoft-outlook-logo', 'user', 't-shirt']} />
@@ -28,7 +29,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
   </section>
   <section class="sec" id="performance" aria-labelledby="perf-title">
     <div class="wrap">
-      <SectionHead id="perf-title" icon="cpu" kicker={t(lang, 'perf.kicker')} title={t(lang, 'perf.title')} lede={t(lang, 'perf.lede')} />
+      <SectionHead id="perf-title" title={t(lang, 'perf.name')} lede={t(lang, 'perf.lede')} />
       <div class="cols">
         <div><h3>{t(lang, 'perf.javaT')}</h3><p>{t(lang, 'perf.java1')}</p><p>{t(lang, 'perf.java2')}</p></div>
         <div><h3>{t(lang, 'perf.ramT')}</h3><p>{t(lang, 'perf.ram1')}</p>
@@ -40,7 +41,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
   </section>
   <section class="sec" id="privacy" aria-labelledby="priv-title">
     <div class="wrap">
-      <SectionHead id="priv-title" icon="lock-key" kicker={t(lang, 'priv.kicker')} title={t(lang, 'priv.title')} lede={t(lang, 'priv.lede')} />
+      <SectionHead id="priv-title" title={t(lang, 'priv.name')} lede={t(lang, 'priv.lede')} />
       <div class="cols">
         <div><h3>{t(lang, 'priv.tokT')}</h3><p>{t(lang, 'priv.tok1')}</p><p>{t(lang, 'priv.tok2')}</p></div>
         <div><h3>{t(lang, 'priv.pingT')}</h3><p>{t(lang, 'priv.ping1')}</p>

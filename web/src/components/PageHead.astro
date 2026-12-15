@@ -1,0 +1,6 @@
+---
+// The top of a sub page: its name as the one h1, and a few plain sentences on what it is. No kicker, no slogan.
+interface Props { id: string; title: string; text: string }
+const { id, title, text } = Astro.props;
+---
+<div class="page-head"><h1 id={id}>{title}</h1><p set:html={text} /></div>
