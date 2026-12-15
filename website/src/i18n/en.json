@@ -174,10 +174,10 @@
   "gh.people": "Contributors",
   "gh.bug": "Found a bug?",
   "gh.bugLink": "Open an issue on GitHub",
-  "gh.l.code": "Open source",
-  "gh.l.codeD": "MangoClient and MangoConfig are open source under the MIT licence.",
-  "gh.l.assets": "Assets",
-  "gh.l.assetsD": "The MangoClient logo, the wallpapers and the cosmetics are ours, all rights reserved. Loader and brand logos belong to their projects.",
-  "gh.l.site": "This website",
-  "gh.l.siteD": "Plain HTML built from the same repository, MIT licensed like the launcher. Fonts: Bricolage Grotesque, Inter and JetBrains Mono (SIL Open Font License). Icons: Phosphor (MIT) and Simple Icons (CC0). Nothing is loaded from other sites except the latest release info from GitHub."
+  "gh.l.code": "MangoClient and MangoConfig are {link} and licensed under MIT.",
+  "gh.l.assets": "MangoClient's logo, wallpapers and cosmetics are ours, all rights reserved.",
+  "gh.l.site": "This website is plain HTML, built by a small Node script. Its {link} is licensed under MIT.",
+  "gh.l.title": "Other information",
+  "gh.l.codeLink": "open source",
+  "gh.l.siteLink": "source code"
 }

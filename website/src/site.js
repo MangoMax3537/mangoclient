@@ -113,11 +113,14 @@
   if (wall) {
     const list = JSON.parse(wall.dataset.walls);
     const last = localStorage.getItem('mango-wall');
-    const pool = list.filter(([f]) => f !== last);
+    const at = Number(localStorage.getItem('mango-wall-at') || 0);
+    // a new picture only when the last change is at least 30 s old; quick reloads keep the current one
+    const keep = last && Date.now() - at < 30000 && list.some(([f]) => f === last);
+    const pool = keep ? list.filter(([f]) => f === last) : list.filter(([f]) => f !== last);
     const [file, label] = pool[Math.floor(Math.random() * pool.length)];
     wall.srcset = `/assets/wallpapers/${file}-800.webp 800w, /assets/wallpapers/${file}.webp 1920w`;
     wall.src = `/assets/wallpapers/${file}.webp`;
-    localStorage.setItem('mango-wall', file);
+    if (!keep) { localStorage.setItem('mango-wall', file); localStorage.setItem('mango-wall-at', String(Date.now())); }
     const nm = $('[data-wall-name]');
     if (nm) nm.textContent = nm.dataset.tpl.replace('{name}', label);
   }

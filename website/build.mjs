@@ -298,11 +298,12 @@ ${releaseData(lang)}
 </div>
 <ul class="avatars" aria-label="${esc(t(lang, 'gh.people'))}">${contributors.map((c) => `<li><a href="${c.url}" data-name="${esc(c.login)}" aria-label="${esc(c.login)}"><img src="${c.avatar}" width="56" height="56" alt=""></a></li>`).join('')}</ul>
 <p class="gh-bug">${icon('bug')}${t(lang, 'gh.bug')} <a class="link" href="${LINKS.issues}">${t(lang, 'gh.bugLink')}</a></p>
-<dl class="legal">
-<div><dt>${t(lang, 'gh.l.code')}</dt><dd>${t(lang, 'gh.l.codeD')} <a class="link" href="${LINKS.github}/blob/master/LICENSE">LICENSE</a></dd></div>
-<div><dt>${t(lang, 'gh.l.assets')}</dt><dd>${t(lang, 'gh.l.assetsD')}</dd></div>
-<div><dt>${t(lang, 'gh.l.site')}</dt><dd>${t(lang, 'gh.l.siteD')}</dd></div>
-</dl>
+<div class="legal">
+<h3>${t(lang, 'gh.l.title')}</h3>
+<p>${t(lang, 'gh.l.code', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.codeLink')}</a>` })}</p>
+<p>${t(lang, 'gh.l.assets')}</p>
+<p>${t(lang, 'gh.l.site', { link: `<a href="${LINKS.github}/tree/master/website">${t(lang, 'gh.l.siteLink')}</a>` })}</p>
+</div>
 </div>
 </section>`;
   return shell(lang, '', path, t(lang, 'meta.title'), t(lang, 'meta.description'), hero + '\n' + key + '\n' + gh,
