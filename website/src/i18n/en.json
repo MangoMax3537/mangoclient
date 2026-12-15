@@ -175,7 +175,7 @@
   "gh.bug": "Found a bug?",
   "gh.bugLink": "Open an issue on GitHub",
   "gh.l.code": "MangoClient and MangoConfig are {link} and licensed under MIT.",
-  "gh.l.assets": "MangoClient's logo, wallpapers and cosmetics are ours, all rights reserved.",
+  "gh.l.assets": "MangoClient's logo and wallpapers are ours, all rights reserved. The cosmetics are MIT licensed like the code, so anyone can use them.",
   "gh.l.site": "This website is plain HTML, built by a small Node script. Its {link} is licensed under MIT.",
   "gh.l.title": "Other information",
   "gh.l.codeLink": "open source",

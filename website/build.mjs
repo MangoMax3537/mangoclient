@@ -171,7 +171,10 @@ function markNames(html) {
   }
   return html.slice(0, a) + parts.join('') + html.slice(b);
 }
-const page = (file, html) => { html = markNames(html); const f = join(OUT, file); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); };
+// links to other sites open in a new tab (owner); file downloads from the release stay in place so no empty tab is left behind
+const newTab = (html) => html.replace(/<a ([^>]*?)href="(https?:\/\/[^"]+)"([^>]*)>/g, (m, a, href, b) =>
+  /\/releases\/download\//.test(href) || /target=/.test(a + b) ? m : `<a ${a}href="${href}"${b} target="_blank" rel="noopener">`);
+const page = (file, html) => { html = newTab(markNames(html)); const f = join(OUT, file); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html); };
 
 // ---------------------------------------------------------------------------------------------------- home
 const OS = { windows: 'windows-logo', mac: 'apple-logo', linux: 'linux-logo' };
