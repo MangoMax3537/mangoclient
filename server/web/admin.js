@@ -943,6 +943,18 @@ Object.assign(I18N.de, {
   'roles.downOf': '{name} nach unten',
   'roles.ordered': 'Reihenfolge gespeichert.',
   'cp.sv': 'Sättigung und Helligkeit',
+  'mp.label': 'Mango der Rolle',
+  'mango.crimson': 'Karmesin',
+  'mango.coral': 'Koralle',
+  'mango.bronze': 'Bronze',
+  'mango.lime': 'Limette',
+  'mango.emerald': 'Smaragd',
+  'mango.teal': 'Petrol',
+  'mango.cyan': 'Cyan',
+  'mango.indigo': 'Indigo',
+  'mango.magenta': 'Magenta',
+  'mango.rose': 'Rosé',
+  'mango.silver': 'Silber',
   'srv.searchPh': 'Server suchen',
   'box.hiddenCols': 'Ausgeblendet: {names}. Klick zeigt alle Spalten.',
   'durS.d': '{d} T {h} h',
@@ -1020,6 +1032,18 @@ Object.assign(I18N.en, {
   'roles.downOf': 'Move {name} down',
   'roles.ordered': 'Order saved.',
   'cp.sv': 'Saturation and brightness',
+  'mp.label': 'The role\'s mango',
+  'mango.crimson': 'Crimson',
+  'mango.coral': 'Coral',
+  'mango.bronze': 'Bronze',
+  'mango.lime': 'Lime',
+  'mango.emerald': 'Emerald',
+  'mango.teal': 'Teal',
+  'mango.cyan': 'Cyan',
+  'mango.indigo': 'Indigo',
+  'mango.magenta': 'Magenta',
+  'mango.rose': 'Rose',
+  'mango.silver': 'Silver',
   'srv.searchPh': 'Search servers',
   'box.hiddenCols': 'Hidden: {names}. Click to see all columns.',
   'durS.d': '{d} d {h} h',
@@ -1297,6 +1321,7 @@ const MESSAGES_DE = {
   'name: 1 to 24 characters': 'Name: 1 bis 24 Zeichen.',
   'name: letters, digits and simple signs only': 'Name: nur Buchstaben, Ziffern und einfache Zeichen.',
   'colour: #rrggbb': 'Farbe als Hex-Wert wie #ffad32.',
+  'mango: pick one of the palette': 'Wähl eine der Mangos aus.',
   'no such role': 'Diese Rolle gibt es nicht.',
   'built-in roles stay as they are': 'Feste Rollen lassen sich nicht ändern.',
   'owner stays on top': 'Owner bleibt ganz oben.',
@@ -1497,66 +1522,23 @@ function setMeta(data) {
   }
 }
 
-// the rank mango: the hand-painted one for the built-in roles; every other
-// role gets the mod's two-layer mango drawn here: the grey body tinted with
-// the role colour, then the leaf on top. Cached per colour as a data: URL.
+// the rank mango: every role has a hand-painted one (/mango-<role.mango>.png);
+// built-in roles use their own id, custom roles one of the 11 palette mangos.
 const PAINTED = ['owner', 'engineer', 'support', 'mangoplus'];
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-let mangoParts = null;
-const mangoCache = new Map();
+let mangoPalette = [];
 
-function loadMangoParts() {
-  if (!mangoParts) {
-    mangoParts = Promise.all(['/mango-body.png', '/mango-leaf.png'].map((src) => new Promise((resolve, reject) => {
-      const img = new Image();
-      img.addEventListener('load', () => resolve(img), { once: true });
-      img.addEventListener('error', reject, { once: true });
-      img.src = src;
-    })));
-  }
-  return mangoParts;
+function mangoOf(id) {
+  const r = role(id);
+  if (r && r.mango) return r.mango;
+  return PAINTED.includes(id) ? id : 'member';
 }
 
-function tintedMango(color) {
-  const key = (color || '#a19e95').toLowerCase();
-  if (mangoCache.has(key)) return mangoCache.get(key);
-  const made = loadMangoParts().then(([body, leaf]) => {
-    const c = document.createElement('canvas');
-    c.width = 16;
-    c.height = 16;
-    const x = c.getContext('2d');
-    x.imageSmoothingEnabled = false;
-    x.drawImage(body, 0, 0);
-    x.globalCompositeOperation = 'multiply';
-    x.fillStyle = key;
-    x.fillRect(0, 0, 16, 16);
-    x.globalCompositeOperation = 'destination-in';
-    x.drawImage(body, 0, 0);
-    x.globalCompositeOperation = 'source-over';
-    x.drawImage(leaf, 0, 0);
-    return c.toDataURL('image/png');
-  });
-  mangoCache.set(key, made);
-  return made;
-}
-
-// sets an <img> to the mango in this colour (instantly when it was drawn before)
-function paintMango(img, color) {
-  img.dataset.color = color;
-  tintedMango(color).then((url) => { if (img.dataset.color === color) img.src = url; }).catch(() => {});
-}
-
-function mango(id, size, color) {
+// a mango by role id, or by palette id with { file }
+function mango(id, size, file) {
   const img = el('img', 'mango' + (size ? ' ' + size : ''));
   img.alt = '';
   img.setAttribute('aria-hidden', 'true');
-  if (PAINTED.includes(id) && !color) {
-    img.classList.add('painted');
-    img.src = '/mango-' + id + '.png';
-    return img;
-  }
-  img.src = BLANK;
-  paintMango(img, color || roleColor(id));
+  img.src = '/mango-' + (file || mangoOf(id)) + '.png';
   return img;
 }
 
@@ -3318,6 +3300,7 @@ let rolesList = [];
 async function loadRoles() {
   try {
     const data = await api('/api/roles');
+    if (Array.isArray(data.palette)) mangoPalette = data.palette;
     const byId = new Map((data.roles || []).map((r) => [r.id, r]));
     rolesList = roleMeta.order.map((id) => byId.get(id)).filter(Boolean);
     for (const r of data.roles || []) if (!rolesList.includes(r)) rolesList.push(r);
@@ -3375,7 +3358,7 @@ function roleRow(r, i, order) {
   grip.setAttribute('aria-hidden', 'true');
 
   const sw = el('span', 'ic');
-  sw.appendChild(PAINTED.includes(r.id) ? mango(r.id, 'lg') : mango(r.id, 'lg', r.color));
+  sw.appendChild(mango(r.id, 'lg', r.mango));
   const what = el('div', 'what');
   const title = el('b', null, r.label);
   title.style.setProperty('--rank', r.color);
@@ -3383,7 +3366,8 @@ function roleRow(r, i, order) {
   const meta = el('span', 'role-meta');
   const swatch = el('i', 'swatch');
   swatch.style.setProperty('--rank', r.color);
-  meta.append(swatch, document.createTextNode(`${r.color} · ${t('roles.members', { n: r.members || 0, f: nf.format(r.members || 0) })}`));
+  swatch.title = r.color;
+  meta.append(swatch, document.createTextNode(t('roles.members', { n: r.members || 0, f: nf.format(r.members || 0) })));
   what.append(title, meta);
 
   const acts = el('div', 'acts');
@@ -3459,194 +3443,66 @@ async function saveOrder(ids) {
   await refreshRanks(true);
 }
 
-// --- colour picker for roles ----------------------------------------------------------------------
+// --- mango picker for roles -------------------------------------------------------------------------
 //
-// A swatch button that opens a small glass popover: preset colours, a
-// saturation/brightness square, a hue slider, the hex field and the mango.
+// Custom roles pick one of the 11 hand-painted mangos; each has its own name
+// colour. A grid of buttons (arrow keys move, Enter or Space picks) and a
+// preview: the mango and the role's name in that colour.
 
-const PRESETS = ['#ff5c5c', '#ff7a59', '#f5e663', '#a3e635', '#34d399', '#3ecfcf', '#38bdf8', '#8a7dff', '#e86bff', '#ff6fa8', '#c9a27e', '#94a3b8'];
-const HEX = /^#[0-9a-f]{6}$/i;
-
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function rgbToHex(r, g, b) {
-  return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-}
-function rgbToHsv(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  let h = 0;
-  if (d) {
-    if (max === r) h = ((g - b) / d) % 6;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    h *= 60;
-    if (h < 0) h += 360;
-  }
-  return [h, max ? d / max : 0, max];
-}
-function hsvToHex(h, s, v) {
-  const f = (n) => {
-    const k = (n + h / 60) % 6;
-    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
-  };
-  return rgbToHex(f(5) * 255, f(3) * 255, f(1) * 255);
-}
-
-function colorPicker(start, onChange) {
-  let hex = HEX.test(start) ? start.toLowerCase() : '#ff6fa8';
-  let [h, s, v] = rgbToHsv(...hexToRgb(hex));
-
-  const wrap = el('div', 'cp');
-  const swatch = el('button', 'cp-swatch');
-  swatch.type = 'button';
-  swatch.setAttribute('aria-haspopup', 'dialog');
-  swatch.setAttribute('aria-expanded', 'false');
-  swatch.setAttribute('aria-label', t('roles.pick'));
-  const swatchMango = mango('', 'lg', hex);
-  const swatchHex = el('span', 'cp-hex-label', hex);
-  swatch.append(swatchMango, swatchHex, icon('caret-down'));
-
-  const pop = el('div', 'cp-pop');
-  pop.hidden = true;
-  pop.setAttribute('role', 'dialog');
-  pop.setAttribute('aria-label', t('roles.pick'));
-
-  const presets = el('div', 'cp-presets');
-  for (const c of PRESETS) {
-    const b = el('button', 'cp-preset');
+function mangoPicker(start, nameInput) {
+  const palette = mangoPalette.length ? mangoPalette : [{ id: start || 'crimson', color: '#ff6fa8' }];
+  let current = palette.some((p) => p.id === start) ? start : palette[0].id;
+  const wrap = el('div', 'mp');
+  const grid = el('div', 'mp-grid');
+  grid.setAttribute('role', 'radiogroup');
+  grid.setAttribute('aria-label', t('mp.label'));
+  const buttons = palette.map((p) => {
+    const b = el('button', 'mp-pick');
     b.type = 'button';
-    b.style.setProperty('--c', c);
-    b.setAttribute('aria-label', c);
-    b.title = c;
-    b.addEventListener('click', () => set(c, true));
-    presets.appendChild(b);
-  }
-
-  const sv = el('div', 'cp-sv');
-  sv.tabIndex = 0;
-  sv.setAttribute('role', 'slider');
-  sv.setAttribute('aria-label', t('cp.sv'));
-  const svThumb = el('span', 'cp-thumb');
-  sv.appendChild(svThumb);
-
-  const hue = el('input', 'cp-hue');
-  hue.type = 'range';
-  hue.min = '0';
-  hue.max = '359';
-  hue.setAttribute('aria-label', t('cp.hue'));
-
-  const field = el('input', 'cp-field hex');
-  field.type = 'text';
-  field.maxLength = 7;
-  field.spellcheck = false;
-  field.setAttribute('aria-label', t('roles.hex'));
-  const preview = mango('', 'xl', hex);
-  const foot = el('div', 'cp-foot');
-  foot.append(preview, field);
-  pop.append(presets, sv, hue, foot);
-  wrap.append(swatch);
-
-  function draw(fromField) {
-    sv.style.setProperty('--hue', String(Math.round(h)));
-    svThumb.style.left = `${s * 100}%`;
-    svThumb.style.top = `${(1 - v) * 100}%`;
-    sv.setAttribute('aria-valuetext', t('cp.svValue', { s: Math.round(s * 100), v: Math.round(v * 100) }));
-    hue.value = String(Math.round(h));
-    if (!fromField) field.value = hex;
-    field.classList.remove('bad');
-    field.removeAttribute('aria-invalid');
-    swatchHex.textContent = hex;
-    paintMango(swatchMango, hex);
-    paintMango(preview, hex);
-    onChange(hex);
-  }
-  function set(c, keepHsv) {
-    hex = c.toLowerCase();
-    if (keepHsv !== 'hsv') [h, s, v] = rgbToHsv(...hexToRgb(hex));
-    draw(keepHsv === 'field');
-  }
-  function fromHsv() {
-    hex = hsvToHex(h, s, v);
-    draw(false);
-  }
-
-  const pick = (event) => {
-    const r = sv.getBoundingClientRect();
-    s = Math.min(1, Math.max(0, (event.clientX - r.left) / r.width));
-    v = 1 - Math.min(1, Math.max(0, (event.clientY - r.top) / r.height));
-    fromHsv();
-  };
-  sv.addEventListener('pointerdown', (event) => {
-    sv.setPointerCapture(event.pointerId);
-    sv.focus();
-    pick(event);
+    b.dataset.id = p.id;
+    b.setAttribute('role', 'radio');
+    b.title = t('mango.' + p.id);
+    b.setAttribute('aria-label', t('mango.' + p.id));
+    b.style.setProperty('--rank', p.color);
+    b.appendChild(mango('', 'pick', p.id));
+    b.addEventListener('click', () => select(p.id, true));
+    return b;
   });
-  sv.addEventListener('pointermove', (event) => { if (sv.hasPointerCapture(event.pointerId)) pick(event); });
-  sv.addEventListener('keydown', (event) => {
-    const step = event.shiftKey ? 0.1 : 0.02;
-    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
-    const m = moves[event.key];
-    if (!m) return;
+  grid.append(...buttons);
+
+  const preview = el('div', 'mp-preview');
+  const previewMango = mango('', 'lg', current);
+  const previewName = el('b', 'ranked');
+  preview.append(previewMango, previewName, el('span', 'mp-name'));
+
+  function select(id, focus) {
+    current = id;
+    const p = palette.find((x) => x.id === id) || palette[0];
+    for (const b of buttons) {
+      const on = b.dataset.id === id;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    }
+    previewMango.src = '/mango-' + p.id + '.png';
+    previewName.style.setProperty('--rank', p.color);
+    previewName.textContent = (nameInput.value.trim() || t('roles.namePh'));
+    preview.lastChild.textContent = t('mango.' + p.id);
+  }
+
+  grid.addEventListener('keydown', (event) => {
+    const i = buttons.findIndex((b) => b.dataset.id === current);
+    const cols = Math.max(1, Math.round(grid.clientWidth / (buttons[0].offsetWidth + 6)));
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -i, End: buttons.length - 1 - i }[event.key];
+    if (step === undefined) return;
     event.preventDefault();
-    s = Math.min(1, Math.max(0, s + m[0]));
-    v = Math.min(1, Math.max(0, v + m[1]));
-    fromHsv();
+    const next = Math.max(0, Math.min(buttons.length - 1, i + step));
+    select(buttons[next].dataset.id, true);
   });
-  hue.addEventListener('input', () => { h = Number(hue.value); fromHsv(); });
-  field.addEventListener('input', () => {
-    let c = field.value.trim();
-    if (!c.startsWith('#')) c = '#' + c;
-    if (HEX.test(c)) set(c, 'field');
-    else {
-      field.classList.add('bad');
-      field.setAttribute('aria-invalid', 'true');
-    }
-  });
-
-  // the popover lives on <body> (the glass boxes clip what sticks out of them)
-  const outside = (event) => { if (!wrap.contains(event.target) && !pop.contains(event.target)) close(false); };
-  function place() {
-    const r = swatch.getBoundingClientRect();
-    const h = pop.offsetHeight;
-    const below = r.bottom + 6 + h <= window.innerHeight || r.top < h + 6;
-    pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8))}px`;
-    pop.style.top = `${below ? r.bottom + 6 : r.top - h - 6}px`;
-  }
-  function open() {
-    document.body.appendChild(pop);
-    pop.hidden = false;
-    swatch.setAttribute('aria-expanded', 'true');
-    document.addEventListener('pointerdown', outside, true);
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    draw(false);
-    place();
-    sv.focus();
-  }
-  function close(focus = true) {
-    if (pop.hidden) return;
-    pop.hidden = true;
-    pop.remove();
-    swatch.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('pointerdown', outside, true);
-    window.removeEventListener('scroll', place, true);
-    window.removeEventListener('resize', place);
-    if (focus && swatch.isConnected) swatch.focus();
-  }
-  swatch.addEventListener('click', () => (pop.hidden ? open() : close()));
-  pop.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-    }
-  });
-  draw(false);
-  return { el: wrap, value: () => hex, close };
+  nameInput.addEventListener('input', () => select(current, false));
+  wrap.append(grid, preview);
+  select(current, false);
+  return { el: wrap, value: () => current };
 }
 
 function roleForm(r) {
@@ -3659,23 +3515,22 @@ function roleForm(r) {
   name.placeholder = t('roles.namePh');
   name.value = r ? r.label : '';
   name.setAttribute('aria-label', t('roles.namePh'));
-  const cp = colorPicker((r && r.color) || PRESETS[0], () => {});
+  const mp = mangoPicker(r ? r.mango : '', name);
   const save = button(r ? t('save') : t('create'), 'accent small', 'check');
   save.type = 'submit';
   const cancel = button(t('cancel'), 'ghost small', null, () => renderRoles());
   const acts = el('div', 'acts');
   acts.append(cancel, save);
-  form.append(name, cp.el, acts);
+  form.append(name, mp.el, acts);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const label = name.value.trim();
-    const color = cp.value();
-    cp.close(false);
+    const pick = mp.value();
     if (!label) { name.focus(); return; }
     save.disabled = true;
     try {
-      if (r) await api('/api/roles', { action: 'update', id: r.id, label, color: color.toLowerCase() });
-      else await api('/api/roles', { action: 'create', label, color: color.toLowerCase() });
+      if (r) await api('/api/roles', { action: 'update', id: r.id, label, mango: pick });
+      else await api('/api/roles', { action: 'create', label, mango: pick });
       toast(r ? t('roles.saved', { name: label }) : t('roles.created', { name: label }));
       await refreshRanks(true);
     } catch (error) {
