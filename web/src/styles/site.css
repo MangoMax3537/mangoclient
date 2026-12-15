@@ -814,3 +814,7 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .topic-card::after { content: '›'; color: var(--paper-mute); font-size: var(--fs-lg); line-height: 1; }
 .topic-card:hover::after, .topic-card:hover b { color: var(--mango); }
 @media (max-width: 640px) { .topic-card { grid-template-columns: 1fr auto; } .topic-card span { display: none; } }
+/* the big download button: label and OS logo centred on one line by flex, not by baseline offsets */
+.btn [data-primary-label] { display: inline-flex; align-items: center; }
+.btn .os-in, .btn .os-in.os-linux { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 0 0 0.4em; }
+.btn .os-in.os-linux .icon { margin: -0.25em 0; }
