@@ -4,7 +4,7 @@ description: Modpacks installieren, importieren und exportieren.
 ---
 ## Von Modrinth
 
-Wähle in **Entdecken, Modpacks** den Button **Installieren**. Ein Modpack wird zu einem neuen Profil mit eigenem Namen, Symbol und empfohlenem Arbeitsspeicher. Die Dateien werden gegen die Hashes im Pack geprüft.
+Wähle in **Entdecken, Modpacks** den Button **Installieren**. Ein Modpack wird zu einem neuen Profil mit eigenem Namen, Symbol und empfohlenem RAM. Die Dateien werden gegen die Hashes im Pack geprüft.
 
 ## Datei importieren
 
@@ -18,4 +18,4 @@ Dateien bis 2 GB. Eine CurseForge-Pack-`.zip` wird mit einer Erklärung abgelehn
 
 ## Exportieren
 
-Rechtsklick auf ein Profil, dann **Als .mrpack exportieren**. Dateien von Modrinth werden als Downloads eingetragen; andere lokale Dateien werden eingepackt. Konfigurationsdateien sind optional. Serverlisten, Welten, Screenshots, Logs und Kontodaten kommen nie hinein.
+Rechtsklick auf ein Profil, dann **Als .mrpack exportieren**. Dateien von Modrinth werden als Downloads eingetragen; andere lokale Dateien werden eingepackt. Konfigurationsdateien sind optional. Serverlisten, Welten, Screenshots, Logs und Account-Daten kommen nie hinein.

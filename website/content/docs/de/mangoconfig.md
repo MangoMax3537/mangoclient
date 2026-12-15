@@ -10,7 +10,7 @@ MangoConfig ist eine Fabric-Mod, gemacht für MangoClient. Der Launcher liefert 
 
 Drück die <kbd>rechte Umschalttaste</kbd> in einer Welt, auf dem Titelbildschirm oder im Pausenmenü. Nochmal drücken oder <kbd>Esc</kbd> schließt es. Die Taste änderst du auf der Seite **Einstellungen** des Menüs (**MangoConfig öffnen**).
 
-Auf Minecraft {{webMenu}} ist das Menü die Seite des Launchers selbst, von Chromium im Spiel gezeichnet: dieselben Karten, Schriften und Hintergründe wie im Launcher, dein Skin in 3D, Cosmetics und Kontowechsel. Ist das Spiel weder auf Englisch noch auf Deutsch eingestellt, folgt es der Sprache des Launchers.
+Auf Minecraft {{webMenu}} ist das Menü die Seite des Launchers selbst, von Chromium im Spiel gezeichnet: dieselben Karten, Schriften und Hintergründe wie im Launcher, dein Skin in 3D, Cosmetics und Account-Wechsel. Ist das Spiel weder auf Englisch noch auf Deutsch eingestellt, folgt es der Sprache des Launchers.
 
 Die Seiten des Menüs: **Mods**, **Cosmetics**, **HUD**, **Grafik**, **PvP**, **Overlays**, **Musik**, **Video**, **Steuerung** und **Einstellungen**. Siehe [Module](doc:modules/).
 
@@ -30,9 +30,9 @@ MangoConfig {{mod}} liegt jeder Minecraft-Version von {{mcOldest}} bis {{mcNewes
 
 ## Titel-, Pausen- und Ladebildschirm
 
-![Der MangoClient-Titelbildschirm auf 1.21.11 mit Konto-Chip, MangoConfig-Knopf und Phosphor-Icons](shot:ingame-title "Der Titelbildschirm; der Konto-Chip sitzt oben rechts.")
+![Der MangoClient-Titelbildschirm auf 1.21.11 mit Account-Chip, MangoConfig-Knopf und Phosphor-Icons](shot:ingame-title "Der Titelbildschirm; der Account-Chip sitzt oben rechts.")
 
-MangoConfig ersetzt den Ladebildschirm von Mojang durch das MangoClient-Symbol und eine dünne Fortschrittslinie in Mango, und gibt Titelbildschirm und Pausenmenü den Look von MangoClient mit Phosphor-Symbolen. Text bleibt in der Schrift von Minecraft. Der Konto-Chip auf dem Titelbildschirm wechselt zwischen deinen Launcher-Konten, ohne zurück in den Launcher zu müssen. **MangoClient-Titelbildschirm** in den Einstellungen des Menüs schaltet den Titelbildschirm ab.
+MangoConfig ersetzt den Ladebildschirm von Mojang durch das MangoClient-Symbol und eine dünne Fortschrittslinie in Mango, und gibt Titelbildschirm und Pausenmenü den Look von MangoClient mit Phosphor-Symbolen. Text bleibt in der Schrift von Minecraft. Der Account-Chip auf dem Titelbildschirm wechselt zwischen deinen Launcher-Accounts, ohne zurück in den Launcher zu müssen. **MangoClient-Titelbildschirm** in den Einstellungen des Menüs schaltet den Titelbildschirm ab.
 
 ## Discord-Status
 

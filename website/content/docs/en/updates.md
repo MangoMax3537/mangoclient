@@ -12,7 +12,7 @@ Every update is checked before it is used: the size and SHA-256 must match, and 
 | macOS app in Applications | Yes, the app is replaced. |
 | macOS app started from the disk image, a translocated copy or a folder you cannot write to | No. Move MangoClient into Applications. |
 | Linux AppImage | Yes. The new file goes next to the old one and is swapped in one step. |
-| Linux `.deb` | No. Install the next `.deb` from the [download section](/#download). |
+| Linux `.deb` | No. Install the next `.deb` from the [download section](/download/). |
 
 Click the version number in the title bar to read what changed, or see the [changelog](doc:changelog/).
 

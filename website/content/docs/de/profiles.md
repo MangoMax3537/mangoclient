@@ -1,6 +1,6 @@
 ---
 title: Profile
-description: Ein Profil pro Setup: Version, Loader, Arbeitsspeicher, Java, Fenster und Aussehen.
+description: Ein Profil pro Setup: Version, Loader, RAM, Java, Fenster und Aussehen.
 ---
 Ein Profil (auch Instanz genannt) ist ein Minecraft-Setup mit eigener Spielversion, eigenem Loader, eigenen Mods, Ressourcenpaketen, Shadern, Welten, Einstellungen und eigener Spielzeit. Profile teilen sich nie Mods, deshalb können ein PvP-Setup und ein Modpack nebeneinander existieren.
 
@@ -22,9 +22,9 @@ Den Loader wählst du beim Erstellen des Profils, oder später unter **Einstellu
 
 Gruppen haben bis zu 48 Zeichen; ein Profil kann bis zu 12 Tags mit je bis zu 24 Zeichen haben.
 
-## Arbeitsspeicher
+## RAM
 
-Jedes Profil hat seinen eigenen Wert für den Arbeitsspeicher. Neue Profile starten mit **Standard für neue Instanzen** aus den Einstellungen. Der hängt von deinem Computer ab:
+Jedes Profil hat seinen eigenen Wert für den RAM. Neue Profile starten mit **Standard für neue Instanzen** aus den Einstellungen. Der hängt von deinem Computer ab:
 
 | Dein Computer | Standard |
 | --- | --- |
@@ -40,8 +40,8 @@ Der Regler geht in Schritten von 256 MB, von 1 GB bis zu deinem RAM minus 2 GB (
 
 Unter **Einstellungen, Java** des Profils wählst du:
 
-- **Automatisch** (Standard): ein Pfad, den du gesetzt hast, eine von MangoClient installierte Laufzeit, eine auf deinem System, oder sonst wird Temurin beim ersten Start heruntergeladen.
-- eine erkannte Laufzeit aus der Liste,
+- **Automatisch** (Standard): ein Pfad, den du gesetzt hast, eine von MangoClient installierte Runtime, eine auf deinem System, oder sonst wird Temurin beim ersten Start heruntergeladen.
+- eine erkannte Runtime aus der Liste,
 - **Eigener Pfad...** zu deiner eigenen `java`-Datei.
 
 Ist das nötige Java noch nicht installiert, sagt die Seite das und bietet an, es gleich zu installieren.

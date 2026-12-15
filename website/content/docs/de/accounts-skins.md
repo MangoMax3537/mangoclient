@@ -1,12 +1,12 @@
 ---
-title: Konten, Skins und Cosmetics
-description: Konten verwalten, deinen Skin ändern, Capes, Flügel und Hüte wählen.
+title: Accounts, Skins und Cosmetics
+description: Accounts verwalten, deinen Skin ändern, Capes, Flügel und Hüte wählen.
 ---
-## Konten
+## Accounts
 
-Der Konto-Button unten in der Seitenleiste öffnet deine Konten: Microsoft-Konto hinzufügen, Offline-Konto hinzufügen, wechseln, erneut anmelden oder eins entfernen. Beim Entfernen steht vorher da, was bleibt und was gelöscht wird. Siehe [Anmelden](doc:sign-in/).
+Der Account-Button unten in der Seitenleiste öffnet deine Accounts: Microsoft-Account hinzufügen, Offline-Account hinzufügen, wechseln, erneut anmelden oder einen entfernen. Beim Entfernen steht vorher da, was bleibt und was gelöscht wird. Siehe [Anmelden](doc:sign-in/).
 
-![Die Kontenliste: 0xHenrik (Microsoft), Mit Microsoft anmelden und ein Feld für einen Offline-Namen](shot:accounts)
+![Die Account-Liste: 0xHenrik (Microsoft), Mit Microsoft anmelden und ein Feld für einen Offline-Namen](shot:accounts)
 
 ## Cosmetics
 
@@ -19,4 +19,4 @@ Der Konto-Button unten in der Seitenleiste öffnet deine Konten: Microsoft-Konto
 - Deine **Capes** von Mojang kannst du hier wählen.
 - **Mango-Capes**, **Flügel** und **Hüte** kommen von MangoConfig und sind für alle sichtbar, die mit MangoClient spielen. Was du hier wählst, bleibt im Spiel gewählt, und umgekehrt. Siehe [Cosmetics in MangoConfig](doc:cosmetics/).
 
-Änderungen an Skin und Cape gehen an dein Microsoft-Konto und sind deshalb überall sichtbar, wo du spielst. Offline-Konten behalten den Standard-Skin.
+Änderungen an Skin und Cape gehen an deinen Microsoft-Account und sind deshalb überall sichtbar, wo du spielst. Offline-Accounts behalten den Standard-Skin.

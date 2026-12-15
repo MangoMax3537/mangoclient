@@ -39,6 +39,13 @@ function icon(name, cls = 'icon') {
   return `<svg class="${cls}" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${iconCache.get(name)}</svg>`;
 }
 
+// brand logos (GitHub, Discord): Simple Icons (CC0), the official marks, not Phosphor look-alikes
+function brand(name) {
+  const svg = readFileSync(join(HERE, `node_modules/simple-icons/icons/${name}.svg`), 'utf8');
+  const d = svg.match(/ d="([^"]+)"/)[1];
+  return `<svg class="icon brand" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+}
+
 // assets: copied as they are; the stylesheet and script get a content hash in their name for long caching
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -103,32 +110,36 @@ function header(lang, current, path) {
   const alt = other(lang);
   const altPath = path.replace(/^\/(de\/)?/, alt === 'en' ? '/' : '/de/');
   const nav = [
-    ['launcher', `${p}/#launcher`], ['mangoconfig', `${p}/#mangoconfig`], ['docs', `${p}/docs/`], ['changelog', `${p}/docs/changelog/`], ['download', `${p}/#download`],
+    ['launcher', `${p}/launcher/`], ['mangoconfig', `${p}/mangoconfig/`], ['docs', `${p}/docs/`], ['changelog', `${p}/docs/changelog/`], ['download', `${p}/download/`],
   ].map(([k, href]) => `<a href="${href}"${current === k ? ' aria-current="page"' : ''}>${t(lang, `nav.${k}`)}</a>`).join('');
+  // shown by site.js only when the browser's language is the other one; written in that language
+  const hint = `<div class="lang-hint" lang="${alt}" data-lang-hint="${alt}" hidden><div class="wrap">${icon('translate')}<span>${t(alt, 'langhint.text')}</span><a class="link" href="${altPath}" hreflang="${alt}" data-lang-go>${t(alt, 'langhint.go')}</a><button class="btn ghost small" type="button" data-lang-close aria-label="${esc(t(alt, 'langhint.close'))}">${icon('x')}</button></div></div>`;
   return `<a class="skip" href="#main">${t(lang, 'skip')}</a>
+${hint}
 <header class="site-head" data-open="false">
 <div class="wrap">
 <a class="brand" href="${p}/"><img src="/assets/brand/64x64.png" width="28" height="28" alt="">MangoClient</a>
 <nav class="nav" id="site-nav" aria-label="${esc(t(lang, 'nav.label'))}">${nav}</nav>
 <button class="btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu>${icon('list')}<span>${t(lang, 'nav.menu')}</span></button>
 <div class="head-end">
-<a class="btn ghost small hide-sm" href="${LINKS.github}">${icon('github-logo')}<span>${t(lang, 'nav.github')}</span></a>
-<a class="btn ghost small hide-sm" href="${LINKS.discord}">${icon('discord-logo')}<span>${t(lang, 'nav.discord')}</span></a>
-<a class="btn small lang" href="${altPath}" hreflang="${alt}" lang="${alt}" aria-label="${esc(t(lang, 'nav.switchLangLabel'))}">${alt.toUpperCase()}</a>
+<a class="btn ghost small hide-sm" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'nav.github')}</span></a>
+<a class="btn ghost small hide-sm" href="${LINKS.discord}">${brand('discord')}<span>${t(lang, 'nav.discord')}</span></a>
 </div>
 </div>
 </header>`;
 }
 
-function footer(lang, wallName) {
+function footer(lang, wallName, path) {
   const p = prefix(lang);
+  const alt = other(lang);
+  const altPath = path.replace(/^\/(de\/)?/, alt === 'en' ? '/' : '/de/');
   return `<footer class="site-foot">
 <div class="wrap">
 <div class="foot-grid">
 <div><a class="brand" href="${p}/"><img src="/assets/brand/64x64.png" width="28" height="28" alt="">MangoClient</a><p style="margin-top:12px;max-width:32em">${t(lang, 'foot.tag')}</p></div>
-<div><h2>${t(lang, 'foot.product')}</h2><ul><li><a href="${p}/#download">${t(lang, 'nav.download')}</a></li><li><a href="${p}/#launcher">${t(lang, 'nav.launcher')}</a></li><li><a href="${p}/#mangoconfig">${t(lang, 'nav.mangoconfig')}</a></li><li><a href="${p}/docs/changelog/">${t(lang, 'nav.changelog')}</a></li></ul></div>
+<div><h2>${t(lang, 'foot.product')}</h2><ul><li><a href="${p}/download/">${t(lang, 'nav.download')}</a></li><li><a href="${p}/launcher/">${t(lang, 'nav.launcher')}</a></li><li><a href="${p}/mangoconfig/">${t(lang, 'nav.mangoconfig')}</a></li><li><a href="${p}/docs/changelog/">${t(lang, 'nav.changelog')}</a></li></ul></div>
 <div><h2>${t(lang, 'foot.docs')}</h2><ul><li><a href="${p}/docs/">${t(lang, 'docs.home')}</a></li><li><a href="${p}/docs/install/">${t(lang, 'dl.docs')}</a></li><li><a href="${p}/docs/troubleshooting/">${docTitle(lang, 'troubleshooting')}</a></li><li><a href="${p}/docs/privacy/">${docTitle(lang, 'privacy')}</a></li></ul></div>
-<div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">GitHub</a></li><li><a href="${LINKS.discord}">Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${LINKS.impressum}">${t(lang, 'foot.impressum')}</a></li></ul></div>
+<div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">${brand('github')} GitHub</a></li><li><a href="${LINKS.discord}">${brand('discord')} Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${LINKS.impressum}">${t(lang, 'foot.impressum')}</a></li><li><a href="${altPath}" hreflang="${alt}" lang="${alt}">${icon('translate')} ${t(alt, 'langName')}</a></li></ul></div>
 </div>
 <div class="foot-small"><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span>${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
 </div>
@@ -143,7 +154,7 @@ function downloads(lang) {
   const by = (os) => release.builds.filter((b) => b.os === os);
   const fileRow = (b) => {
     const label = b.kind === 'dmg' ? t(lang, `dl.k.dmg.${b.arch}`) : t(lang, `dl.k.${b.kind}`);
-    return `<li><a href="${b.asset.url}" data-build="${b.id}">${icon('download-simple')}<span class="what"><b>${esc(label)}</b><span>${esc(b.asset.name)}</span></span><span class="size">${fmtSize(b.asset.size, lang)}</span></a></li>`;
+    return `<li><a href="${b.asset.url}" data-build="${b.id}">${icon('download-simple')}<span class="what"><b>${esc(label)}</b><span data-rel-name>${esc(b.asset.name)}</span></span><span class="size" data-rel-size>${fmtSize(b.asset.size, lang)}</span></a></li>`;
   };
   const code = (cmd) => `<div class="code notch"><pre><code>${esc(cmd)}</code></pre><button class="btn small copy" type="button" data-copy data-label="${esc(t(lang, 'copy'))}" data-done-label="${esc(t(lang, 'copied'))}">${icon('copy')}<span>${t(lang, 'copy')}</span></button></div>`;
   const card = (os, req, note) => `<article class="dl-os nb" data-os="${os}">
@@ -155,9 +166,9 @@ function downloads(lang) {
   return `<div class="dl-grid">
 ${card('windows', 'dl.win.req', `<p>${t(lang, 'dl.winNote')}</p>`)}
 ${card('mac', 'dl.mac.req', `<p>${t(lang, 'dl.macNote')}</p>${code('xattr -cr /Applications/MangoClient.app')}`)}
-${card('linux', 'dl.linux.req', `<p>${t(lang, 'dl.linuxNote')}</p>${code(`chmod +x ${by('linux').find((b) => b.kind === 'appimage')?.asset.name ?? 'MangoClient.AppImage'}`)}`)}
+${card('linux', 'dl.linux.req', `<p>${t(lang, 'dl.linuxNote')}</p>${code(`chmod +x ${by('linux').find((b) => b.kind === 'appimage')?.asset.name ?? 'MangoClient.AppImage'}`).replace('<code>', '<code data-rel-chmod>')}`)}
 </div>
-<ul class="facts dl-meta"><li>${release.version}</li><li><a class="link" href="${release.checksums?.url ?? release.url}">${t(lang, 'dl.sums')}</a></li><li><a class="link" href="${LINKS.releases}">${t(lang, 'dl.all')}</a></li><li><a class="link" href="${prefix(lang)}/docs/install/">${t(lang, 'dl.docs')}</a></li></ul>`;
+<ul class="facts icons dl-meta"><li>${icon('tag')}<span data-rel-version>${release.version}</span></li><li>${icon('shield-check')}<a class="link" data-rel-sums href="${release.checksums?.url ?? release.url}">${t(lang, 'dl.sums')}</a></li><li>${brand('github')}<a class="link" href="${LINKS.releases}">${t(lang, 'dl.all')}</a></li><li>${icon('book-open')}<a class="link" href="${prefix(lang)}/docs/install/">${t(lang, 'dl.docs')}</a></li></ul>`;
 }
 
 function feats(lang, base, n, icons) {
@@ -196,48 +207,88 @@ function versionPicker(lang) {
 }
 
 const HERO_WALL = walls.find((w) => w.file === 'taiga-aurora');
+const ramRowsFor = (lang) => [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], ['perf.ram.r3', '4 GB'], ['perf.ram.r4', '5 GB'], ['perf.ram.r5', '6 GB']];
+// release data for site.js (hero button, download rows); it refreshes them live from GitHub
+function releaseData(lang) {
+  const builds = Object.fromEntries(release.builds.map((b) => [b.id, { url: b.asset.url, name: b.asset.name, size: fmtSize(b.asset.size, lang) }]));
+  const icons = Object.fromEntries(['tag', 'app-window', 'package', 'cpu', 'hard-drive', 'windows-logo', 'apple-logo', 'linux-logo'].map((n) => [n, icon(n)]));
+  const d = { icons, repo: 'MangoMax3537/mangoclient', lang, builds, os: Object.fromEntries(['windows', 'mac', 'linux'].map((o) => [o, t(lang, 'cta.download', { os: t(lang, `os.${o}`) })])), phone: t(lang, 'hero.phoneNote'), unknown: t(lang, 'hero.unknownNote'), all: t(lang, 'cta.downloads') };
+  return `<script type="application/json" data-hero-data>${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
+}
+function shell(lang, current, path, title, description, body, extra = '') {
+  return `${head(lang, { title, description, path, extra })}
+<body>
+${header(lang, current, path)}
+<main id="main">
+${body}
+</main>
+${footer(lang, current === '' ? HERO_WALL.label : null, path)}
+</body>
+</html>
+`;
+}
+
 function home(lang) {
   const p = prefix(lang);
   const path = lang === 'en' ? '/' : '/de/';
-  const win = release.builds.find((b) => b.id === 'windows');
-  const ramRows = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], ['perf.ram.r3', '4 GB'], ['perf.ram.r4', '5 GB'], ['perf.ram.r5', '6 GB']];
-  const builds = Object.fromEntries(release.builds.map((b) => [b.id, { url: b.asset.url, name: b.asset.name, size: fmtSize(b.asset.size, lang) }]));
-  const heroData = { builds, os: Object.fromEntries(['windows', 'mac', 'linux'].map((o) => [o, t(lang, 'cta.download', { os: t(lang, `os.${o}`) })])), phone: t(lang, 'hero.phoneNote'), unknown: t(lang, 'hero.unknownNote'), all: t(lang, 'cta.downloads') };
-  return `${head(lang, { title: t(lang, 'meta.title'), description: t(lang, 'meta.description'), path, extra: `<link rel="preload" as="image" href="/assets/wallpapers/${HERO_WALL.file}.webp" imagesrcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" imagesizes="100vw">\n` })}
-<body>
-${header(lang, '', path)}
-<main id="main">
-<section class="hero" aria-labelledby="hero-title">
+  const hero = `<section class="hero" aria-labelledby="hero-title">
 <div class="hero-wall"><img src="/assets/wallpapers/${HERO_WALL.file}.webp" srcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" sizes="100vw" alt="" fetchpriority="high"></div>
 <div class="wrap">
 <div class="hero-copy">
-<p class="hero-kicker">${t(lang, 'hero.kicker')}</p>
-<h1 id="hero-title">${t(lang, 'hero.title')}</h1>
+<h1 id="hero-title"><img class="hero-mark" src="/assets/brand/256x256.png" width="256" height="256" alt="">${t(lang, 'hero.title')}</h1>
 <p class="hero-lede">${t(lang, 'hero.lede')}</p>
 <div class="hero-cta">
-<a class="btn accent big" href="#download" data-primary>${icon('download-simple')}<span data-primary-label>${t(lang, 'cta.downloads')}</span></a>
-<a class="link" href="#download" data-other>${t(lang, 'hero.other')}</a>
+<a class="btn accent big" href="${p}/download/" data-primary>${icon('download-simple')}<span data-primary-label>${t(lang, 'cta.downloads')}</span></a>
+<a class="link" href="${p}/download/" data-other>${t(lang, 'hero.other')}</a>
 </div>
-<ul class="facts" data-primary-facts><li>${release.version}</li><li>Windows</li><li>macOS</li><li>Linux</li></ul>
+<ul class="facts icons" data-primary-facts><li>${icon('tag')}<span data-rel-version>${release.version}</span></li><li>${icon('windows-logo')}Windows</li><li>${icon('apple-logo')}macOS</li><li>${icon('linux-logo')}Linux</li></ul>
 <p class="hero-note" data-primary-note hidden></p>
-<script type="application/json" data-hero-data>${JSON.stringify(heroData).replace(/</g, '\\u003c')}</script>
+${releaseData(lang)}
 </div>
-<figure class="hero-shot">${shot(lang, 'home', t(lang, 'hero.shotAlt'), { eager: true, sizes: '(max-width: 899px) 130vw, 62vw' })}</figure>
+<div class="hero-shots">
+<figure class="hero-shot back">${shot(lang, 'home', t(lang, 'hero.shotAlt'), { cls: 'shot-img', eager: true, sizes: '(max-width: 899px) 92vw, 52vw' })}</figure>
+<figure class="hero-shot front">${shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'), { cls: 'shot-img', sizes: '(max-width: 899px) 60vw, 28vw' })}</figure>
+</div>
 </div>
 <div class="hero-edge step-edge" aria-hidden="true"></div>
-<div class="wrap hero-foot"><ul class="hero-trust"><li>${t(lang, 'hero.trust1')}</li><li>${t(lang, 'hero.trust2')}</li><li>${t(lang, 'hero.trust3')}</li></ul></div>
-</section>
-
-<section class="sec" id="launcher" aria-labelledby="launcher-title">
+</section>`;
+  const key = `<section class="sec" id="what" aria-labelledby="what-title">
 <div class="wrap">
-<div class="sec-head"><p class="kicker">${icon('squares-four')}${t(lang, 'launcher.kicker')}</p><h2 id="launcher-title">${t(lang, 'launcher.title')}</h2><p>${t(lang, 'launcher.lede')}</p></div>
+<div class="split">
+<div>
+<h2 id="what-title" class="sr-only">${t(lang, 'home.keyTitle')}</h2>
+<ul class="feat key">${[['stack', 1, '/launcher/'], ['game-controller', 2, '/mangoconfig/'], ['lock-key', 3, '/launcher/#privacy']].map(([ic, i, href]) => `<li>${icon(ic)}<h3>${t(lang, `home.key${i}.t`)}</h3><p>${t(lang, `home.key${i}.d`)} <a class="link" href="${p}${href}">${t(lang, `home.key${i}.more`)}</a></p></li>`).join('')}</ul>
+</div>
+<figure class="shot">${shot(lang, 'discover', t(lang, 'launcher.shotAlt'))}<figcaption>${t(lang, 'launcher.shotCaption')}</figcaption></figure>
+</div>
+</div>
+</section>`;
+  const gh = `<section class="sec gh" aria-labelledby="gh-title">
+<div class="wrap">
+<div class="gh-box nb">
+<span class="gh-mark">${brand('github')}</span>
+<div class="gh-text"><h2 id="gh-title">${t(lang, 'gh.title')}</h2><p>${t(lang, 'gh.text')}</p></div>
+<div class="gh-actions"><a class="btn accent big" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'gh.cta')}</span></a><a class="btn big" href="${LINKS.discord}">${brand('discord')}<span>${t(lang, 'gh.discord')}</span></a></div>
+</div>
+</div>
+</section>`;
+  return shell(lang, '', path, t(lang, 'meta.title'), t(lang, 'meta.description'), hero + '\n' + key + '\n' + gh,
+    `<link rel="preload" as="image" href="/assets/wallpapers/${HERO_WALL.file}.webp" imagesrcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" imagesizes="100vw">\n`);
+}
+
+function launcherPage(lang) {
+  const p = prefix(lang);
+  const path = `${p}/launcher/`;
+  const ramRows = ramRowsFor(lang);
+  return shell(lang, 'launcher', path, `${t(lang, 'nav.launcher')} · MangoClient`, t(lang, 'launcher.lede'), `<section class="sec page-top" id="launcher" aria-labelledby="launcher-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('squares-four')}${t(lang, 'launcher.kicker')}</p><h1 id="launcher-title">${t(lang, 'launcher.title')}</h1><p>${t(lang, 'launcher.lede')}</p></div>
 <div class="split">
 ${feats(lang, 'launcher', 5, ['stack', 'list-checks', 'file', 'package', 'hard-drives'])}
 <figure class="shot">${shot(lang, 'discover', t(lang, 'launcher.shotAlt'))}<figcaption>${t(lang, 'launcher.shotCaption')} <a class="link" href="${p}/docs/content/">${t(lang, 'nav.docs')}</a></figcaption></figure>
 </div>
 </div>
 </section>
-
 <section class="sec" id="accounts" aria-labelledby="accounts-title">
 <div class="wrap">
 <div class="sec-head"><p class="kicker">${icon('users')}${t(lang, 'accounts.kicker')}</p><h2 id="accounts-title">${t(lang, 'accounts.title')}</h2><p>${t(lang, 'accounts.lede')}</p></div>
@@ -247,22 +298,6 @@ ${feats(lang, 'accounts', 3, ['microsoft-outlook-logo', 'user', 't-shirt'])}
 </div>
 </div>
 </section>
-
-<section class="sec mc" id="mangoconfig" aria-labelledby="mc-title">
-<div class="mc-wall"><img data-mc-wall src="/assets/wallpapers/badlands.webp" srcset="/assets/wallpapers/badlands-800.webp 800w, /assets/wallpapers/badlands.webp 1920w" sizes="100vw" alt="" loading="lazy"></div>
-<div class="wrap">
-<div class="sec-head"><p class="kicker">${icon('game-controller')}${t(lang, 'mc.kicker')}</p><h2 id="mc-title">${t(lang, 'mc.title')}</h2><p>${t(lang, 'mc.lede')}</p></div>
-<figure class="mc-shot">${shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'), { sizes: '(max-width: 1280px) 100vw, 1280px' })}<figcaption>${t(lang, 'mc.shotCaption')}</figcaption></figure>
-<div class="board">
-${moduleBoard(lang)}
-<div>
-${versionPicker(lang)}
-<ul class="feat" style="margin-top:var(--s-6)">${[1, 2, 3, 4, 5, 6].map((i) => `<li>${icon(['cards', 'layout', 'sliders-horizontal', 'monitor', 'music-notes', 'toggle-left'][i - 1])}<h3>${t(lang, `mc.i${i}.t`)}</h3><p>${t(lang, `mc.i${i}.d`)}</p></li>`).join('')}</ul>
-</div>
-</div>
-</div>
-</section>
-
 <section class="sec" id="performance" aria-labelledby="perf-title">
 <div class="wrap">
 <div class="sec-head"><p class="kicker">${icon('cpu')}${t(lang, 'perf.kicker')}</p><h2 id="perf-title">${t(lang, 'perf.title')}</h2><p>${t(lang, 'perf.lede')}</p></div>
@@ -274,7 +309,6 @@ ${versionPicker(lang)}
 </div>
 </div>
 </section>
-
 <section class="sec" id="privacy" aria-labelledby="priv-title">
 <div class="wrap">
 <div class="sec-head"><p class="kicker">${icon('lock-key')}${t(lang, 'priv.kicker')}</p><h2 id="priv-title">${t(lang, 'priv.title')}</h2><p>${t(lang, 'priv.lede')}</p></div>
@@ -286,19 +320,38 @@ ${versionPicker(lang)}
 <p><a class="link" href="${p}/docs/privacy/">${t(lang, 'priv.more')}</a></p></div>
 </div>
 </div>
-</section>
+</section>`);
+}
 
-<section class="sec" id="download" aria-labelledby="dl-title">
+function mangoconfigPage(lang) {
+  const p = prefix(lang);
+  const path = `${p}/mangoconfig/`;
+  return shell(lang, 'mangoconfig', path, `MangoConfig · MangoClient`, t(lang, 'mc.lede'), `<section class="sec page-top mc" id="mangoconfig" aria-labelledby="mc-title">
+<div class="mc-wall"><img data-mc-wall src="/assets/wallpapers/badlands.webp" srcset="/assets/wallpapers/badlands-800.webp 800w, /assets/wallpapers/badlands.webp 1920w" sizes="100vw" alt="" loading="lazy"></div>
 <div class="wrap">
-<div class="sec-head"><p class="kicker">${icon('download-simple')}${t(lang, 'dl.kicker')}</p><h2 id="dl-title">${t(lang, 'dl.title')}</h2><p>${t(lang, 'dl.lede', { version: release.version, date: fmtDate(release.published, lang) })}</p></div>
-${downloads(lang)}
+<div class="sec-head"><p class="kicker">${icon('game-controller')}${t(lang, 'mc.kicker')}</p><h1 id="mc-title">${t(lang, 'mc.title')}</h1><p>${t(lang, 'mc.lede')}</p></div>
+<figure class="mc-shot">${shot(lang, 'ingame-hud-play', t(lang, 'mc.shotAlt'), { sizes: '(max-width: 1280px) 100vw, 1280px' })}<figcaption>${t(lang, 'mc.shotCaption')}</figcaption></figure>
+<div class="board">
+${moduleBoard(lang)}
+<div>
+${versionPicker(lang)}
+<ul class="feat" style="margin-top:var(--s-6)">${[1, 2, 3, 4, 5, 6].map((i) => `<li>${icon(['cards', 'layout', 'sliders-horizontal', 'monitor', 'music-notes', 'toggle-left'][i - 1])}<h3>${t(lang, `mc.i${i}.t`)}</h3><p>${t(lang, `mc.i${i}.d`)}</p></li>`).join('')}</ul>
 </div>
-</section>
-</main>
-${footer(lang, HERO_WALL.label)}
-</body>
-</html>
-`;
+</div>
+</div>
+</section>`);
+}
+
+function downloadPage(lang) {
+  const p = prefix(lang);
+  const path = `${p}/download/`;
+  return shell(lang, 'download', path, `${t(lang, 'nav.download')} · MangoClient`, t(lang, 'dl.lede', { version: release.version, date: fmtDate(release.published, lang) }), `<section class="sec page-top" id="download" aria-labelledby="dl-title">
+<div class="wrap">
+<div class="sec-head"><p class="kicker">${icon('download-simple')}${t(lang, 'dl.kicker')}</p><h1 id="dl-title">${t(lang, 'dl.title')}</h1><p>${t(lang, 'dl.lede', { version: `<span data-rel-version>${release.version}</span>`, date: `<span data-rel-date>${fmtDate(release.published, lang)}</span>` })}</p></div>
+${downloads(lang)}
+${releaseData(lang)}
+</div>
+</section>`);
 }
 
 // ---------------------------------------------------------------------------------------------------- docs
@@ -424,7 +477,7 @@ ${pager}
 </main>
 ${toc.length > 1 ? `<nav class="toc" aria-label="${esc(t(lang, 'docs.onPage'))}"><h2>${t(lang, 'docs.onPage')}</h2><ul>${toc.filter((x) => slug !== 'changelog' || x.depth === 2).slice(0, 40).map((x) => `<li class="l${x.depth}"><a href="#${x.id}">${esc(x.text)}</a></li>`).join('')}</ul></nav>` : '<div></div>'}
 </div>
-${footer(lang)}
+${footer(lang, null, path)}
 </body>
 </html>
 `);
@@ -433,11 +486,14 @@ ${footer(lang)}
 // ---------------------------------------------------------------------------------------------------- write
 for (const lang of LANGS) {
   page(lang === 'en' ? 'index.html' : `${lang}/index.html`, home(lang));
+  page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}launcher/index.html`, launcherPage(lang));
+  page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}mangoconfig/index.html`, mangoconfigPage(lang));
+  page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}download/index.html`, downloadPage(lang));
   docPage(lang, 'index');
   for (const slug of ORDER) docPage(lang, slug);
   writeFileSync(join(OUT, `assets/search-${lang}.json`), JSON.stringify(searchIndex[lang]));
 }
-const urls = LANGS.flatMap((l) => [`${prefix(l)}/`, `${prefix(l)}/docs/`, ...ORDER.map((s) => `${prefix(l)}/docs/${s}/`)]);
+const urls = LANGS.flatMap((l) => [`${prefix(l)}/`, `${prefix(l)}/launcher/`, `${prefix(l)}/mangoconfig/`, `${prefix(l)}/download/`, `${prefix(l)}/docs/`, ...ORDER.map((s) => `${prefix(l)}/docs/${s}/`)]);
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 // a frame page for screenshots at widths a desktop browser window cannot reach (360 px); not linked anywhere

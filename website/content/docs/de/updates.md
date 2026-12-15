@@ -12,7 +12,7 @@ Jedes Update wird vor der Nutzung geprüft: Größe und SHA-256 müssen stimmen,
 | macOS-App im Ordner Programme | Ja, die App wird ersetzt. |
 | macOS-App, gestartet aus dem Disk-Image, als verschobene Kopie (App Translocation) oder aus einem Ordner ohne Schreibrecht | Nein. Verschieb MangoClient in den Ordner Programme. |
 | Linux-AppImage | Ja. Die neue Datei kommt neben die alte und wird in einem Schritt getauscht. |
-| Linux-`.deb` | Nein. Installier das nächste `.deb` aus dem [Download-Bereich](/#download). |
+| Linux-`.deb` | Nein. Installier das nächste `.deb` aus dem [Download-Bereich](/de/download/). |
 
 Klick auf die Versionsnummer in der Titelleiste, um zu lesen, was sich geändert hat, oder sieh ins [Changelog](doc:changelog/).
 

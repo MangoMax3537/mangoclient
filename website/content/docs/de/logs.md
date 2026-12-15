@@ -16,7 +16,7 @@ Der Tab **Logs** eines Profils listet drei Arten:
 
 ## Warum ist es abgestürzt?
 
-Nach einem Absturz: Rechtsklick auf das Profil und **Was ist passiert?** wählen, oder **Analysieren** im Tab Logs. Der Launcher liest das Log und nennt wahrscheinliche Ursachen samt Sicherheit, zum Beispiel: falsche Java-Version, zu wenig Arbeitsspeicher, eine Mod für eine andere Minecraft-Version, eine fehlende Abhängigkeit, ein unpassender Loader, zwei Kopien derselben Mod, ein Mixin-Fehler, Probleme mit Grafiktreiber oder Shadern, eine beschädigte Welt, eine volle Festplatte oder eine abgelaufene Sitzung.
+Nach einem Absturz: Rechtsklick auf das Profil und **Was ist passiert?** wählen, oder **Analysieren** im Tab Logs. Der Launcher liest das Log und nennt wahrscheinliche Ursachen samt Sicherheit, zum Beispiel: falsche Java-Version, zu wenig RAM, eine Mod für eine andere Minecraft-Version, eine fehlende Abhängigkeit, ein unpassender Loader, zwei Kopien derselben Mod, ein Mixin-Fehler, Probleme mit Grafiktreiber oder Shadern, eine beschädigte Welt, eine volle Festplatte oder eine abgelaufene Sitzung.
 
 ## Diagnose exportieren
 

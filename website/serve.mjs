@@ -11,7 +11,7 @@ createServer(async (req, res) => {
   try { if ((await stat(f)).isDirectory()) f = join(f, 'index.html'); } catch { /* 404 below */ }
   try {
     const body = await readFile(f);
-    res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream', 'content-security-policy': "default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'" });
+    res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream', 'content-security-policy': "default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'" });
     res.end(body);
   } catch { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); }
 }).listen(port, () => console.log(`http://localhost:${port}`));

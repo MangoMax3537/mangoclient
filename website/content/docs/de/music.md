@@ -13,11 +13,11 @@ MangoConfig kann zeigen, was du gerade hörst. Die Seite **Musik** hat **Songtex
 | Windows | Die Mediensteuerung von Windows (was dort gerade läuft) |
 | Linux | Player über MPRIS: Spotify, Browser, VLC und andere |
 | macOS | Die Apps Spotify und Musik |
-| Spotify-Konto | Deine Spotify-Wiedergabe, auf jedem System |
+| Spotify-Account | Deine Spotify-Wiedergabe, auf jedem System |
 
 **Automatisch** wählt die Quelle des Systems.
 
-## Spotify-Konto
+## Spotify-Account
 
 Die Quelle Spotify braucht eine Client-ID aus deiner eigenen Spotify-Entwickler-App. Die Anmeldung läuft in deinem Browser über eine lokale Seite; das Token liegt in `config/mangoconfig-spotify.json` des Profils.
 

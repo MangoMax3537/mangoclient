@@ -30,26 +30,81 @@
   const os = new URLSearchParams(location.search).get('os') || detectOs(); // ?os= only for screenshots of each case
   document.documentElement.dataset.os = os;
   const heroData = $('[data-hero-data]');
-  if (heroData) {
-    const d = JSON.parse(heroData.textContent);
+  const hero = heroData ? JSON.parse(heroData.textContent) : null;
+  // the primary button and the facts under it, from a release ({ version, builds: { id: { url, name, size } } })
+  function fillHero(rel) {
+    if (!hero) return;
     const btn = $('[data-primary]');
-    const label = $('[data-primary-label]');
     const facts = $('[data-primary-facts]');
     const note = $('[data-primary-note]');
-    const build = { windows: d.builds.windows, mac: d.builds['mac-arm'], linux: d.builds['linux-appimage'] }[os];
-    if (build) {
-      btn.href = build.url;
-      label.textContent = d.os[os];
-      const kind = { windows: ['Windows 10, 11', '64-bit'], mac: ['Apple Silicon', 'macOS 11+'], linux: ['AppImage', 'x86_64'] }[os];
-      facts.innerHTML = '';
-      for (const f of [build.name.match(/_(\d+\.\d+\.\d+)_/)?.[1], ...kind, build.size]) { const li = document.createElement('li'); li.textContent = f; facts.append(li); }
-    } else {
-      note.textContent = os === 'phone' ? d.phone : d.unknown;
-      note.hidden = false;
+    if (!btn) return; // pages without the hero button (download page)
+    const build = { windows: rel.builds.windows, mac: rel.builds['mac-arm'], linux: rel.builds['linux-appimage'] }[os];
+    if (!build) { note.textContent = os === 'phone' ? hero.phone : hero.unknown; note.hidden = false; return; }
+    btn.href = build.url;
+    $('[data-primary-label]').textContent = hero.os[os];
+    const rows = {
+      windows: [['tag', rel.version], ['windows-logo', 'Windows 10, 11'], ['cpu', '64-bit'], ['hard-drive', build.size]],
+      mac: [['tag', rel.version], ['apple-logo', 'Apple Silicon'], ['app-window', 'macOS 11+'], ['hard-drive', build.size]],
+      linux: [['tag', rel.version], ['package', 'AppImage'], ['cpu', 'x86_64'], ['hard-drive', build.size]],
+    }[os];
+    facts.replaceChildren(...rows.map(([ic, text]) => {
+      const li = document.createElement('li');
+      li.innerHTML = hero.icons[ic]; // icon markup comes from the build, not from the network
+      const span = document.createElement('span'); span.textContent = text; li.append(span);
+      return li;
+    }));
+  }
+  // the latest release, live from GitHub (the page's own build data is the fallback). Cached for the session.
+  const fmtSize = (b) => `${Math.round(b / 1e6).toLocaleString(hero?.lang === 'de' ? 'de-DE' : 'en-US')} MB`;
+  const fmtDate = (iso) => new Date(iso).toLocaleDateString(hero?.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const PICK = { windows: /_x64-setup\.exe$/, 'mac-arm': /_aarch64\.dmg$/, 'mac-intel': /_x64\.dmg$/, 'linux-appimage': /_amd64\.AppImage$/, 'linux-deb': /_amd64\.deb$/ };
+  function fromGithub(r) {
+    const builds = {};
+    for (const [id, re] of Object.entries(PICK)) {
+      const a = r.assets.find((x) => re.test(x.name));
+      if (a) builds[id] = { url: a.browser_download_url, name: a.name, size: fmtSize(a.size) };
     }
+    const sums = r.assets.find((x) => /SHA256SUMS/.test(x.name));
+    return { version: r.tag_name.replace(/^v/, ''), date: r.published_at, builds, sums: sums?.browser_download_url };
+  }
+  function applyRelease(rel) {
+    fillHero(rel);
+    for (const el of $$('[data-rel-version]')) el.textContent = rel.version;
+    if (rel.date) for (const el of $$('[data-rel-date]')) el.textContent = fmtDate(rel.date);
+    if (rel.sums) for (const el of $$('[data-rel-sums]')) el.href = rel.sums;
+    for (const a of $$('a[data-build]')) {
+      const b = rel.builds[a.dataset.build];
+      if (!b) continue;
+      a.href = b.url;
+      $('[data-rel-name]', a).textContent = b.name;
+      $('[data-rel-size]', a).textContent = b.size;
+    }
+    const app = rel.builds['linux-appimage'];
+    for (const c of $$('[data-rel-chmod]')) if (app) c.textContent = `chmod +x ${app.name}`;
+  }
+  if (hero) {
+    fillHero({ version: hero.builds.windows?.name.match(/_(\d+\.\d+\.\d+)_/)?.[1] ?? '', builds: hero.builds });
+    const KEY = 'mango-release';
+    const cached = sessionStorage.getItem(KEY);
+    if (cached) applyRelease(JSON.parse(cached));
+    else fetch(`https://api.github.com/repos/${hero.repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((r) => { const rel = fromGithub(r); sessionStorage.setItem(KEY, JSON.stringify(rel)); applyRelease(rel); })
+      .catch(() => { /* offline or rate-limited: the build's data stays */ });
   }
   for (const card of $$('.dl-os')) {
     if (card.dataset.os === os) { card.dataset.mine = 'true'; $('.mine-tag', card).hidden = false; }
+  }
+
+  // ---- language hint: offered (never forced) when the browser speaks the other language ----
+  const langHint = $('[data-lang-hint]');
+  if (langHint) {
+    const prefs = (navigator.languages?.length ? navigator.languages : [navigator.language || 'en']).map((l) => l.toLowerCase());
+    const wantsDe = prefs[0].startsWith('de');
+    const page = document.documentElement.lang;
+    const off = localStorage.getItem('mango-lang-hint') === 'off';
+    if (!off && ((page === 'en' && wantsDe) || (page === 'de' && !wantsDe))) langHint.hidden = false;
+    $('[data-lang-close]', langHint).addEventListener('click', () => { langHint.hidden = true; localStorage.setItem('mango-lang-hint', 'off'); });
   }
 
   // ---- copy buttons ----

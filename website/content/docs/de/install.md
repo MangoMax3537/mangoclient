@@ -2,7 +2,7 @@
 title: Installieren
 description: Den passenden Build für deinen Computer laden und an den Warnungen beim ersten Start vorbeikommen.
 ---
-MangoClient {{version}} ist kostenlos und braucht zur Installation kein Konto. Alle Builds findest du im [Download-Bereich](/#download) und in den GitHub-Releases.
+MangoClient {{version}} ist kostenlos und braucht zur Installation keinen Account. Alle Builds findest du im [Download-Bereich](/de/download/) und in den GitHub-Releases.
 
 | System | Build | Voraussetzungen |
 | --- | --- | --- |

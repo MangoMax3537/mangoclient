@@ -2,7 +2,7 @@
 title: Install
 description: Download the right build for your computer and get past the first-start warnings.
 ---
-MangoClient {{version}} is free and needs no account to install. Every build is on the [download section](/#download) and on GitHub releases.
+MangoClient {{version}} is free and needs no account to install. Every build is on the [download section](/download/) and on GitHub releases.
 
 | System | Build | Requirements |
 | --- | --- | --- |
