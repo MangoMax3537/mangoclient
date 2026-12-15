@@ -460,7 +460,8 @@ for (const img of document.querySelectorAll('img[data-tint]')) tintMango(img, im
         teamRoot.replaceChildren(...order.map((id) => {
           const sec = document.createElement('section'); sec.className = 'st-rank'; sec.style.setProperty('--rank', colour(id));
           const h = document.createElement('h3');
-          if (painted.includes(id)) { const img = document.createElement('img'); img.src = `/assets/ranks/mango-${id}.png`; img.alt = ''; img.width = 20; img.height = 20; h.append(img); }
+          const mango = d.roles?.find((x) => x.id === id)?.mango ?? id;
+          if (painted.includes(mango)) { const img = document.createElement('img'); img.className = 'st-mango'; img.src = `/assets/ranks/mango-${mango}.png`; img.alt = ''; img.width = 20; img.height = 20; h.append(img); }
           else { const m = document.createElement('img'); m.className = 'st-mango'; m.alt = ''; m.width = 20; m.height = 20; tintMango(m, colour(id)); h.append(m); }
           const n = document.createElement('span'); n.textContent = String(d.ranks[id].length);
           h.append(d.labels?.[id] ?? id, ' ', n);

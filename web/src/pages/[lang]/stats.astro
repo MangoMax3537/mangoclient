@@ -7,11 +7,12 @@ import data from '../../data/stats.json';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
 const s = data.stats as { inGame: number; launchersOpen: number; installs: number; activeMonth: number; playersEver: number; sessions: number; byOS: Record<string, number>; byVersion: Record<string, number> };
-const r = data.ranks as { order: string[]; labels: Record<string, string>; ranks: Record<string, { name: string; uuid: string }[]>; roles?: { id: string; label: string; color: string }[] };
+const r = data.ranks as { order: string[]; labels: Record<string, string>; ranks: Record<string, { name: string; uuid: string }[]>; roles?: { id: string; label: string; color: string; mango?: string }[] };
 // Colours come from the server; the built-in ones are known here too for data from before roles had colours.
 const BUILTIN: Record<string, string> = { owner: '#ffc83d', engineer: '#b48cff', support: '#4ea3ff', mangoplus: '#ffad32' };
 const color = (id: string) => r.roles?.find((x) => x.id === id)?.color ?? BUILTIN[id] ?? '#8a8f98';
-const PAINTED = ['owner', 'engineer', 'support', 'mangoplus']; // hand-painted mangos; every other role is the mango tinted in its colour
+const PAINTED = ['owner', 'engineer', 'support', 'mangoplus', 'crimson', 'coral', 'bronze', 'lime', 'emerald', 'teal', 'cyan', 'indigo', 'magenta', 'rose', 'silver']; // every painted mango there is
+const mangoOf = (id: string) => r.roles?.find((x) => x.id === id)?.mango ?? id;
 const blurb = (id: string) => (['owner', 'engineer', 'support', 'mangoplus'].includes(id) ? t(lang, `stats.rank.${id}`) : '');
 const nf = new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB');
 const OS = [['win32', 'windows', 'Windows'], ['darwin', 'mac', 'macOS'], ['linux', 'linux', 'Linux']] as const;
@@ -58,7 +59,7 @@ const vMax = versions[0]?.[1] || 1;
         <div class="st-ranks" data-st-ranks data-painted={JSON.stringify(PAINTED)}>
           {r.order.filter((rank) => (r.ranks[rank]?.length ?? 0) > 0).map((rank) => (
             <section class="st-rank" style={`--rank:${color(rank)}`}>
-              <h3>{PAINTED.includes(rank) ? <img src={`/assets/ranks/mango-${rank}.png`} alt="" width="20" height="20" /> : <img class="st-mango" data-tint={color(rank)} src="/assets/ranks/mango-member.png" alt="" width="20" height="20" />}{r.labels[rank]} <span>{r.ranks[rank].length}</span></h3>
+              <h3>{PAINTED.includes(mangoOf(rank)) ? <img class="st-mango" src={`/assets/ranks/mango-${mangoOf(rank)}.png`} alt="" width="20" height="20" /> : <img class="st-mango" data-tint={color(rank)} src="/assets/ranks/mango-member.png" alt="" width="20" height="20" />}{r.labels[rank]} <span>{r.ranks[rank].length}</span></h3>
               <ul>{r.ranks[rank].map((m) => <li><img src={`/assets/heads/${m.uuid}.png`} alt="" width="32" height="32" loading="lazy" /><span>{m.name}</span></li>)}</ul>
             </section>
           ))}
