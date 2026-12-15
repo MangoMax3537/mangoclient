@@ -3,13 +3,14 @@
 # Run as root on the server: bash setup-server.sh
 #   - creates the user (no login shell) and /srv/mangoclient/{bin,web}
 #   - moves the backend's data from /var/lib/private/mango-presence to /var/lib/mangoclient
-#   - writes /etc/mangoclient/mangoclient.env from the old env file (MANGO_ADMIN_PASSWORD is dropped: the panel has no password)
+#   - writes /etc/mangoclient/mangoclient.env from the old env file; MANGO_ADMIN_PASSWORD becomes the start password of the
+#     first panel login (ADMIN_LOGIN, default "admin"), which must set its own password and 2FA on first use
 #   - replaces the systemd unit (User=mangoclient instead of DynamicUser) and points Caddy's mangoclient.com at /srv/mangoclient/web/current
 # Safe to run twice. Leaves /var/www/mangoclient and the old data in place as a backup.
 set -euo pipefail
 
-OWNER_UUID="${OWNER_UUID:?set OWNER_UUID}"
-STAFF="${STAFF:-}"
+ADMIN_LOGIN="${ADMIN_LOGIN:-admin}"
+STAFF="${STAFF:-}"   # in-game ranks set once, e.g. engineer:<uuid>
 INTERN_DOMAIN="${INTERN_DOMAIN:-intern.mangoclient.com}"
 
 say() { printf '\n== %s\n' "$*"; }
@@ -42,7 +43,8 @@ if [ ! -f "$ENV" ]; then
   {
     echo "MANGO_DOMAIN=${DOMAIN:-stats.mangoclient.com}"
     echo "MANGO_INTERN_DOMAIN=$INTERN_DOMAIN"
-    echo "MANGO_OWNER_UUID=$OWNER_UUID"
+    echo "MANGO_ADMIN_LOGIN=$ADMIN_LOGIN"
+    grep -E '^MANGO_ADMIN_PASSWORD=' /etc/mango-presence.env || true
     [ -n "$STAFF" ] && echo "MANGO_STAFF=$STAFF"
   } > "$ENV"
   chown root:mangoclient "$ENV"
