@@ -28,6 +28,7 @@ func setupIntern(t *testing.T) (*Intern, http.Handler) {
 		t.Fatal(err)
 	}
 	in.authLim = newIPLimiter(10_000, 10_000, 10) // the tests make many calls from one address
+	in.linkLim = newIPLimiter(10_000, 10_000, 10)
 	return in, in.Handler()
 }
 

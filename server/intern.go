@@ -214,6 +214,7 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/login/code", lim(in.browser(method(http.MethodPost, http.HandlerFunc(in.loginCode)))))
 	mux.Handle("/api/login/cancel", in.browser(method(http.MethodPost, http.HandlerFunc(in.loginCancel))))
 	// the launcher linking an account (no cookies: the code is the only key)
+	mux.Handle("/api/link/pending", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkPending))))
 	mux.Handle("/api/link/info", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkInfo))))
 	mux.Handle("/api/link/challenge", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkChallenge))))
 	mux.Handle("/api/link/confirm", in.linkLim.wrap(method(http.MethodPost, http.HandlerFunc(in.linkConfirm))))

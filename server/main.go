@@ -378,8 +378,16 @@ func redirectToIntern(w http.ResponseWriter, r *http.Request) {
 // byHost sends the team panel's host to the panel and everything else to the
 // public site, so the panel's API never answers on the public name.
 func byHost(internHostName string, panel, site http.Handler) http.Handler {
+	names := []string{internHostName}
+	if rest, ok := strings.CutPrefix(internHostName, "localhost:"); ok { // a laptop test: both spellings of this machine
+		names = append(names, "127.0.0.1:"+rest)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if panel != nil && strings.EqualFold(r.Host, internHostName) {
+		matched := false
+		for _, n := range names {
+			matched = matched || strings.EqualFold(r.Host, n)
+		}
+		if panel != nil && matched {
 			panel.ServeHTTP(w, r)
 			return
 		}

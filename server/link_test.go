@@ -34,6 +34,13 @@ func TestLinkingNeedsTheRightAccount(t *testing.T) {
 	if got := decode(t, call(h, http.MethodGet, "/api/me/links", "", s))["pending"].([]any); len(got) != 1 {
 		t.Fatalf("pending after reload = %v", got)
 	}
+	// the launcher sees a request is waiting for this account, and only for it
+	if decode(t, call(h, http.MethodPost, "/api/link/pending", `{"uuid":"`+playerUUID+`"}`))["pending"] != true {
+		t.Fatal("pending not seen")
+	}
+	if decode(t, call(h, http.MethodPost, "/api/link/pending", `{"uuid":"`+altUUID+`"}`))["pending"] != false {
+		t.Fatal("pending for another account")
+	}
 	// the launcher asks what the code is for
 	info := decode(t, call(h, http.MethodPost, "/api/link/info", `{"code":"`+strings.ToLower(code)+`"}`))
 	if info["login"] != "max" || info["name"] != "MaxMC" {

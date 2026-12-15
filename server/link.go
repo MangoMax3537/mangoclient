@@ -233,6 +233,30 @@ func (in *Intern) codeFor(raw string) (*linkCode, bool) {
 	return c, code != "" && c != nil
 }
 
+// linkPending tells the launcher whether the panel is waiting to link this
+// account right now, so the launcher shows its Team-Panel section only then
+// (and never to anyone else). It says yes or no, nothing more.
+func (in *Intern) linkPending(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		UUID string `json:"uuid"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	uuid := normaliseUUID(body.UUID)
+	pending := false
+	in.link.mu.Lock()
+	in.link.pruneLocked(time.Now())
+	for _, c := range in.link.byCode {
+		if uuid != "" && c.uuid == uuid {
+			pending = true
+			break
+		}
+	}
+	in.link.mu.Unlock()
+	writeJSON(w, map[string]bool{"pending": pending})
+}
+
 // linkInfo tells the launcher what a code is for, so it can ask before acting.
 func (in *Intern) linkInfo(w http.ResponseWriter, r *http.Request) {
 	var body struct {
