@@ -95,6 +95,31 @@ WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
 
+say "geoip (monthly country database for the panel's new-country check)"
+install -o root -g root -m 0755 "$(dirname "$0")/geoip-update.sh" /srv/mangoclient/bin/geoip-update.sh
+cat > /etc/systemd/system/mangoclient-geoip.service <<'UNIT'
+[Unit]
+Description=MangoClient: update the DB-IP country database
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/srv/mangoclient/bin/geoip-update.sh
+UNIT
+cat > /etc/systemd/system/mangoclient-geoip.timer <<'UNIT'
+[Unit]
+Description=MangoClient: update the DB-IP country database monthly
+[Timer]
+OnCalendar=*-*-03 04:00:00
+RandomizedDelaySec=2h
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now mangoclient-geoip.timer
+[ -f /var/lib/mangoclient/dbip-country-lite.mmdb ] || /srv/mangoclient/bin/geoip-update.sh || echo "geoip: first download failed, the check stays off until it works"
+
 say "caddy"
 CF=/etc/caddy/mangoclient.caddy
 if grep -q 'root \* /var/www/mangoclient' "$CF"; then

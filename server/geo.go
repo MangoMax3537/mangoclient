@@ -41,15 +41,44 @@ func (g *geoIP) open(dir string) {
 	if path == "" {
 		path = filepath.Join(dir, "dbip-country-lite.mmdb")
 	}
+	if !g.load(path) {
+		log.Printf("geo: no country database at %s - the new-country check is off until it appears", path)
+	}
+	go g.watch(path)
+}
+
+func (g *geoIP) load(path string) bool {
 	db, err := maxminddb.Open(path)
 	if err != nil {
-		log.Printf("geo: no country database at %s - the new-country check is off", path)
-		return
+		return false
 	}
 	g.mu.Lock()
+	old := g.db
 	g.db = db
 	g.mu.Unlock()
+	if old != nil {
+		_ = old.Close()
+	}
 	log.Printf("geo: country database %s loaded", filepath.Base(path))
+	return true
+}
+
+// watch reloads the file when the monthly update replaces it.
+func (g *geoIP) watch(path string) {
+	var last time.Time
+	if st, err := os.Stat(path); err == nil {
+		last = st.ModTime()
+	}
+	for {
+		time.Sleep(time.Hour)
+		st, err := os.Stat(path)
+		if err != nil || !st.ModTime().After(last) {
+			continue
+		}
+		if g.load(path) {
+			last = st.ModTime()
+		}
+	}
 }
 
 // country is the two-letter code for an address, or "" when unknown, local or
