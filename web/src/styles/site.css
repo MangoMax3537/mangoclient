@@ -818,3 +818,5 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 .btn [data-primary-label] { display: inline-flex; align-items: center; }
 .btn .os-in, .btn .os-in.os-linux { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 0 0 0.4em; }
 .btn .os-in.os-linux .icon { margin: -0.25em 0; }
+/* phones and small tablets: the hero is one column (text, button, then the images); last so no later layout rule wins */
+@media (max-width: 899px) { .hero .wrap:not(.hero-foot) { grid-template-columns: minmax(0, 1fr); column-gap: 0; } }
