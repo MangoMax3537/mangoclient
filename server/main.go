@@ -161,6 +161,15 @@ func newWebMux() http.Handler {
 	mux.Handle("/v1/stats", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleStats)))))
 	mux.Handle("/v1/ranks", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRanks)))))
 	mux.Handle("/v1/roles", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRoles)))))
+	// The mod's calls over HTTPS too: new MangoConfig versions talk to
+	// https://stats.mangoclient.com and fall back to the old port only when
+	// that fails. (No CORS: no web page calls these.)
+	mod := newIPLimiter(600, 120, 100_000)
+	mux.Handle("/v1/heartbeat", mod.wrap(method(http.MethodPost, http.HandlerFunc(handleHeartbeat))))
+	mux.Handle("/v1/query", mod.wrap(method(http.MethodPost, http.HandlerFunc(handleQuery))))
+	wardrobe := newIPLimiter(30, 10, 100_000)
+	mux.Handle("/v1/cosmetics/challenge", wardrobe.wrap(method(http.MethodPost, http.HandlerFunc(handleCosmeticsChallenge))))
+	mux.Handle("/v1/cosmetics/set", wardrobe.wrap(method(http.MethodPost, http.HandlerFunc(handleCosmeticsSet))))
 	mux.Handle("/v1/", http.NotFoundHandler())
 	mux.Handle("/admin", http.HandlerFunc(redirectToIntern))
 	mux.Handle("/admin/", http.HandlerFunc(redirectToIntern))

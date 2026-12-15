@@ -35,8 +35,12 @@ func TestLegacyAndWebRoutesAreSeparated(t *testing.T) {
 	if got := request(legacy, http.MethodGet, "/", "", false).Code; got != http.StatusNotFound {
 		t.Fatalf("legacy site status = %d", got)
 	}
-	if got := request(web, http.MethodPost, "/v1/heartbeat", `{}`, true).Code; got != http.StatusNotFound {
+	// the mod's calls answer on the HTTPS site as well (new mods use it first)
+	if got := request(web, http.MethodPost, "/v1/heartbeat", `{"uuid":"0123456789abcdef0123456789abcdef"}`, true).Code; got != http.StatusOK {
 		t.Fatalf("web presence status = %d", got)
+	}
+	if got := request(web, http.MethodPost, "/v1/launcher", `{}`, true).Code; got != http.StatusNotFound {
+		t.Fatalf("launcher ping on the web host = %d", got)
 	}
 	if got := request(legacy, http.MethodGet, "/v1/query", "", false).Code; got != http.StatusMethodNotAllowed {
 		t.Fatalf("method status = %d", got)
