@@ -304,7 +304,7 @@ ${releaseData(lang)}
 <h3>${t(lang, 'gh.l.title')}</h3>
 <p>${t(lang, 'gh.l.code', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.codeLink')}</a>` })}</p>
 <p>${t(lang, 'gh.l.assets')}</p>
-<p>${t(lang, 'gh.l.site', { link: `<a href="${LINKS.github}/tree/master/website">${t(lang, 'gh.l.siteLink')}</a>` })}</p>
+<p>${t(lang, 'gh.l.site', { link: `<a href="${LINKS.github}">${t(lang, 'gh.l.siteLink')}</a>` })}</p>
 </div>
 </div>
 </section>`;
