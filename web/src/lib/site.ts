@@ -72,12 +72,14 @@ export const fmtDate = (iso: string, lang: Lang) => new Date(iso).toLocaleDateSt
 
 // ---- a screenshot of the real app (public/assets/shots/<lang>/<name>.webp and -960.webp). In-game shots exist in the game's
 // language only so far: a page in another language shows those rather than nothing, marked with their lang.
+const SIZES: Record<string, [number, number]> = { 'instance-java': [1280, 800] };
 export function shot(lang: Lang, name: string, alt: string, { cls = 'notch', sizes = '(max-width: 899px) 100vw, 60vw', eager = false } = {}): string {
   const has = (l: string) => existsSync(join(ROOT, `public/assets/shots/${l}/${name}.webp`));
   const l = has(lang) ? lang : 'en';
   if (!has(l)) throw new Error(`missing screenshot ${lang}/${name}`);
   const base = `/assets/shots/${l}/${name}`;
-  const [w, h] = name.startsWith('ingame-') ? [1280, 720] : [1440, 900];
+  // most launcher shots are 1440 x 900, in-game shots 1280 x 720; a few owner shots are 1280 x 800
+  const [w, h] = SIZES[name] ?? (name.startsWith('ingame-') ? [1280, 720] : [1440, 900]);
   return `<img class="${cls}" src="${base}.webp" srcset="${base}-960.webp 960w, ${base}.webp ${w}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}"${l !== lang ? ` lang="${l}"` : ''}${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
 }
 

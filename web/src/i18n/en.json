@@ -204,5 +204,5 @@
   "priv.f4.d": "Once a minute a random install id, the version and your system. Nothing else.",
   "accounts.f4.t": "Cosmetics everyone sees",
   "accounts.f4.d": "Capes, wings and hats from MangoConfig, picked in the launcher or in game, seen by everyone on MangoClient.",
-  "perf.shotAlt": "MangoClient settings: language, keep launcher open, usage ping, accounts and the default RAM for new instances."
+  "perf.shotAlt": "A profile's settings in MangoClient: RAM slider with the default and this computer's memory, Java arguments, Java set to Automatic, game window size."
 }

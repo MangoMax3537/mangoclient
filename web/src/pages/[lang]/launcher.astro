@@ -31,7 +31,7 @@ const lang = Astro.params.lang as Lang;
       <SectionHead id="perf-title" title={t(lang, 'perf.name')} lede={t(lang, 'perf.lede')} />
       <div class="split">
         <FeatureList lang={lang} base="perf" icons={['coffee', 'sliders-horizontal', 'terminal-window', 'memory']} />
-        <figure class="shot"><Fragment set:html={shot(lang, 'settings', t(lang, 'perf.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
+        <figure class="shot"><Fragment set:html={shot(lang, 'instance-java', t(lang, 'perf.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
       </div>
     </div>
   </section>
