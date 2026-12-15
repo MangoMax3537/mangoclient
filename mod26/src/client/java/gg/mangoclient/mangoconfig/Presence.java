@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -49,17 +50,40 @@ public final class Presence {
 	/** How often we glance at the tab list. Cheap: it is a list copy. */
 	private static final long POLL_MS = 500;
 
+	/** How often we re-read the role list (ids and colours). */
+	private static final long ROLES_MS = 10 * 60_000;
+	/** The soonest we re-read it because a rank id we do not know showed up. */
+	private static final long ROLES_RETRY_MS = 60_000;
+
 	/**
-	 * A glyph per rank rather than one glyph tinted four ways: the mango is the
-	 * app's own logo, and a tint could only have multiplied it - the green leaf
-	 * would have survived into the gold and the blue. See mango.json, where the
-	 * four bitmaps sit at U+E000 upwards in the order used here.
+	 * Hand-painted glyphs for the ranks that have one: the mango is the app's
+	 * own logo, and a tint could only have multiplied it - the green leaf would
+	 * have survived into the gold and the blue. See mango.json, where the
+	 * bitmaps sit at U+E000 upwards in the order used here.
 	 */
-	private static final String GLYPH_MEMBER = "";
+	private static final String GLYPH_MEMBER = "\uE000";
 	private static final Map<String, String> RANK_GLYPHS = Map.of(
-		"mangoplus", "", // the logo in its own colours
-		"owner", "",     // gold
-		"support", ""    // blue
+		"mangoplus", "\uE001", // the logo in its own colours
+		"owner", "\uE002",     // gold
+		"support", "\uE003"    // blue
+	);
+
+	/**
+	 * Every other rank (engineer, custom roles) is drawn in two layers: the
+	 * greyscale body tinted with the role's colour, then, pulled back over it
+	 * by a negative space, the green leaf untinted. BODY advances 9, the
+	 * space -9, LEAF 8 and the pad 1, so the badge is exactly as wide as the
+	 * hand-painted ones and the name after it does not move.
+	 */
+	private static final String GLYPH_BODY = "\uE004";
+	private static final String GLYPH_LEAF = "\uE006\uE005\uE007";
+
+	/** Colours of the built-in roles, so they draw before the first role list arrives. */
+	private static final Map<String, Integer> BUILTIN_COLORS = Map.of(
+		"owner", 0xffc83d,
+		"engineer", 0xb48cff,
+		"support", 0x4ea3ff,
+		"mangoplus", 0xffad32
 	);
 
 	/**
@@ -79,6 +103,8 @@ public final class Presence {
 	private static volatile Map<UUID, String> ranks = Map.of();
 	/** Our own rank, which the heartbeat answers with, so it needs no query. */
 	private static volatile String selfRank = "";
+	/** Role id to RGB from /v1/roles; the last good answer survives a failed fetch. */
+	private static volatile Map<String, Integer> roleColors = BUILTIN_COLORS;
 
 	/** Read once: neither changes while the game is running. */
 	private static final String MC_VERSION = version("minecraft", false);
@@ -117,7 +143,11 @@ public final class Presence {
 		return badgeEnabled() || (Cosmetics.enabled.value && Cosmetics.showOthers.value);
 	}
 
-	/** Our own rank: "", "mangoplus", "owner" or "support". */
+	/**
+	 * Our own rank id: "" for none, otherwise a role id from the server, e.g.
+	 * "mangoplus", "owner", "engineer", "support" or a custom role such as
+	 * "builder". Any non-empty rank is Mango+ or above.
+	 */
 	public static String selfRank() {
 		return selfRank;
 	}
@@ -133,21 +163,50 @@ public final class Presence {
 	/** This player's mango, a space, then the name as it was. */
 	public static Component withBadge(Component name, UUID uuid) {
 		MutableComponent out = Component.empty();
-		out.append(Component.literal(glyphFor(uuid)).setStyle(BADGE_STYLE));
+		out.append(badge(rankOf(uuid)));
 		out.append(" ");
 		out.append(name);
 		return out;
 	}
 
-	private static String glyphFor(UUID uuid) {
+	private static String rankOf(UUID uuid) {
 		String rank = null;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc != null && mc.player != null && mc.player.getUUID().equals(uuid)) {
 			rank = selfRank;
 		}
 		if (rank == null || rank.isEmpty()) rank = ranks.get(uuid);
-		if (rank == null) return GLYPH_MEMBER;
-		return RANK_GLYPHS.getOrDefault(rank, GLYPH_MEMBER);
+		return rank == null ? "" : rank;
+	}
+
+	/**
+	 * The hand-painted glyph where there is one, the tinted two-layer mango for
+	 * any other role whose colour we know, and the member mango otherwise (a
+	 * role so new that the role list has not caught up yet).
+	 */
+	private static MutableComponent badge(String rank) {
+		if (rank.isEmpty()) return Component.literal(GLYPH_MEMBER).setStyle(BADGE_STYLE);
+		String painted = RANK_GLYPHS.get(rank);
+		if (painted != null) return Component.literal(painted).setStyle(BADGE_STYLE);
+		Integer rgb = roleColors.get(rank);
+		if (rgb == null) return Component.literal(GLYPH_MEMBER).setStyle(BADGE_STYLE);
+		MutableComponent out = Component.literal(GLYPH_BODY).setStyle(BADGE_STYLE.withColor(TextColor.fromRgb(rgb)));
+		out.append(Component.literal(GLYPH_LEAF).setStyle(BADGE_STYLE));
+		return out;
+	}
+
+	/** Whether we hold a rank id that neither has a glyph nor a known colour. */
+	private static boolean unknownRank() {
+		Map<String, Integer> colors = roleColors;
+		if (unknown(selfRank, colors)) return true;
+		for (String rank : ranks.values()) {
+			if (unknown(rank, colors)) return true;
+		}
+		return false;
+	}
+
+	private static boolean unknown(String rank, Map<String, Integer> colors) {
+		return rank != null && !rank.isEmpty() && !RANK_GLYPHS.containsKey(rank) && !colors.containsKey(rank);
 	}
 
 	// --- the background loop --------------------------------------------------
@@ -164,11 +223,27 @@ public final class Presence {
 		Set<UUID> asked = Set.of();
 		long lastBeat = 0;
 		long lastQuery = 0;
+		long lastRoles = -ROLES_MS;
 		String lastWhere = "";
 
 		while (true) {
 			try {
 				Thread.sleep(POLL_MS);
+
+				// At start, every ROLES_MS, and early (at most once a minute)
+				// when a rank id we cannot colour shows up. Its own try: a
+				// failed fetch keeps the last list and must not skip the beat.
+				long tick = System.currentTimeMillis();
+				if (tick - lastRoles >= ROLES_MS || (tick - lastRoles >= ROLES_RETRY_MS && unknownRank())) {
+					lastRoles = tick;
+					try {
+						roles(http);
+					} catch (InterruptedException e) {
+						throw e;
+					} catch (Exception e) {
+						// Server down or an odd answer: keep the colours we have.
+					}
+				}
 
 				Minecraft mc = Minecraft.getInstance();
 				if (mc == null || mc.player == null || mc.getConnection() == null) {
@@ -321,6 +396,34 @@ public final class Presence {
 		Cosmetics.setOthers(freshLooks);
 	}
 
+	/** {"roles":[{"id":"owner","color":"#ffc83d","label":"Owner"}, ...]} */
+	private static void roles(HttpClient http) throws Exception {
+		JsonObject answer = JsonParser.parseString(get(http, "/v1/roles")).getAsJsonObject();
+		JsonArray list = answer.getAsJsonArray("roles");
+		if (list == null) throw new IllegalStateException("no roles");
+		Map<String, Integer> fresh = new HashMap<>(BUILTIN_COLORS);
+		for (JsonElement element : list) {
+			if (!element.isJsonObject()) continue;
+			JsonObject role = element.getAsJsonObject();
+			JsonElement id = role.get("id");
+			JsonElement color = role.get("color");
+			if (id == null || !id.isJsonPrimitive() || color == null || !color.isJsonPrimitive()) continue;
+			Integer rgb = rgb(color.getAsString());
+			if (rgb != null && !id.getAsString().isEmpty()) fresh.put(id.getAsString(), rgb);
+		}
+		roleColors = Map.copyOf(fresh);
+	}
+
+	/** "#rrggbb" to 0xrrggbb, anything else to null. */
+	private static Integer rgb(String raw) {
+		if (raw == null || raw.length() != 7 || raw.charAt(0) != '#') return null;
+		try {
+			return Integer.parseInt(raw.substring(1), 16);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
 	private static UUID parse(String raw) {
 		try {
 			return UUID.fromString(raw);
@@ -331,6 +434,16 @@ public final class Presence {
 
 	private static String post(HttpClient http, String path, String body) throws Exception {
 		HttpResponse<String> response = send(http, path, body);
+		if (response.statusCode() / 100 != 2) throw new IllegalStateException("HTTP " + response.statusCode());
+		return response.body();
+	}
+
+	private static String get(HttpClient http, String path) throws Exception {
+		HttpRequest request = HttpRequest.newBuilder(URI.create(BASE + path))
+			.timeout(TIMEOUT)
+			.GET()
+			.build();
+		HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
 		if (response.statusCode() / 100 != 2) throw new IllegalStateException("HTTP " + response.statusCode());
 		return response.body();
 	}

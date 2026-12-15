@@ -55,8 +55,9 @@ public final class Cosmetics {
 		public boolean unlocked() {
 			String rank = Presence.selfRank();
 			return switch (need) {
-				case "plus" -> rank.equals("mangoplus") || rank.equals("owner") || rank.equals("support");
-				case "staff" -> rank.equals("owner") || rank.equals("support");
+				// Every role is Mango+ or above, custom ones included.
+				case "plus" -> !rank.isEmpty();
+				case "staff" -> rank.equals("owner") || rank.equals("engineer") || rank.equals("support");
 				default -> true;
 			};
 		}

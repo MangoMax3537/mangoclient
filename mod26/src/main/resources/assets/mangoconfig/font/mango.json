@@ -27,6 +27,27 @@
 			"ascent": 7,
 			"height": 8,
 			"chars": [""]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_body.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue004"]
+		},
+		{
+			"type": "bitmap",
+			"file": "mangoconfig:font/mango_leaf.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": ["\ue005"]
+		},
+		{
+			"type": "space",
+			"advances": {
+				"\ue006": -9,
+				"\ue007": 1
+			}
 		}
 	]
 }
