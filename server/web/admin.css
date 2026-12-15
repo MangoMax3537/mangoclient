@@ -563,3 +563,4 @@ p.credit { text-align: center; margin-top: var(--s-2); }
 
 .text-link { justify-self: center; padding: 6px 8px; border: 0; background: none; color: var(--paper-dim); font: 500 var(--fs-sm)/1.4 var(--font-ui); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease); }
 .text-link:hover, .text-link:focus-visible { color: var(--paper); text-decoration-color: var(--mango); }
+#geo-card p.credit { text-align: left; margin-top: var(--s-3); }
