@@ -87,6 +87,11 @@ func main() {
 	// 8880 is the port the mods in the wild already know; losing it would blind
 	// every copy of MangoConfig ever shipped. It stays plain HTTP for exactly
 	// that reason: the shipped mods ask for http://<ip>:8880 and always will.
+	if dev := os.Getenv("MANGO_DEV_LISTEN"); dev != "" { // a laptop: one plain port, no TLS
+		log.Printf("DEV: listening on %s only", dev)
+		listen(dev, webMux)
+		return
+	}
 	go listen(":8880", legacyMux)
 
 	domain := os.Getenv("MANGO_DOMAIN")
@@ -339,6 +344,8 @@ func serveEmbedded(w http.ResponseWriter, r *http.Request, path string) {
 		w.Header().Set("Content-Type", "image/png")
 	case strings.HasSuffix(path, ".svg"):
 		w.Header().Set("Content-Type", "image/svg+xml")
+	case strings.HasSuffix(path, ".woff2"):
+		w.Header().Set("Content-Type", "font/woff2")
 	}
 	if w.Header().Get("Cache-Control") == "" {
 		w.Header().Set("Cache-Control", "no-cache")

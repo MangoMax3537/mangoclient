@@ -1,26 +1,60 @@
 'use strict';
 /*
- * The admin dashboard.
+ * The MangoClient team panel (intern.mangoclient.com).
  *
- * One page, seven views, all fed by the /admin/* API behind the password.
- * Everything is drawn with textContent and plain SVG: no library, nothing a
- * player name or server address could inject into, and nothing the CSP has
- * to make an exception for besides the player heads.
+ * Sign-in: a code typed into the launcher, then a passkey (webauthn.js).
+ * The panel: one page, ten views, fed by /api/*. Everything is drawn with
+ * textContent and plain SVG: no library, no inline handlers, nothing a player
+ * name or server address could inject into.
  */
 
-const RANK_COLORS = { owner: 'var(--owner)', support: 'var(--support)', mangoplus: 'var(--mangoplus)' };
-const RANK_LABELS = { owner: 'Owner', support: 'Support', mangoplus: 'Mango+' };
 const OS_LABELS = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
+const FALLBACK_ROLES = [
+  { id: 'owner', label: 'Owner', color: '#ffc83d', level: 100, builtin: true, panel: true },
+  { id: 'engineer', label: 'Engineer', color: '#b48cff', level: 80, builtin: true, panel: true },
+  { id: 'support', label: 'Support', color: '#4ea3ff', level: 60, builtin: true, panel: true },
+  { id: 'mangoplus', label: 'Mango+', color: '#ffad32', level: 20, builtin: true, panel: false },
+];
+const PANEL_ROLES = ['owner', 'engineer', 'support'];
+const INITIAL_COLORS = ['#ffad32', '#7fa9c4', '#86b86b', '#ed665c', '#ffc83d', '#4ea3ff', '#b48cff', '#c4c0b5'];
 const LIVE_MS = 10_000;
 const SLOW_MS = 30_000;
+const LOGIN_POLL_MS = 2_000;
+
+// Phosphor (bold) paths, 256 x 256.
+const ICONS = {
+  'squares-four': 'M100,36H56A20,20,0,0,0,36,56v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,100,36ZM96,96H60V60H96ZM200,36H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,200,36Zm-4,60H160V60h36Zm-96,40H56a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,100,136Zm-4,60H60V160H96Zm104-60H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,200,136Zm-4,60H160V160h36Z',
+  broadcast: 'M128,84a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,84Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,148Zm77.39,12.7A83.94,83.94,0,0,1,190.61,184a12,12,0,0,1-17.89-16,59.92,59.92,0,0,0,0-80,12,12,0,0,1,17.89-16,84.07,84.07,0,0,1,14.78,88.7ZM83.28,168a12,12,0,0,1-17.89,16,83.94,83.94,0,0,1,0-112A12,12,0,0,1,83.28,88a59.92,59.92,0,0,0,0,80ZM252,128a123.63,123.63,0,0,1-35.43,86.78A12,12,0,1,1,199.43,198a99.88,99.88,0,0,0,0-140,12,12,0,0,1,17.14-16.8A123.63,123.63,0,0,1,252,128ZM56.57,198a12,12,0,0,1-17.14,16.8,123.89,123.89,0,0,1,0-173.56A12,12,0,0,1,56.57,58a99.88,99.88,0,0,0,0,140Z',
+  'hard-drives': 'M208,36H48A20,20,0,0,0,28,56V200a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V56A20,20,0,0,0,208,36Zm-4,24v56H52V60ZM52,196V140H204v56ZM160,88a16,16,0,1,1,16,16A16,16,0,0,1,160,88Zm32,80a16,16,0,1,1-16-16A16,16,0,0,1,192,168Z',
+  'users-three': 'M164.38,181.1a52,52,0,1,0-72.76,0,75.89,75.89,0,0,0-30,28.89,12,12,0,0,0,20.78,12,53,53,0,0,1,91.22,0,12,12,0,1,0,20.78-12A75.89,75.89,0,0,0,164.38,181.1ZM100,144a28,28,0,1,1,28,28A28,28,0,0,1,100,144Zm147.21,9.59a12,12,0,0,1-16.81-2.39c-8.33-11.09-19.85-19.59-29.33-21.64a12,12,0,0,1-1.82-22.91,20,20,0,1,0-24.78-28.3,12,12,0,1,1-21-11.6,44,44,0,1,1,73.28,48.35,92.18,92.18,0,0,1,22.85,21.69A12,12,0,0,1,247.21,153.59Zm-192.28-24c-9.48,2.05-21,10.55-29.33,21.65A12,12,0,0,1,6.41,136.79,92.37,92.37,0,0,1,29.26,115.1a44,44,0,1,1,73.28-48.35,12,12,0,1,1-21,11.6,20,20,0,1,0-24.78,28.3,12,12,0,0,1-1.82,22.91Z',
+  'rocket-launch': 'M227.85,46.89a20,20,0,0,0-18.74-18.74c-13.13-.77-46.65.42-74.48,28.24L131,60H74.36a19.83,19.83,0,0,0-14.14,5.86L25.87,100.19a20,20,0,0,0,11.35,33.95l37.14,5.18,42.32,42.32,5.19,37.18A19.88,19.88,0,0,0,135.34,235a20.13,20.13,0,0,0,6.37,1,19.9,19.9,0,0,0,14.1-5.87l34.34-34.35A19.85,19.85,0,0,0,196,181.64V125l3.6-3.59C227.43,93.54,228.62,60,227.85,46.89ZM76,84h31L75.75,115.28l-27.23-3.8ZM151.6,73.37A72.27,72.27,0,0,1,204,52a72.17,72.17,0,0,1-21.38,52.41L128,159,97,128ZM172,180l-27.49,27.49-3.8-27.23L172,149Zm-72,22c-8.71,11.85-26.19,26-60,26a12,12,0,0,1-12-12c0-33.84,14.12-51.32,26-60A12,12,0,1,1,68.18,175.3C62.3,179.63,55.51,187.8,53,203c15.21-2.51,23.37-9.3,27.7-15.18A12,12,0,1,1,100,202Z',
+  crown: 'M252,80a32,32,0,1,0-60,15.45l-20.86,25.66L150.82,74.4a32,32,0,1,0-45.64,0L84.87,121.11,64,95.45a32,32,0,1,0-35,15.78l14,84.06A19.94,19.94,0,0,0,62.78,212H193.22A19.94,19.94,0,0,0,213,195.29l14-84.06A32.05,32.05,0,0,0,252,80Zm-32-8a8,8,0,1,1-8,8A8,8,0,0,1,220,72ZM128,44a8,8,0,1,1-8,8A8,8,0,0,1,128,44ZM36,72a8,8,0,1,1-8,8A8,8,0,0,1,36,72ZM189.83,188H66.17L55.29,122.78l23.4,28.79A12,12,0,0,0,88,156a12.87,12.87,0,0,0,1.63-.11,12,12,0,0,0,9.37-7.1L127.18,84l.82,0,.82,0L157,148.79a12,12,0,0,0,9.37,7.1A12.87,12.87,0,0,0,168,156a12,12,0,0,0,9.31-4.43l23.4-28.79Z',
+  gear: 'M128,76a52,52,0,1,0,52,52A52.06,52.06,0,0,0,128,76Zm0,80a28,28,0,1,1,28-28A28,28,0,0,1,128,156Zm92-27.21v-1.58l14-17.51a12,12,0,0,0,2.23-10.59A111.75,111.75,0,0,0,225,71.89,12,12,0,0,0,215.89,66L193.61,63.5l-1.11-1.11L190,40.1A12,12,0,0,0,184.11,31a111.67,111.67,0,0,0-27.23-11.27A12,12,0,0,0,146.3,22L128.79,36h-1.58L109.7,22a12,12,0,0,0-10.59-2.23A111.75,111.75,0,0,0,71.89,31.05,12,12,0,0,0,66,40.11L63.5,62.39,62.39,63.5,40.1,66A12,12,0,0,0,31,71.89,111.67,111.67,0,0,0,19.77,99.12,12,12,0,0,0,22,109.7l14,17.51v1.58L22,146.3a12,12,0,0,0-2.23,10.59,111.75,111.75,0,0,0,11.29,27.22A12,12,0,0,0,40.11,190l22.28,2.48,1.11,1.11L66,215.9A12,12,0,0,0,71.89,225a111.67,111.67,0,0,0,27.23,11.27A12,12,0,0,0,109.7,234l17.51-14h1.58l17.51,14a12,12,0,0,0,10.59,2.23A111.75,111.75,0,0,0,184.11,225a12,12,0,0,0,5.91-9.06l2.48-22.28,1.11-1.11L215.9,190a12,12,0,0,0,9.06-5.91,111.67,111.67,0,0,0,11.27-27.23A12,12,0,0,0,234,146.3Zm-24.12-4.89a70.1,70.1,0,0,1,0,8.2,12,12,0,0,0,2.61,8.22l12.84,16.05A86.47,86.47,0,0,1,207,166.86l-20.43,2.27a12,12,0,0,0-7.65,4,69,69,0,0,1-5.8,5.8,12,12,0,0,0-4,7.65L166.86,207a86.47,86.47,0,0,1-10.49,4.35l-16.05-12.85a12,12,0,0,0-7.5-2.62c-.24,0-.48,0-.72,0a70.1,70.1,0,0,1-8.2,0,12.06,12.06,0,0,0-8.22,2.6L99.63,211.33A86.47,86.47,0,0,1,89.14,207l-2.27-20.43a12,12,0,0,0-4-7.65,69,69,0,0,1-5.8-5.8,12,12,0,0,0-7.65-4L49,166.86a86.47,86.47,0,0,1-4.35-10.49l12.84-16.05a12,12,0,0,0,2.61-8.22,70.1,70.1,0,0,1,0-8.2,12,12,0,0,0-2.61-8.22L44.67,99.63A86.47,86.47,0,0,1,49,89.14l20.43-2.27a12,12,0,0,0,7.65-4,69,69,0,0,1,5.8-5.8,12,12,0,0,0,4-7.65L89.14,49a86.47,86.47,0,0,1,10.49-4.35l16.05,12.85a12.06,12.06,0,0,0,8.22,2.6,70.1,70.1,0,0,1,8.2,0,12,12,0,0,0,8.22-2.6l16.05-12.85A86.47,86.47,0,0,1,166.86,49l2.27,20.43a12,12,0,0,0,4,7.65,69,69,0,0,1,5.8,5.8,12,12,0,0,0,7.65,4L207,89.14a86.47,86.47,0,0,1,4.35,10.49l-12.84,16.05A12,12,0,0,0,195.88,123.9Z',
+  'user-circle': 'M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20ZM79.57,196.57a60,60,0,0,1,96.86,0,83.72,83.72,0,0,1-96.86,0ZM100,120a28,28,0,1,1,28,28A28,28,0,0,1,100,120ZM194,179.94a83.48,83.48,0,0,0-29-23.42,52,52,0,1,0-74,0,83.48,83.48,0,0,0-29,23.42,84,84,0,1,1,131.9,0Z',
+  scroll: 'M92,92a12,12,0,0,1,12-12h60a12,12,0,0,1,0,24H104A12,12,0,0,1,92,92Zm12,52h60a12,12,0,0,0,0-24H104a12,12,0,0,0,0,24Zm132,48a36,36,0,0,1-36,36H88a36,36,0,0,1-36-36V64a12,12,0,0,0-24,0c0,3.73,3.35,6.51,3.38,6.54l-.18-.14h0A12,12,0,1,1,16.81,89.59h0C15.49,88.62,4,79.55,4,64A36,36,0,0,1,40,28H176a36,36,0,0,1,36,36V164h4a12,12,0,0,1,7.2,2.4C224.51,167.38,236,176.45,236,192ZM92.62,172.2A12,12,0,0,1,104,164h84V64a12,12,0,0,0-12-12H73.94A35.88,35.88,0,0,1,76,64V192a12,12,0,0,0,24,0c0-3.58-3.17-6.38-3.2-6.4A12,12,0,0,1,92.62,172.2ZM212,192a7.69,7.69,0,0,0-1.24-4h-87a30.32,30.32,0,0,1,.26,4,35.84,35.84,0,0,1-2.06,12H200A12,12,0,0,0,212,192Z',
+  'sign-out': 'M124,216a12,12,0,0,1-12,12H48a12,12,0,0,1-12-12V40A12,12,0,0,1,48,28h64a12,12,0,0,1,0,24H60V204h52A12,12,0,0,1,124,216Zm108.49-96.49-40-40a12,12,0,0,0-17,17L195,116H112a12,12,0,0,0,0,24h83l-19.52,19.51a12,12,0,0,0,17,17l40-40A12,12,0,0,0,232.49,119.51Z',
+  fingerprint: 'M160,128a224.48,224.48,0,0,1-26.37,105.54,12,12,0,1,1-21.16-11.32A200.33,200.33,0,0,0,136,128a8,8,0,0,0-16,0,12,12,0,0,1-24,0,32,32,0,0,1,64,0ZM128,56a12,12,0,1,0,0,24,48.05,48.05,0,0,1,48,48c0,7.62-.36,15.32-1.07,22.87A12,12,0,0,0,185.74,164c.38,0,.76,0,1.14,0a12,12,0,0,0,11.93-10.87c.79-8.3,1.18-16.76,1.18-25.13A72.08,72.08,0,0,0,128,56ZM96,92.23A12,12,0,0,0,80,74.35,72.1,72.1,0,0,0,56,128a120.11,120.11,0,0,1-15.12,58.37,12,12,0,0,0,21,11.69A144.14,144.14,0,0,0,80,128,48.08,48.08,0,0,1,96,92.23Zm10.1,64.1a12,12,0,0,0-14.46,8.9,158.61,158.61,0,0,1-18.88,45.86,12,12,0,0,0,20.5,12.48A182.86,182.86,0,0,0,115,170.79,12,12,0,0,0,106.1,156.33Zm76.73,24.07A12,12,0,0,0,168.19,189a241.5,241.5,0,0,1-8,24.87,12,12,0,0,0,6.91,15.49,11.76,11.76,0,0,0,4.29.8,12,12,0,0,0,11.21-7.71,260.2,260.2,0,0,0,8.79-27.37A12,12,0,0,0,182.83,180.4ZM128,16A112.12,112.12,0,0,0,16,127.44c0,.19,0,.38,0,.57a79.81,79.81,0,0,1-5,27.82,12,12,0,1,0,22.5,8.35A103.59,103.59,0,0,0,40,128.58c0-.19,0-.38,0-.57a88,88,0,0,1,176-.5c0,.16,0,.33,0,.5a282.12,282.12,0,0,1-6.74,61.38,12,12,0,0,0,9.09,14.33A11.84,11.84,0,0,0,221,204a12,12,0,0,0,11.7-9.38A305.87,305.87,0,0,0,240,128.55c0-.18,0-.36,0-.54A112.13,112.13,0,0,0,128,16Z',
+  key: 'M196,76a16,16,0,1,1-16-16A16,16,0,0,1,196,76Zm48,22.74A84.3,84.3,0,0,1,160.11,180H160a83.52,83.52,0,0,1-23.65-3.38l-7.86,7.87A12,12,0,0,1,120,188H108v12a12,12,0,0,1-12,12H84v12a12,12,0,0,1-12,12H40a20,20,0,0,1-20-20V187.31a19.86,19.86,0,0,1,5.86-14.14l53.52-53.52A84,84,0,1,1,244,98.74ZM202.43,53.57A59.48,59.48,0,0,0,158,36c-32,1-58,27.89-58,59.89a59.69,59.69,0,0,0,4.2,22.19,12,12,0,0,1-2.55,13.21L44,189v23H60V200a12,12,0,0,1,12-12H84V176a12,12,0,0,1,12-12h19l9.65-9.65a12,12,0,0,1,13.22-2.55A59.58,59.58,0,0,0,160,156h.08c32,0,58.87-26.07,59.89-58A59.55,59.55,0,0,0,202.43,53.57Z',
+  'download-simple': 'M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z',
+  x: 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z',
+  trash: 'M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z',
+  copy: 'M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z',
+  'arrow-clockwise': 'M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z',
+  plus: 'M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z',
+  check: 'M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z',
+  'pencil-simple': 'M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z',
+  desktop: 'M208,36H48A28,28,0,0,0,20,64V172a28,28,0,0,0,28,28h68v12H96a12,12,0,0,0,0,24h64a12,12,0,0,0,0-24H140V200h68a28,28,0,0,0,28-28V64A28,28,0,0,0,208,36ZM48,60H208a4,4,0,0,1,4,4v72H44V64A4,4,0,0,1,48,60ZM208,176H48a4,4,0,0,1-4-4V160H212v12A4,4,0,0,1,208,176Z',
+  'device-mobile': 'M176,12H80A28,28,0,0,0,52,40V216a28,28,0,0,0,28,28h96a28,28,0,0,0,28-28V40A28,28,0,0,0,176,12ZM76,76H180V180H76Zm4-40h96a4,4,0,0,1,4,4V52H76V40A4,4,0,0,1,80,36Zm96,184H80a4,4,0,0,1-4-4V204H180v12A4,4,0,0,1,176,220Z',
+};
 
 const $ = (id) => document.getElementById(id);
-const gate = $('gate');
+const loginEl = $('login');
 const panel = $('panel');
 
 const nf = new Intl.NumberFormat('de-DE');
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const dateTimeFmt = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fullFmt = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 let view = 'overview';
@@ -29,6 +63,8 @@ let liveRows = [];
 let liveSort = { key: 'since', dir: 1 };
 let dirRows = [];
 let installRows = [];
+let me = null; // {uuid, name, role, ...} from /api/me
+let roleMeta = { roles: FALLBACK_ROLES, you: { role: '', level: 0 } };
 
 // --- small helpers -------------------------------------------------------------
 
@@ -39,9 +75,36 @@ function el(tag, className, text) {
   return node;
 }
 
-function say(node, message, kind) {
+const SVG = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  return node;
+}
+
+function icon(name) {
+  const svg = svgEl('svg', { viewBox: '0 0 256 256', class: 'icon', 'aria-hidden': 'true', focusable: 'false' });
+  svg.appendChild(svgEl('path', { d: ICONS[name] || '' }));
+  return svg;
+}
+
+function fillIcons(root) {
+  for (const node of root.querySelectorAll('[data-icon]')) {
+    if (!node.querySelector(':scope > svg.icon')) node.prepend(icon(node.dataset.icon));
+  }
+}
+
+function button(label, className, iconName, onClick) {
+  const b = el('button', 'btn ' + (className || ''));
+  b.type = 'button';
+  if (iconName) b.appendChild(icon(iconName));
+  if (label) b.appendChild(el('span', null, label));
+  if (onClick) b.addEventListener('click', onClick);
+  return b;
+}
+
+function say(node, message) {
   node.textContent = message || '';
-  node.className = 'note' + (kind ? ' ' + kind : '');
 }
 
 let toastTimer;
@@ -51,30 +114,98 @@ function toast(message, bad) {
   node.className = 'toast' + (bad ? ' bad' : '');
   node.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 3200);
+  toastTimer = setTimeout(() => { node.hidden = true; }, 3600);
 }
 
-async function api(path, body) {
-  const options = body
-    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-    : { cache: 'no-store' };
-  const response = await fetch(path, options);
-  const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && path !== '/admin/login') {
-    show(false);
-    throw new Error('Sitzung abgelaufen, bitte neu anmelden.');
+// The server answers in short English; the panel speaks German.
+const MESSAGES = {
+  'add another passkey before removing your last one': 'Leg erst einen weiteren Passkey an, bevor du deinen letzten entfernst.',
+  'challenge expired, try again': 'Zeit abgelaufen, bitte noch einmal.',
+  'code unknown or expired': 'Code unbekannt oder abgelaufen.',
+  'confirm the code in the launcher first': 'Bestätige zuerst den Code im Launcher.',
+  'could not remove it': 'Konnte nicht entfernt werden.',
+  'could not save the passkey': 'Der Passkey konnte nicht gespeichert werden.',
+  'could not start a session': 'Die Anmeldung konnte nicht gestartet werden.',
+  'cross-origin request denied': 'Anfrage von einer fremden Seite abgelehnt.',
+  'Mojang could not confirm this account': 'Mojang konnte diesen Account nicht bestätigen.',
+  'Mojang is not answering': 'Mojang antwortet gerade nicht.',
+  'no such passkey': 'Diesen Passkey gibt es nicht mehr.',
+  'not available to you': 'Für dich nicht verfügbar.',
+  'only an owner may do this': 'Das darf nur ein Owner.',
+  'pick someone else': 'Das geht nur bei anderen Team-Mitgliedern.',
+  'rate limit exceeded': 'Zu viele Anfragen. Warte kurz.',
+  'sign in first': 'Bitte melde dich an.',
+  'start again': 'Bitte noch einmal von vorn.',
+  'the passkey did not match': 'Der Passkey passt nicht zu diesem Account.',
+  'the passkey was not accepted': 'Der Passkey wurde nicht angenommen.',
+  'there must always be one owner': 'Es muss immer einen Owner geben.',
+  'this account already has a passkey': 'Dieser Account hat schon einen Passkey.',
+  'this account is not on the team': 'Dieser Account ist nicht im Team.',
+  'this passkey looks copied; sign-in refused': 'Dieser Passkey sieht kopiert aus. Anmeldung abgelehnt.',
+  'this player holds a rank your role may not change': 'Dieser Spieler hat einen Rang, den deine Rolle nicht ändern darf.',
+  'too many sign-ins at once, try again in a minute': 'Zu viele Anmeldungen gleichzeitig. Versuch es in einer Minute noch einmal.',
+  'too many tries for this code': 'Zu viele Versuche mit diesem Code.',
+  'you are the last owner': 'Du bist der letzte Owner.',
+  'your role may not give this rank': 'Deine Rolle darf diesen Rang nicht vergeben.',
+  'your role may not take this rank': 'Deine Rolle darf diesen Rang nicht entfernen.',
+  'unknown rank': 'Diesen Rang gibt es nicht.',
+  'not in that list': 'Der Spieler hat diesen Rang nicht.',
+  'that is not a Minecraft name': 'Das ist kein Minecraft-Name.',
+};
+
+function german(message, status) {
+  if (!message) return `Fehler (${status})`;
+  if (MESSAGES[message]) return MESSAGES[message];
+  const noAccount = /^no Minecraft account called "(.*)"$/.exec(message);
+  if (noAccount) return `Es gibt keinen Minecraft-Account namens „${noAccount[1]}“.`;
+  if (message.startsWith('Mojang is not answering')) return MESSAGES['Mojang is not answering'];
+  if (message.startsWith('Mojang')) return 'Mojang hat nicht sauber geantwortet. Versuch es gleich noch einmal.';
+  return message;
+}
+
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
   }
-  if (!response.ok) throw new Error(data.error || `Fehler (${response.status})`);
+}
+
+// GET without a body, POST with one (always JSON, {} when empty). A 401 means
+// signed out: the panel closes and the sign-in comes back, unless the caller
+// is the sign-in itself.
+async function api(path, body, { login = false } = {}) {
+  const options = body !== undefined
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }
+    : { cache: 'no-store', credentials: 'same-origin' };
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new ApiError('Keine Verbindung zum Server.', 0);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && !login) {
+    signedOut();
+    throw new ApiError('Abgemeldet. Bitte neu anmelden.', 401);
+  }
+  if (!response.ok) throw new ApiError(german(data.error, response.status), response.status);
   return data;
 }
 
+function validDate(iso) {
+  const d = new Date(iso);
+  return !Number.isNaN(d.getTime()) && d.getFullYear() > 2000 ? d : null;
+}
+
 function ago(iso) {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  const d = validDate(iso);
+  if (!d) return '–';
+  const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
   if (s < 45) return 'gerade eben';
   if (s < 3600) return `vor ${Math.round(s / 60)} Min.`;
   if (s < 86400) return `vor ${Math.round(s / 3600)} Std.`;
   if (s < 86400 * 30) return `vor ${Math.round(s / 86400)} Tagen`;
-  return dateFmt.format(new Date(iso));
+  return dateFmt.format(d);
 }
 
 function duration(seconds) {
@@ -92,41 +223,111 @@ function since(iso) {
 }
 
 function dashed(uuid) {
-  return uuid.length === 32
+  return uuid && uuid.length === 32
     ? `${uuid.slice(0, 8)}-${uuid.slice(8, 12)}-${uuid.slice(12, 16)}-${uuid.slice(16, 20)}-${uuid.slice(20)}`
-    : uuid;
+    : (uuid || '');
 }
 
-function head(uuid) {
-  const img = el('img');
-  img.alt = '';
-  img.loading = 'lazy';
-  img.src = `https://mc-heads.net/avatar/${uuid}/48`;
-  img.onerror = () => { img.style.visibility = 'hidden'; };
-  return img;
+function shortId(uuid) {
+  return uuid ? uuid.slice(0, 8) + '…' : '–';
+}
+
+// --- roles ------------------------------------------------------------------------
+
+function role(id) {
+  return roleMeta.roles.find((r) => r.id === id) || null;
+}
+
+function roleLabel(id) {
+  const r = role(id);
+  return r ? r.label : (id || '');
+}
+
+function roleColor(id) {
+  const r = role(id);
+  return (r && r.color) || '#a19e95';
+}
+
+function myRole() {
+  return roleMeta.you.role || (me && me.role) || '';
+}
+
+function myLevel() {
+  if (roleMeta.you.level) return roleMeta.you.level;
+  const r = role(myRole());
+  return r ? r.level : 0;
+}
+
+// owner: every role; engineer: every role but owner; support: Mango+ and custom roles.
+function mayGive(id) {
+  const r = role(id);
+  if (!r) return false;
+  const mine = myRole();
+  if (mine === 'owner') return true;
+  if (mine === 'engineer') return id !== 'owner';
+  if (mine === 'support') return id === 'mangoplus' || !r.builtin;
+  return false;
+}
+
+const isAdmin = () => myLevel() >= 80; // owner + engineer
+const isOwner = () => myRole() === 'owner';
+
+function ordered(ids) {
+  return [...ids].sort((a, b) => ((role(b) || {}).level || 0) - ((role(a) || {}).level || 0));
+}
+
+function setMeta(data) {
+  if (Array.isArray(data.roles) && data.roles.length) roleMeta.roles = data.roles;
+  else if (data.labels) {
+    roleMeta.roles = (data.order || Object.keys(data.labels)).map((id) => Object.assign(
+      {}, FALLBACK_ROLES.find((r) => r.id === id) || { id, color: '#ffad32', level: 30, builtin: false, panel: false },
+      { label: data.labels[id] || id },
+    ));
+  }
+  if (data.you) roleMeta.you = Object.assign({}, roleMeta.you, data.you);
+}
+
+// the rank mango, tinted with the role's colour (CSS mask over mango-member.png)
+function mango(id, size) {
+  const m = el('i', 'mango' + (size ? ' ' + size : ''));
+  m.setAttribute('aria-hidden', 'true');
+  m.style.setProperty('--rank', roleColor(id));
+  return m;
+}
+
+function rankTag(id) {
+  const tag = el('span', 'tag rank');
+  tag.style.setProperty('--rank', roleColor(id));
+  tag.append(mango(id), el('span', null, roleLabel(id)));
+  return tag;
+}
+
+// --- shared cells -------------------------------------------------------------------
+
+function initial(name, uuid, small) {
+  const box = el('span', 'ini' + (small ? ' sm' : ''), (name || '?').charAt(0).toUpperCase());
+  let h = 0;
+  for (const c of uuid || name || '') h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  box.style.setProperty('--c', INITIAL_COLORS[h % INITIAL_COLORS.length]);
+  box.setAttribute('aria-hidden', 'true');
+  return box;
 }
 
 function whoCell(player) {
   const box = el('div', 'who');
-  box.appendChild(head(player.uuid));
+  box.appendChild(initial(player.name, player.uuid));
   const text = el('div');
-  text.appendChild(el('span', 'n', player.name || 'Unbekannt'));
-  if (player.rank) {
-    text.appendChild(document.createTextNode(' '));
-    text.appendChild(rankTag(player.rank));
-  }
-  const u = el('span', 'u', dashed(player.uuid));
+  const line = el('div', 'line');
+  line.appendChild(el('span', 'n', player.name || 'Unbekannt'));
+  if (player.rank) line.appendChild(rankTag(player.rank));
+  text.appendChild(line);
+  const u = el('button', 'uuid', dashed(player.uuid));
+  u.type = 'button';
   u.title = 'UUID kopieren';
   u.addEventListener('click', () => copy(dashed(player.uuid)));
   text.appendChild(u);
   box.appendChild(text);
   return box;
-}
-
-function rankTag(rank) {
-  const tag = el('span', 'tag rank', RANK_LABELS[rank] || rank);
-  tag.style.setProperty('--rank-color', RANK_COLORS[rank] || 'var(--member)');
-  return tag;
 }
 
 function versionTag(value) {
@@ -144,6 +345,14 @@ function td(content, className) {
   if (content instanceof Node) cell.appendChild(content);
   else cell.textContent = content ?? '';
   return cell;
+}
+
+function emptyRow(cols, text) {
+  const tr = el('tr');
+  const cell = td(text, 'muted');
+  cell.colSpan = cols;
+  tr.appendChild(cell);
+  return tr;
 }
 
 async function copy(text) {
@@ -171,58 +380,266 @@ function csv(filename, header, rows) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 function debounce(fn, ms) {
   let t;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
 
-// --- the gate ------------------------------------------------------------------
-
-async function boot() {
-  const session = await api('/admin/session').catch(() => ({ authed: false }));
-  if (session.authed) {
-    show(true);
-  } else {
-    show(false);
-    if (session.configured === false) {
-      say($('login-note'), 'Auf dem Server ist kein Passwort gesetzt. MANGO_ADMIN_PASSWORD setzen und den Dienst neu starten.', 'bad');
-    }
-  }
+// A confirm dialog in the site's style. Resolves true on OK.
+function ask({ title, text, ok = 'OK', danger = false }) {
+  const dlg = $('confirm');
+  if (typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${text}`));
+  $('confirm-title').textContent = title;
+  $('confirm-text').textContent = text;
+  $('confirm-ok').textContent = ok;
+  dlg.classList.toggle('danger', danger);
+  dlg.returnValue = '';
+  dlg.showModal();
+  $('confirm-ok').focus();
+  return new Promise((resolve) => {
+    dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true });
+  });
 }
 
-function show(authed) {
-  gate.hidden = authed;
-  panel.hidden = !authed;
+// --- sign-in ---------------------------------------------------------------------------
+
+const login = { poll: 0, tick: 0, expires: 0, started: 0, code: '', busy: false };
+
+function stopLogin() {
+  clearInterval(login.poll);
+  clearInterval(login.tick);
+  login.poll = 0;
+  login.tick = 0;
+}
+
+function loginError(message) {
+  say($('login-err'), message);
+}
+
+function showStep(name) {
+  $('step-code').hidden = name !== 'code';
+  $('step-passkey').hidden = name !== 'passkey';
+}
+
+function showLogin() {
   stopTimers();
-  if (authed) {
-    go(location.hash.slice(1) || 'overview');
-  } else {
-    $('password').focus();
+  closeMenu();
+  me = null;
+  panel.hidden = true;
+  loginEl.hidden = false;
+  document.title = 'Anmelden · MangoClient Team-Panel';
+}
+
+let signingOut = false;
+function signedOut() {
+  if (signingOut || !loginEl.hidden) return;
+  signingOut = true;
+  showLogin();
+  bootLogin().finally(() => { signingOut = false; });
+}
+
+async function bootLogin() {
+  loginError('');
+  let status;
+  try {
+    status = await api('/api/login/status', undefined, { login: true });
+  } catch (error) {
+    showLogin();
+    showStep('code');
+    loginError(error.message);
+    return;
+  }
+  switch (status.state) {
+    case 'signedin':
+      openPanel();
+      break;
+    case 'account':
+      showLogin();
+      showPasskey(status);
+      break;
+    default: // none, waiting: a fresh code
+      showLogin();
+      startCode();
   }
 }
 
-$('login').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const field = $('password');
-  const noteEl = $('login-note');
-  say(noteEl, 'Prüfe…');
+async function startCode() {
+  stopLogin();
+  showStep('code');
+  loginError('');
+  $('code-expired').hidden = true;
+  $('code-wait').hidden = false;
+  $('code-box').hidden = false;
+  $('login-code').textContent = '····-····';
   try {
-    await api('/admin/login', { password: field.value });
-    field.value = '';
-    say(noteEl, '');
-    show(true);
+    const data = await api('/api/login/start', {}, { login: true });
+    login.code = data.code;
+    login.started = Date.now();
+    login.expires = new Date(data.expires).getTime() || Date.now() + 5 * 60_000;
+    $('login-code').textContent = data.code;
+    tickCode();
+    login.tick = setInterval(tickCode, 1000);
+    login.poll = setInterval(pollLogin, LOGIN_POLL_MS);
   } catch (error) {
-    say(noteEl, error.message === 'wrong password' ? 'Falsches Passwort.' : error.message, 'bad');
-    field.select();
+    loginError(error.message);
+    codeExpired('Kein Code bekommen.');
   }
+}
+
+function tickCode() {
+  const left = Math.max(0, login.expires - Date.now());
+  const total = Math.max(1, login.expires - login.started);
+  const s = Math.ceil(left / 1000);
+  $('code-left').textContent = `Gültig noch ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('code-bar').style.width = `${(left / total) * 100}%`;
+  if (left <= 0) codeExpired();
+}
+
+function codeExpired(text) {
+  stopLogin();
+  $('code-wait').hidden = true;
+  $('code-box').hidden = true;
+  $('code-left').textContent = ' ';
+  $('code-bar').style.width = '0%';
+  $('code-expired').querySelector('p').textContent = text || 'Code abgelaufen.';
+  $('code-expired').hidden = false;
+}
+
+async function pollLogin() {
+  if (document.hidden || login.busy) return;
+  login.busy = true;
+  try {
+    const status = await api('/api/login/status', undefined, { login: true });
+    if (status.state === 'account') {
+      stopLogin();
+      showPasskey(status);
+    } else if (status.state === 'signedin') {
+      stopLogin();
+      openPanel();
+    } else if (status.state === 'none') {
+      codeExpired();
+    }
+  } catch {
+    // a missed poll is fine; the next one tries again
+  } finally {
+    login.busy = false;
+  }
+}
+
+let pendingAccount = null;
+function showPasskey(status) {
+  pendingAccount = status;
+  showStep('passkey');
+  loginError('');
+  $('pk-name').textContent = status.name || 'Unbekannt';
+  const onTeam = PANEL_ROLES.includes(status.role);
+  $('pk-role').textContent = status.role ? `(${roleLabel(status.role)})` : '';
+  const go = $('pk-go');
+  if (!onTeam) {
+    $('pk-text').textContent = 'Dieser Account ist nicht im Team. Melde dich mit einem anderen Account an.';
+    go.hidden = true;
+    return;
+  }
+  go.hidden = false;
+  if (status.hasPasskey) {
+    $('pk-text').textContent = 'Bestätige die Anmeldung mit deinem Passkey.';
+    $('pk-go-label').textContent = 'Mit Passkey bestätigen';
+  } else {
+    $('pk-text').textContent = 'Lege jetzt einen Passkey an. Damit meldest du dich ab jetzt an (Fingerabdruck, Windows Hello, Handy oder Sicherheitsschlüssel).';
+    $('pk-go-label').textContent = 'Passkey anlegen';
+  }
+  if (!window.MangoPasskey || !window.MangoPasskey.supported()) {
+    go.disabled = true;
+    loginError('Dieser Browser kann keine Passkeys. Nimm einen aktuellen Chrome, Edge, Firefox oder Safari.');
+  } else {
+    go.disabled = false;
+    go.focus();
+  }
+}
+
+async function passkeyLogin() {
+  const go = $('pk-go');
+  go.disabled = true;
+  loginError('');
+  try {
+    const { mode, options } = await api('/api/login/passkey/options', {}, { login: true });
+    let credential;
+    try {
+      credential = mode === 'register' ? await MangoPasskey.create(options) : await MangoPasskey.get(options);
+    } catch (error) {
+      throw new Error(MangoPasskey.message(error));
+    }
+    await api('/api/login/passkey/finish', credential, { login: true });
+    openPanel();
+  } catch (error) {
+    if (error.status === 401 && /Bestätige zuerst/.test(error.message)) {
+      startCode();
+      loginError('Die Anmeldung ist abgelaufen. Hier ist ein neuer Code.');
+      return;
+    }
+    loginError(error.message);
+  } finally {
+    go.disabled = false;
+  }
+}
+
+$('pk-go').addEventListener('click', passkeyLogin);
+$('pk-restart').addEventListener('click', () => startCode());
+$('code-new').addEventListener('click', () => startCode());
+$('code-copy').addEventListener('click', () => { if (login.code) copy(login.code); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && login.poll) pollLogin();
 });
+
+// --- the panel -------------------------------------------------------------------------
+
+async function openPanel() {
+  stopLogin();
+  loginError('');
+  try {
+    const [who, ranks] = await Promise.all([api('/api/me'), api('/api/ranks').catch(() => null)]);
+    me = who;
+    if (ranks) setMeta(ranks);
+    if (!roleMeta.you.role) roleMeta.you.role = who.role;
+  } catch (error) {
+    showLogin();
+    if (error.status === 401) {
+      await startCode();
+    } else {
+      showStep('code');
+      codeExpired('Das Panel konnte nicht geladen werden.');
+    }
+    loginError(error.message);
+    return;
+  }
+  loginEl.hidden = true;
+  panel.hidden = false;
+  document.title = 'MangoClient Team-Panel';
+  renderMe();
+  for (const b of document.querySelectorAll('#nav [data-owner]')) b.hidden = !isAdmin();
+  go(location.hash.slice(1) || 'overview');
+}
+
+function renderMe() {
+  const chip = $('me-chip');
+  chip.replaceChildren(mango(me.role, 'md'), el('b', null, me.name), document.createTextNode(roleLabel(me.role)));
+  chip.title = `${me.name} (${roleLabel(me.role)})`;
+}
 
 $('logout').addEventListener('click', async () => {
-  await api('/admin/logout', {}).catch(() => {});
-  show(false);
+  try {
+    await api('/api/logout', {});
+  } catch {
+    // signed out either way
+  }
+  showLogin();
+  history.replaceState(null, '', location.pathname);
+  startCode();
 });
 
-// --- navigation and polling ------------------------------------------------------
+// --- navigation and polling --------------------------------------------------------------
 
 const LOADERS = {
   overview: [loadOverview, SLOW_MS],
@@ -231,8 +648,11 @@ const LOADERS = {
   players: [loadDirectory, 0],
   installs: [loadInstalls, SLOW_MS],
   ranks: [loadRanks, 0],
+  account: [loadAccount, 0],
+  audit: [loadAudit, SLOW_MS],
   system: [loadSystem, SLOW_MS],
 };
+const ADMIN_VIEWS = ['audit', 'system'];
 
 function stopTimers() {
   timers.forEach(clearInterval);
@@ -240,11 +660,12 @@ function stopTimers() {
 }
 
 function go(name) {
-  if (!LOADERS[name]) name = 'overview';
+  if (!LOADERS[name] || (ADMIN_VIEWS.includes(name) && !isAdmin())) name = 'overview';
   view = name;
   if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
-  for (const button of document.querySelectorAll('#nav button')) {
-    button.classList.toggle('on', button.dataset.view === name);
+  for (const b of document.querySelectorAll('#nav button[data-view]')) {
+    if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
   }
   for (const section of document.querySelectorAll('.view')) {
     section.hidden = section.id !== 'view-' + name;
@@ -254,62 +675,105 @@ function go(name) {
   const [load, every] = LOADERS[name];
   run(load);
   if (every) timers.push(setInterval(() => { if (!document.hidden) run(load); }, every));
-  // The live count in the sidebar stays fresh whatever view is open.
-  if (name !== 'live') timers.push(setInterval(() => { if (!document.hidden) refreshLiveCount(); }, LIVE_MS));
+  // The live count in the side nav stays fresh whatever view is open.
+  if (name !== 'live' && name !== 'servers') timers.push(setInterval(() => { if (!document.hidden) refreshLiveCount(); }, LIVE_MS));
   refreshLiveCount();
 }
 
 async function run(load) {
   try {
     await load();
-    $('pulse').classList.remove('stale');
+    $('pulse').classList.remove('off');
+    say($('note'), '');
   } catch (error) {
-    $('pulse').classList.add('stale');
-    if (!panel.hidden) say($('note'), error.message, 'bad');
+    $('pulse').classList.add('off');
+    if (!panel.hidden && error.status !== 401) say($('note'), error.message);
   }
 }
 
 async function refreshLiveCount() {
   try {
-    const data = await api('/admin/live');
-    liveRows = data.players;
+    const data = await api('/api/live');
+    liveRows = data.players || [];
     $('nav-live').textContent = nf.format(liveRows.length);
   } catch {
-    // run() reports errors for the open view; the badge just keeps its number.
+    // run() reports errors for the open view; the count keeps its number.
   }
 }
 
+function closeMenu() {
+  panel.dataset.nav = 'closed';
+  $('menu').setAttribute('aria-expanded', 'false');
+}
+
+$('menu').addEventListener('click', () => {
+  const open = panel.dataset.nav !== 'open';
+  panel.dataset.nav = open ? 'open' : 'closed';
+  $('menu').setAttribute('aria-expanded', String(open));
+});
+
 $('nav').addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-view]');
-  if (button) go(button.dataset.view);
+  const b = event.target.closest('button[data-view]');
+  if (!b) return;
+  closeMenu();
+  go(b.dataset.view);
+  $('main').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && panel.dataset.nav === 'open') {
+    closeMenu();
+    $('menu').focus();
+  }
 });
 
 window.addEventListener('hashchange', () => {
   if (!panel.hidden && location.hash.slice(1) !== view) go(location.hash.slice(1));
 });
 
-// --- overview ------------------------------------------------------------------
+// --- overview --------------------------------------------------------------------------
 
-async function loadOverview() {
-  const ov = await api('/admin/overview');
-  const tiles = [
-    ['Jetzt im Spiel', ov.inGame, 'live', 'mit MangoConfig'],
-    ['Launcher offen', ov.launchersOpen, 'live', 'gerade gestartet'],
-    ['Installationen', ov.installs, 'hot', 'insgesamt'],
-    ['Aktiv (30 Tage)', ov.activeMonth, '', 'Launcher geöffnet'],
-    ['Spieler gesamt', ov.playersEver, '', 'je gesehen im Spiel'],
-    ['Neue Spieler', ov.newPlayersWeek, '', 'letzte 7 Tage'],
-    ['Launcher-Sessions', ov.sessions, '', 'insgesamt'],
-    ['Spielzeit gesamt', null, '', 'seit Messbeginn', duration(ov.playtime)],
-  ];
-  const host = $('tiles');
-  host.replaceChildren(...tiles.map(([label, value, kind, foot, text]) => {
+const TILES = [
+  ['inGame', 'Jetzt im Spiel', 'live', 'mit MangoConfig'],
+  ['launchersOpen', 'Launcher offen', 'live', 'gerade gestartet'],
+  ['installs', 'Installationen', 'hot', 'insgesamt'],
+  ['activeMonth', 'Aktiv (30 Tage)', '', 'Launcher geöffnet'],
+  ['playersEver', 'Spieler gesamt', '', 'je im Spiel gesehen'],
+  ['newPlayersWeek', 'Neue Spieler', '', 'letzte 7 Tage'],
+  ['sessions', 'Launcher-Sessions', '', 'insgesamt'],
+  ['playtime', 'Spielzeit gesamt', '', 'seit Messbeginn'],
+];
+
+// Tiles are built once (with skeleton values) and then only their numbers change.
+function tileGrid(host, specs) {
+  if (host.childElementCount === specs.length) return;
+  host.replaceChildren(...specs.map(([key, label, kind, foot]) => {
     const tile = el('div', 'tile' + (kind ? ' ' + kind : ''));
-    tile.append(el('span', 'label', label), el('span', 'value', text ?? nf.format(value || 0)), el('span', 'foot', foot));
+    tile.dataset.key = key;
+    const value = el('span', 'value');
+    value.appendChild(el('span', 'sk'));
+    tile.append(el('span', 'label', label), value, el('span', 'foot', foot || ' '));
     return tile;
   }));
-  $('ov-updated').textContent = 'Stand ' + timeFmt.format(new Date());
+}
 
+function setTile(host, key, value, foot) {
+  const tile = host.querySelector(`[data-key="${key}"]`);
+  if (!tile) return;
+  tile.querySelector('.value').textContent = value;
+  if (foot !== undefined) tile.querySelector('.foot').textContent = foot;
+}
+
+tileGrid($('tiles'), TILES);
+
+async function loadOverview() {
+  const ov = await api('/api/overview');
+  const host = $('tiles');
+  for (const [key] of TILES) {
+    setTile(host, key, key === 'playtime' ? duration(ov.playtime || 0) : nf.format(ov[key] || 0));
+  }
+  $('ov-updated').textContent = 'Stand ' + timeFmt.format(new Date());
   lineChart($('chart-history'), ov.history || []);
   dayChart($('chart-days'), ov.days || []);
   breakdown($('bd-mc'), ov.byMC, (k) => (k === 'unknown' ? 'unbekannt (alte Mod)' : k));
@@ -341,14 +805,7 @@ function breakdown(host, counts, label = (k) => k) {
   }));
 }
 
-// --- charts (hand-drawn SVG) ----------------------------------------------------
-
-const SVG = 'http://www.w3.org/2000/svg';
-function svgEl(tag, attrs) {
-  const node = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
-  return node;
-}
+// --- charts (hand-drawn SVG) --------------------------------------------------------------
 
 // Four gridlines, so the top is four whole, round ticks.
 function niceMax(n) {
@@ -362,8 +819,10 @@ function frame(host) {
   const w = host.clientWidth || 600;
   const h = host.clientHeight || 200;
   const pad = { l: 34, r: 8, t: 8, b: 22 };
-  const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', role: 'img' });
+  const tip = host.querySelector('.tip');
   host.replaceChildren(svg);
+  if (tip) host.appendChild(tip);
   return { svg, w, h, pad, iw: w - pad.l - pad.r, ih: h - pad.t - pad.b };
 }
 
@@ -399,6 +858,7 @@ function noData(f, text) {
 
 function lineChart(host, samples) {
   const f = frame(host);
+  f.svg.setAttribute('aria-label', 'Verlauf der letzten 7 Tage');
   if (samples.length < 2) {
     yAxis(f, 4);
     noData(f, 'Der Verlauf füllt sich alle 5 Minuten.');
@@ -411,7 +871,6 @@ function lineChart(host, samples) {
   const y = (v) => f.pad.t + f.ih - (v / max) * f.ih;
   const axis = yAxis(f, max);
 
-  // Day ticks along the bottom.
   const day = new Date(t0);
   day.setHours(24, 0, 0, 0);
   for (; day.getTime() <= t1; day.setDate(day.getDate() + 1)) {
@@ -454,6 +913,7 @@ function lineChart(host, samples) {
 
 function dayChart(host, days) {
   const f = frame(host);
+  f.svg.setAttribute('aria-label', 'Spieler pro Tag, letzte 30 Tage');
   const max = niceMax(Math.max(1, ...days.map((d) => Math.max(d.players, d.launchers, d.new))));
   const axis = yAxis(f, max);
   const slot = f.iw / Math.max(1, days.length);
@@ -466,9 +926,8 @@ function dayChart(host, days) {
     const g = svgEl('g');
     [['players', 'b1'], ['launchers', 'b2'], ['new', 'b3']].forEach(([key, cls], j) => {
       const h = Math.max(d[key] ? 1 : 0, f.pad.t + f.ih - y(d[key]));
-      g.appendChild(svgEl('rect', { x: x0 + j * bw, y: f.pad.t + f.ih - h, width: bw - 1, height: h, rx: 1, class: cls }));
+      g.appendChild(svgEl('rect', { x: x0 + j * bw, y: f.pad.t + f.ih - h, width: Math.max(1, bw - 1), height: h, class: cls }));
     });
-    // A full-height invisible hit area per day makes the tooltip easy to reach.
     const hit = svgEl('rect', { x: f.pad.l + i * slot, y: f.pad.t, width: slot, height: f.ih, fill: 'transparent' });
     hit.addEventListener('mouseenter', () => {
       const rect = host.getBoundingClientRect();
@@ -495,11 +954,11 @@ function dayChart(host, days) {
 
 window.addEventListener('resize', debounce(() => { if (view === 'overview' && !panel.hidden) run(loadOverview); }, 250));
 
-// --- live ----------------------------------------------------------------------
+// --- live --------------------------------------------------------------------------------
 
 async function loadLive() {
-  const data = await api('/admin/live');
-  liveRows = data.players;
+  const data = await api('/api/live');
+  liveRows = data.players || [];
   $('nav-live').textContent = nf.format(liveRows.length);
   fillSelect($('live-server'), liveRows.map((p) => p.server || ''), 'Alle Server', (s) => (s === '' ? 'unbekannt / Menü' : s === 'singleplayer' ? 'Einzelspieler' : s));
   fillSelect($('live-mc'), liveRows.map((p) => p.mc || ''), 'Alle Versionen', (s) => (s === '' ? 'unbekannt' : s));
@@ -523,7 +982,7 @@ function filteredLive() {
   const rows = liveRows.filter((p) =>
     (server === '__all' || (p.server || '') === server)
     && (mc === '__all' || (p.mc || '') === mc)
-    && (!q || (p.name || '').toLowerCase().includes(q) || p.uuid.includes(q) || (p.server || '').includes(q)));
+    && (!q || (p.name || '').toLowerCase().includes(q) || p.uuid.includes(q) || (p.server || '').toLowerCase().includes(q)));
   const { key, dir } = liveSort;
   return rows.sort((a, b) => {
     const av = a[key] || '';
@@ -538,12 +997,11 @@ function renderLive() {
   const tbody = $('live-table').querySelector('tbody');
   tbody.replaceChildren(...rows.map((p) => {
     const tr = el('tr');
-    const legacy = !p.mod;
     tr.append(
       td(whoCell(p)),
       td(versionTag(p.mc)),
       td(versionTag(p.mod)),
-      td(serverCell(p.server, legacy)),
+      td(serverCell(p.server, !p.mod)),
       td(since(p.since)),
       td(ago(p.last), 'muted'),
     );
@@ -554,8 +1012,8 @@ function renderLive() {
     ? `${nf.format(liveRows.length)} online`
     : `${nf.format(rows.length)} von ${nf.format(liveRows.length)} online`;
   for (const th of $('live-table').querySelectorAll('th[data-sort]')) {
-    th.classList.toggle('asc', th.dataset.sort === liveSort.key && liveSort.dir === 1);
-    th.classList.toggle('desc', th.dataset.sort === liveSort.key && liveSort.dir === -1);
+    if (th.dataset.sort === liveSort.key) th.setAttribute('aria-sort', liveSort.dir === 1 ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
   }
 }
 
@@ -569,16 +1027,16 @@ $('live-q').addEventListener('input', renderLive);
 $('live-server').addEventListener('change', renderLive);
 $('live-mc').addEventListener('change', renderLive);
 $('live-csv').addEventListener('click', () => {
-  csv(`mangoclient-online-${new Date().toISOString().slice(0, 10)}.csv`,
+  csv(`mangoclient-online-${today()}.csv`,
     ['Name', 'UUID', 'Rang', 'Minecraft', 'MangoConfig', 'Server', 'Online seit', 'Letztes Signal'],
-    filteredLive().map((p) => [p.name, dashed(p.uuid), p.rank, p.mc, p.mod, p.server, p.since, p.last]));
+    filteredLive().map((p) => [p.name, dashed(p.uuid), p.rank ? roleLabel(p.rank) : '', p.mc, p.mod, p.server, p.since, p.last]));
 });
 
-// --- servers -------------------------------------------------------------------
+// --- servers -------------------------------------------------------------------------------
 
 async function loadServers() {
-  const [live, ov] = await Promise.all([api('/admin/live'), api('/admin/overview')]);
-  liveRows = live.players;
+  const [live, ov] = await Promise.all([api('/api/live'), api('/api/overview')]);
+  liveRows = live.players || [];
   $('nav-live').textContent = nf.format(liveRows.length);
 
   const groups = new Map();
@@ -590,25 +1048,25 @@ async function loadServers() {
   const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   const grid = $('server-grid');
   if (sorted.length === 0) {
-    grid.replaceChildren(el('p', 'empty', 'Gerade ist niemand online.'));
+    grid.replaceChildren(el('p', 'none', 'Gerade ist niemand online.'));
   } else {
     grid.replaceChildren(...sorted.map(([server, players]) => {
-      const card = el('article', 'server-card');
+      const card = el('article', 'server-card nb');
       const header = el('header');
       const title = el('h3', null, server === '' ? 'Unbekannt / Menü' : server === 'singleplayer' ? 'Einzelspieler' : server);
       title.title = title.textContent;
       header.append(title, el('span', 'tag on', `${players.length} online`));
       if (server && server !== 'singleplayer') {
-        const button = el('button', 'ghost tiny', 'IP kopieren');
-        button.type = 'button';
-        button.addEventListener('click', () => copy(server));
-        header.appendChild(button);
+        const b = button('', 'ghost small', 'copy', () => copy(server));
+        b.title = 'IP kopieren';
+        b.setAttribute('aria-label', `IP ${server} kopieren`);
+        header.appendChild(b);
       }
       const ul = el('ul');
       for (const p of players.sort((a, b) => (a.name || '').localeCompare(b.name || ''))) {
         const li = el('li');
         const who = el('div', 'who');
-        who.append(head(p.uuid), el('span', 'n', p.name || 'Unbekannt'));
+        who.append(initial(p.name, p.uuid, true), el('span', 'n', p.name || 'Unbekannt'));
         li.append(who, el('span', 'tag', p.mc || 'alt'));
         ul.appendChild(li);
       }
@@ -623,19 +1081,23 @@ async function loadServers() {
     const tr = el('tr');
     tr.append(td(serverCell(s.server)), td(nf.format(s.online), 'num'), td(nf.format(s.players), 'num'));
     return tr;
-  }) : [(() => { const tr = el('tr'); const c = td('Noch keine Serverdaten (erst ab MangoConfig 1.10.1).', 'muted'); c.colSpan = 3; tr.appendChild(c); return tr; })()]));
+  }) : [emptyRow(3, 'Noch keine Serverdaten (erst ab MangoConfig 1.10.1).')]));
 }
 
-// --- all players -----------------------------------------------------------------
+// --- all players ----------------------------------------------------------------------------
 
 async function loadDirectory() {
   const q = $('dir-q').value.trim();
-  const data = await api('/admin/players?limit=1000&q=' + encodeURIComponent(q));
-  dirRows = data.players;
+  const data = await api('/api/players?limit=1000&q=' + encodeURIComponent(q));
+  dirRows = data.players || [];
   $('dir-count').textContent = data.total > dirRows.length
     ? `${nf.format(dirRows.length)} von ${nf.format(data.total)} angezeigt`
-    : `${nf.format(data.total)} Spieler`;
+    : `${nf.format(data.total || 0)} Spieler`;
   const tbody = $('dir-table').querySelector('tbody');
+  if (dirRows.length === 0) {
+    tbody.replaceChildren(emptyRow(10, q ? 'Niemand gefunden.' : 'Noch keine Spieler.'));
+    return;
+  }
   tbody.replaceChildren(...dirRows.map((p) => {
     const tr = el('tr');
     tr.append(
@@ -644,7 +1106,7 @@ async function loadDirectory() {
       td(serverCell(p.server, !p.mod)),
       td(p.mc || '–', p.mc ? '' : 'muted'),
       td(p.mod || '–', p.mod ? '' : 'muted'),
-      td(p.first ? dateFmt.format(new Date(p.first)) : '–'),
+      td(validDate(p.first) ? dateFmt.format(new Date(p.first)) : '–'),
       td(ago(p.last)),
       td(nf.format(p.sessions || 0), 'num'),
       td(p.playtime ? duration(p.playtime) : '–', 'num'),
@@ -654,28 +1116,42 @@ async function loadDirectory() {
   }));
 }
 
+// Only the roles the signed-in role may give; a rank it may not touch locks the picker.
 function rankPicker(player) {
   const select = el('select');
-  select.appendChild(new Option('–', ''));
-  for (const [key, label] of Object.entries(RANK_LABELS)) select.appendChild(new Option(label, key));
-  select.value = player.rank || '';
-  select.disabled = !player.name;
-  if (!player.name) select.title = 'Name noch unbekannt';
+  select.setAttribute('aria-label', `Rang von ${player.name || 'Unbekannt'}`);
+  const current = player.rank || '';
+  const locked = current && !mayGive(current);
+  select.appendChild(new Option('Kein Rang', ''));
+  for (const r of [...roleMeta.roles].sort((a, b) => b.level - a.level)) {
+    if (mayGive(r.id) || r.id === current) select.appendChild(new Option(r.label, r.id));
+  }
+  select.value = current;
+  if (!player.name) {
+    select.disabled = true;
+    select.title = 'Name noch unbekannt';
+  } else if (locked) {
+    select.disabled = true;
+    select.title = 'Diesen Rang darf deine Rolle nicht ändern';
+  }
   select.addEventListener('change', async () => {
     const next = select.value;
+    const before = player.rank || '';
     select.disabled = true;
     try {
       if (next) {
-        await api('/admin/ranks', { action: 'add', rank: next, name: player.name });
-        toast(`${player.name} ist jetzt ${RANK_LABELS[next]}.`);
-      } else if (player.rank) {
-        await api('/admin/ranks', { action: 'remove', rank: player.rank, uuid: player.uuid });
+        await api('/api/ranks', { action: 'add', rank: next, name: player.name });
+        toast(`${player.name} ist jetzt ${roleLabel(next)}.`);
+      } else if (before) {
+        await api('/api/ranks', { action: 'remove', rank: before, uuid: player.uuid });
         toast(`${player.name} hat keinen Rang mehr.`);
       }
       player.rank = next;
+      const who = select.closest('tr').firstElementChild;
+      who.replaceChildren(whoCell(player));
     } catch (error) {
       toast(error.message, true);
-      select.value = player.rank || '';
+      select.value = before;
     } finally {
       select.disabled = false;
     }
@@ -685,16 +1161,16 @@ function rankPicker(player) {
 
 $('dir-q').addEventListener('input', debounce(() => run(loadDirectory), 250));
 $('dir-csv').addEventListener('click', () => {
-  csv(`mangoclient-spieler-${new Date().toISOString().slice(0, 10)}.csv`,
+  csv(`mangoclient-spieler-${today()}.csv`,
     ['Name', 'UUID', 'Rang', 'Online', 'Letzter Server', 'Minecraft', 'MangoConfig', 'Zuerst gesehen', 'Zuletzt gesehen', 'Sessions', 'Spielzeit (Min.)'],
-    dirRows.map((p) => [p.name, dashed(p.uuid), p.rank, p.online ? 'ja' : 'nein', p.server, p.mc, p.mod, p.first, p.last, p.sessions || 0, Math.round((p.playtime || 0) / 60)]));
+    dirRows.map((p) => [p.name, dashed(p.uuid), p.rank ? roleLabel(p.rank) : '', p.online ? 'ja' : 'nein', p.server, p.mc, p.mod, p.first, p.last, p.sessions || 0, Math.round((p.playtime || 0) / 60)]));
 });
 
-// --- launcher installs -------------------------------------------------------------
+// --- launcher installs ------------------------------------------------------------------------
 
 async function loadInstalls() {
-  const data = await api('/admin/installs');
-  installRows = data.installs;
+  const data = await api('/api/installs');
+  installRows = data.installs || [];
   renderInstalls();
 }
 
@@ -710,6 +1186,10 @@ function renderInstalls() {
   const rows = filteredInstalls();
   $('inst-count').textContent = `${nf.format(rows.length)} von ${nf.format(installRows.length)}`;
   const tbody = $('inst-table').querySelector('tbody');
+  if (rows.length === 0) {
+    tbody.replaceChildren(emptyRow(7, 'Keine Installationen für diesen Filter.'));
+    return;
+  }
   tbody.replaceChildren(...rows.slice(0, 2000).map((i) => {
     const tr = el('tr');
     const id = el('code', null, i.id.slice(0, 8) + '…');
@@ -719,7 +1199,7 @@ function renderInstalls() {
       td(i.online ? el('span', 'tag on', 'offen') : el('span', 'tag off', 'zu')),
       td(el('span', 'tag', i.version || '?')),
       td(OS_LABELS[i.os] || i.os || '?'),
-      td(dateFmt.format(new Date(i.first))),
+      td(validDate(i.first) ? dateFmt.format(new Date(i.first)) : '–'),
       td(ago(i.last)),
       td(nf.format(i.sessions || 0), 'num'),
     );
@@ -729,96 +1209,120 @@ function renderInstalls() {
 
 $('inst-filter').addEventListener('change', renderInstalls);
 $('inst-csv').addEventListener('click', () => {
-  csv(`mangoclient-installs-${new Date().toISOString().slice(0, 10)}.csv`,
+  csv(`mangoclient-installs-${today()}.csv`,
     ['Install-ID', 'Offen', 'Version', 'OS', 'Erste Öffnung', 'Zuletzt offen', 'Sessions'],
     filteredInstalls().map((i) => [i.id, i.online ? 'ja' : 'nein', i.version, i.os, i.first, i.last, i.sessions || 0]));
 });
 
-// --- ranks ---------------------------------------------------------------------
+// --- ranks and roles ----------------------------------------------------------------------------
 
 async function loadRanks() {
-  const data = await api('/admin/ranks');
+  const data = await api('/api/ranks');
+  setMeta(data);
   const host = $('ranks');
   const frag = document.createDocumentFragment();
+  const ids = ordered(data.order && data.order.length ? data.order : Object.keys(data.ranks || {}));
 
-  for (const rank of data.order) {
-    const list = data.ranks[rank] || [];
+  for (const id of ids) {
+    const list = (data.ranks && data.ranks[id]) || [];
+    const r = role(id) || { id, label: id, panel: false };
+    const editable = mayGive(id);
     const section = el('section', 'rank');
-    section.style.setProperty('--rank-color', RANK_COLORS[rank] || 'var(--member)');
+    section.style.setProperty('--rank', roleColor(id));
 
-    const header = el('header');
-    header.append(el('h3', null, data.labels[rank]), el('span', 'count', String(list.length)), el('span', 'rule'));
-    section.appendChild(header);
+    const h = el('h2');
+    h.append(mango(id, 'lg'), document.createTextNode(r.label), el('span', null, String(list.length)));
+    section.appendChild(h);
+    section.appendChild(el('p', null, r.panel ? 'Darf ins Team-Panel.' : editable ? 'Mango-Abzeichen im Spiel.' : 'Nur ansehen: deine Rolle darf diesen Rang nicht ändern.'));
 
-    const form = el('form', 'adder');
-    const input = el('input');
-    input.type = 'text';
-    input.placeholder = 'Minecraft-Name';
-    input.maxLength = 16;
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    const button = el('button', null, 'Hinzufügen');
-    button.type = 'submit';
-    form.append(input, button);
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      addRank(rank, input, button);
-    });
-    section.appendChild(form);
+    if (editable) {
+      const form = el('form', 'adder');
+      const input = el('input');
+      input.type = 'text';
+      input.placeholder = 'Minecraft-Name';
+      input.maxLength = 16;
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.setAttribute('aria-label', `Minecraft-Name für ${r.label}`);
+      const add = button('Hinzufügen', 'small', 'plus');
+      add.type = 'submit';
+      form.append(input, add);
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        addRank(id, input, add);
+      });
+      section.appendChild(form);
+    }
 
     if (list.length === 0) {
-      section.appendChild(el('p', 'empty', 'Noch niemand.'));
+      section.appendChild(el('p', 'none', 'Noch niemand.'));
     } else {
       const ul = el('ul', 'people');
-      for (const member of list) ul.appendChild(rankRow(member, rank));
+      for (const member of list) ul.appendChild(rankRow(member, id, editable, r.panel));
       section.appendChild(ul);
     }
     frag.appendChild(section);
   }
   host.replaceChildren(frag);
+  $('roles-card').hidden = !isAdmin();
+  if (isAdmin()) await loadRoles();
 }
 
-function rankRow(member, rank) {
+function rankRow(member, id, editable, panelRole) {
   const li = el('li', 'person');
-  li.style.setProperty('--rank-color', RANK_COLORS[rank] || 'var(--member)');
-  const img = head(member.uuid);
-  img.className = 'head';
-  li.appendChild(img);
-
+  li.style.setProperty('--rank', roleColor(id));
   const who = el('div', 'who');
-  who.append(el('span', 'ign', member.name), el('span', 'since', 'seit ' + dateFmt.format(new Date(member.added))));
+  const text = el('div');
+  text.append(el('span', 'n', member.name), el('span', 'since', 'seit ' + (validDate(member.added) ? dateFmt.format(new Date(member.added)) : '–')));
+  who.append(initial(member.name, member.uuid), text);
   li.appendChild(who);
 
-  const kill = el('button', 'kill', '×');
-  kill.type = 'button';
-  kill.title = `${member.name} entfernen`;
-  kill.setAttribute('aria-label', kill.title);
-  kill.addEventListener('click', () => removeRank(rank, member));
-  li.appendChild(kill);
+  const acts = el('div', 'acts');
+  const self = me && member.uuid === me.uuid;
+  if (self) acts.appendChild(el('span', 'you', 'du'));
+  if (panelRole && isOwner() && !self) {
+    const reset = button('', 'ghost small', 'key', () => resetStaff(member));
+    reset.title = 'Passkeys zurücksetzen';
+    reset.setAttribute('aria-label', `Passkeys von ${member.name} zurücksetzen`);
+    acts.appendChild(reset);
+  }
+  if (editable) {
+    const kill = button('', 'ghost small danger', 'x', () => removeRank(id, member));
+    kill.title = 'Rang entfernen';
+    kill.setAttribute('aria-label', `${member.name} aus ${roleLabel(id)} entfernen`);
+    acts.appendChild(kill);
+  }
+  li.appendChild(acts);
   return li;
 }
 
-async function addRank(rank, input, button) {
+async function addRank(id, input, add) {
   const name = input.value.trim();
   if (!name) return;
-  button.disabled = true;
-  toast('Frage Mojang nach ' + name + '…');
+  add.disabled = true;
+  toast('Frage Mojang nach ' + name + ' …');
   try {
-    const data = await api('/admin/ranks', { action: 'add', rank, name });
+    const data = await api('/api/ranks', { action: 'add', rank: id, name });
     input.value = '';
-    toast(`${data.member.name} ist jetzt ${RANK_LABELS[rank] || rank}.`);
+    toast(`${(data.member && data.member.name) || name} ist jetzt ${roleLabel(id)}.`);
     await loadRanks();
   } catch (error) {
     toast(error.message, true);
   } finally {
-    button.disabled = false;
+    add.disabled = false;
   }
 }
 
-async function removeRank(rank, member) {
-  if (!confirm(`${member.name} entfernen?`)) return;
+async function removeRank(id, member) {
+  const ok = await ask({
+    title: `${member.name} entfernen?`,
+    text: `${member.name} verliert den Rang ${roleLabel(id)}.` + ((role(id) || {}).panel ? ' Alle Anmeldungen im Team-Panel enden sofort.' : ''),
+    ok: 'Entfernen',
+    danger: true,
+  });
+  if (!ok) return;
   try {
-    await api('/admin/ranks', { action: 'remove', rank, uuid: member.uuid });
+    await api('/api/ranks', { action: 'remove', rank: id, uuid: member.uuid });
     toast(`${member.name} entfernt.`);
     await loadRanks();
   } catch (error) {
@@ -826,22 +1330,381 @@ async function removeRank(rank, member) {
   }
 }
 
-// --- system --------------------------------------------------------------------
+async function resetStaff(member) {
+  const ok = await ask({
+    title: `Passkeys von ${member.name} zurücksetzen?`,
+    text: `Alle Passkeys und Anmeldungen von ${member.name} werden gelöscht. Bei der nächsten Anmeldung muss ${member.name} einen neuen Passkey anlegen. Nimm das, wenn ein Gerät verloren gegangen ist.`,
+    ok: 'Zurücksetzen',
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api('/api/staff/reset', { uuid: member.uuid });
+    toast(`Passkeys von ${member.name} zurückgesetzt.`);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
 
-async function loadSystem() {
-  const s = await api('/admin/system');
-  const tiles = [
-    ['Laufzeit', duration(s.uptime), 'seit ' + dateTimeFmt.format(new Date(s.startedAt))],
-    ['Speicher (Heap)', `${s.heapMB.toFixed(1)} MB`, `${s.sysMB.toFixed(1)} MB vom System`],
-    ['Goroutinen', nf.format(s.goroutines), `${nf.format(s.gcRuns)} GC-Läufe`],
-    ['Admin-Sitzungen', nf.format(s.adminSessions), 'aktiv'],
-    ['Go', s.go, s.domain],
-  ];
-  $('sys-tiles').replaceChildren(...tiles.map(([label, value, foot]) => {
-    const tile = el('div', 'tile');
-    tile.append(el('span', 'label', label), el('span', 'value', value), el('span', 'foot', foot));
-    return tile;
+// Roles: engineer and owner create custom roles (a name and a colour); built-in ones stay as they are.
+let rolesList = [];
+
+async function loadRoles() {
+  const data = await api('/api/roles');
+  rolesList = (data.roles || []).slice().sort((a, b) => b.level - a.level || a.label.localeCompare(b.label));
+  if (data.you) roleMeta.you = Object.assign({}, roleMeta.you, data.you);
+  renderRoles();
+}
+
+function renderRoles(editing) {
+  const ul = $('roles-list');
+  ul.replaceChildren(...rolesList.map((r) => (editing === r.id ? roleForm(r) : roleRow(r))));
+  if (editing === 'new') ul.appendChild(roleForm(null));
+  $('role-new').disabled = editing === 'new';
+}
+
+function roleRow(r) {
+  const li = el('li');
+  li.style.setProperty('--rank', r.color);
+  const sw = el('span', 'ic');
+  sw.appendChild(mango(r.id, 'lg'));
+  sw.firstChild.style.setProperty('--rank', r.color);
+  const what = el('div', 'what');
+  const title = el('b', null, r.label);
+  if (r.builtin) title.appendChild(el('span', 'tag off', 'fest'));
+  if (r.panel) title.appendChild(el('span', 'tag', 'Team-Panel'));
+  const n = r.members || 0;
+  what.append(title, el('span', null, `${r.color} · ${n === 1 ? '1 Mitglied' : nf.format(n) + ' Mitglieder'}`));
+  li.append(sw, what);
+  if (!r.builtin) {
+    const acts = el('div', 'acts');
+    const edit = button('', 'ghost small', 'pencil-simple', () => renderRoles(r.id));
+    edit.title = 'Bearbeiten';
+    edit.setAttribute('aria-label', `${r.label} bearbeiten`);
+    const del = button('', 'ghost small danger', 'trash', () => deleteRole(r));
+    del.title = 'Löschen';
+    del.setAttribute('aria-label', `${r.label} löschen`);
+    acts.append(edit, del);
+    li.appendChild(acts);
+  } else {
+    li.appendChild(el('span'));
+  }
+  return li;
+}
+
+function roleForm(r) {
+  const li = el('li', 'role-edit');
+  const form = el('form', 'role-form');
+  const name = el('input');
+  name.type = 'text';
+  name.maxLength = 24;
+  name.required = true;
+  name.placeholder = 'Name der Rolle';
+  name.value = r ? r.label : '';
+  name.setAttribute('aria-label', 'Name der Rolle');
+  const start = (r && r.color) || '#ffad32';
+  const picker = el('input');
+  picker.type = 'color';
+  picker.value = /^#[0-9a-f]{6}$/i.test(start) ? start.toLowerCase() : '#ffad32';
+  picker.setAttribute('aria-label', 'Farbe wählen');
+  const hex = el('input', 'hex');
+  hex.type = 'text';
+  hex.maxLength = 7;
+  hex.value = picker.value;
+  hex.spellcheck = false;
+  hex.setAttribute('aria-label', 'Farbe als Hex-Wert');
+  const preview = mango('', 'lg');
+  const paint = (c) => preview.style.setProperty('--rank', c);
+  paint(picker.value);
+  picker.addEventListener('input', () => { hex.value = picker.value; paint(picker.value); });
+  hex.addEventListener('input', () => {
+    let v = hex.value.trim();
+    if (!v.startsWith('#')) v = '#' + v;
+    if (/^#[0-9a-f]{6}$/i.test(v)) { picker.value = v.toLowerCase(); paint(v); }
+  });
+  const save = button(r ? 'Speichern' : 'Anlegen', 'accent small', 'check');
+  save.type = 'submit';
+  const cancel = button('Abbrechen', 'ghost small', null, () => renderRoles());
+  const colour = el('div', 'colour');
+  colour.append(preview, picker, hex);
+  const acts = el('div', 'acts');
+  acts.append(cancel, save);
+  form.append(name, colour, acts);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const label = name.value.trim();
+    let color = hex.value.trim();
+    if (!color.startsWith('#')) color = '#' + color;
+    if (!label) { name.focus(); return; }
+    if (!/^#[0-9a-f]{6}$/i.test(color)) { toast('Die Farbe muss ein Hex-Wert wie #ffad32 sein.', true); hex.focus(); return; }
+    save.disabled = true;
+    try {
+      if (r) await api('/api/roles', { action: 'update', id: r.id, label, color: color.toLowerCase() });
+      else await api('/api/roles', { action: 'create', label, color: color.toLowerCase() });
+      toast(r ? `${label} gespeichert.` : `Rolle ${label} angelegt.`);
+      await loadRanks();
+    } catch (error) {
+      toast(error.message, true);
+      save.disabled = false;
+    }
+  });
+  li.appendChild(form);
+  setTimeout(() => name.focus(), 0);
+  return li;
+}
+
+async function deleteRole(r) {
+  const n = r.members || 0;
+  const ok = await ask({
+    title: `Rolle ${r.label} löschen?`,
+    text: n
+      ? `${n === 1 ? '1 Spieler verliert' : nf.format(n) + ' Spieler verlieren'} diesen Rang. Das lässt sich nicht rückgängig machen.`
+      : 'Niemand hat diese Rolle gerade. Das lässt sich nicht rückgängig machen.',
+    ok: 'Löschen',
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api('/api/roles', { action: 'delete', id: r.id });
+    toast(`Rolle ${r.label} gelöscht.`);
+    await loadRanks();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+$('role-new').addEventListener('click', () => renderRoles('new'));
+
+// --- account ------------------------------------------------------------------------------------
+
+function device(agent) {
+  const ua = agent || '';
+  const browser = /Edg\//.test(ua) ? 'Edge'
+    : /OPR\//.test(ua) ? 'Opera'
+      : /Firefox\//.test(ua) ? 'Firefox'
+        : /Chrome\//.test(ua) ? 'Chrome'
+          : /Safari\//.test(ua) ? 'Safari'
+            : 'Browser';
+  const os = /Android/.test(ua) ? 'Android'
+    : /iPhone/.test(ua) ? 'iPhone'
+      : /iPad/.test(ua) ? 'iPad'
+        : /Windows/.test(ua) ? 'Windows'
+          : /Mac OS X|Macintosh/.test(ua) ? 'macOS'
+            : /CrOS/.test(ua) ? 'ChromeOS'
+              : /Linux/.test(ua) ? 'Linux'
+                : '';
+  return { text: os ? `${browser} auf ${os}` : browser, mobile: /Android|iPhone|iPad|Mobile/.test(ua) };
+}
+
+async function loadAccount() {
+  const data = await api('/api/me');
+  me = Object.assign({}, me, data);
+  renderMe();
+  $('acc-sub').textContent = `${data.name} · ${roleLabel(data.role)}`;
+
+  const keys = data.passkeys || [];
+  $('acc-passkeys').replaceChildren(...(keys.length ? keys.map((k) => {
+    const li = el('li');
+    const ic = el('span', 'ic');
+    ic.appendChild(icon('fingerprint'));
+    const what = el('div', 'what');
+    const used = validDate(k.lastUsed);
+    what.append(el('b', null, k.name || 'Passkey'),
+      el('span', null, `angelegt ${validDate(k.created) ? dateFmt.format(new Date(k.created)) : '–'} · zuletzt benutzt ${used ? ago(k.lastUsed) : 'noch nie'}`));
+    const remove = button('Entfernen', 'ghost small danger', 'trash', () => removePasskey(k));
+    li.append(ic, what, remove);
+    return li;
+  }) : [el('li', 'none', 'Noch kein Passkey.')]));
+
+  const sessions = data.sessions || [];
+  const others = sessions.filter((s) => !s.current);
+  $('sess-others').disabled = others.length === 0;
+  $('acc-sessions').replaceChildren(...sessions.map((s) => {
+    const li = el('li', s.current ? 'here' : '');
+    const d = device(s.agent);
+    const ic = el('span', 'ic');
+    ic.appendChild(icon(d.mobile ? 'device-mobile' : 'desktop'));
+    const what = el('div', 'what');
+    const title = el('b', null, d.text);
+    title.title = s.agent || '';
+    if (s.current) title.appendChild(el('span', 'tag on', 'dieses Gerät'));
+    what.append(title, el('span', null, `${s.ip || 'IP unbekannt'} · aktiv ${ago(s.seen)} · angemeldet ${validDate(s.created) ? dateTimeFmt.format(new Date(s.created)) : '–'}`));
+    li.append(ic, what);
+    if (s.current) li.appendChild(el('span'));
+    else li.appendChild(button('Abmelden', 'ghost small', 'sign-out', () => revokeSession(s, d.text)));
+    return li;
   }));
 }
 
-boot();
+async function addPasskey() {
+  if (!window.MangoPasskey || !MangoPasskey.supported()) {
+    toast('Dieser Browser kann keine Passkeys.', true);
+    return;
+  }
+  const b = $('pk-add');
+  b.disabled = true;
+  try {
+    const { options } = await api('/api/me/passkeys/options', {});
+    let credential;
+    try {
+      credential = await MangoPasskey.create(options);
+    } catch (error) {
+      throw new Error(MangoPasskey.message(error));
+    }
+    await api('/api/me/passkeys/finish', credential);
+    toast('Passkey hinzugefügt.');
+    await loadAccount();
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    b.disabled = false;
+  }
+}
+
+async function removePasskey(k) {
+  const ok = await ask({
+    title: `${k.name || 'Passkey'} entfernen?`,
+    text: 'Mit diesem Passkey kannst du dich danach nicht mehr anmelden.',
+    ok: 'Entfernen',
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api('/api/me/passkeys/remove', { id: k.id });
+    toast('Passkey entfernt.');
+    await loadAccount();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+async function revokeSession(s, label) {
+  try {
+    await api('/api/me/sessions/revoke', { id: s.id });
+    toast(`${label} abgemeldet.`);
+    await loadAccount();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+$('pk-add').addEventListener('click', addPasskey);
+$('sess-others').addEventListener('click', async () => {
+  const ok = await ask({ title: 'Alle anderen Geräte abmelden?', text: 'Nur dieses Gerät bleibt angemeldet.', ok: 'Abmelden' });
+  if (!ok) return;
+  try {
+    await api('/api/me/sessions/revoke', { others: true });
+    toast('Alle anderen Geräte abgemeldet.');
+    await loadAccount();
+  } catch (error) {
+    toast(error.message, true);
+  }
+});
+
+// --- audit log ------------------------------------------------------------------------------------
+
+const ACTIONS = {
+  'rank.add': 'Rang vergeben',
+  'rank.remove': 'Rang entfernt',
+  'rank.set': 'Rang gesetzt (Server)',
+  login: 'Angemeldet',
+  'login.account': 'Account im Launcher bestätigt',
+  'login.denied': 'Abgelehnt: nicht im Team',
+  'login.passkey.failed': 'Passkey falsch',
+  'passkey.register.first': 'Ersten Passkey angelegt',
+  'passkey.register.failed': 'Passkey nicht angenommen',
+  'passkey.clone-warning': 'Passkey sieht kopiert aus',
+  'passkey.add': 'Passkey hinzugefügt',
+  'passkey.remove': 'Passkey entfernt',
+  'sessions.revoke': 'Sitzungen beendet',
+  'staff.reset': 'Passkeys zurückgesetzt',
+  logout: 'Abgemeldet',
+  'role.create': 'Rolle angelegt',
+  'role.update': 'Rolle geändert',
+  'role.delete': 'Rolle gelöscht',
+};
+const BAD_ACTIONS = ['login.denied', 'login.passkey.failed', 'passkey.register.failed', 'passkey.clone-warning'];
+
+function who(uuid, names) {
+  if (!uuid) return '–';
+  return names[uuid] || shortId(uuid);
+}
+
+function auditDetail(entry, names) {
+  let d;
+  try { d = entry.detail ? JSON.parse(entry.detail) : null; } catch { return entry.detail || ''; }
+  if (!d || typeof d !== 'object') return d == null ? '' : String(d);
+  const parts = [];
+  if (d.rank) parts.push(roleLabel(d.rank));
+  if (d.role) parts.push(roleLabel(d.role));
+  if (d.label) parts.push(d.label);
+  if (d.color) parts.push(d.color);
+  if (d.name && d.name !== names[entry.target]) parts.push(d.name);
+  if (d.others) parts.push('alle anderen Geräte');
+  else if (entry.action === 'sessions.revoke' && d.id) parts.push('ein Gerät');
+  if (d.error) parts.push(d.error);
+  if (d.members !== undefined) parts.push(`${d.members} Mitglieder`);
+  for (const [k, v] of Object.entries(d)) {
+    if (['rank', 'role', 'label', 'color', 'name', 'others', 'id', 'error', 'members'].includes(k)) continue;
+    if (v !== '' && v !== null && v !== false) parts.push(`${k}: ${v}`);
+  }
+  return parts.join(' · ');
+}
+
+async function loadAudit() {
+  const data = await api('/api/audit');
+  const entries = data.entries || [];
+  const names = data.names || {};
+  $('audit-sub').textContent = `${nf.format(entries.length)} Einträge, neueste zuerst`;
+  const tbody = $('audit-table').querySelector('tbody');
+  if (entries.length === 0) {
+    tbody.replaceChildren(emptyRow(6, 'Noch keine Einträge.'));
+    return;
+  }
+  tbody.replaceChildren(...entries.map((e) => {
+    const tr = el('tr');
+    const at = validDate(e.at);
+    const time = el('span', 'mono', at ? fullFmt.format(at) : '–');
+    const actor = el('span', names[e.actor] ? 'n' : 'mono', who(e.actor, names));
+    if (e.actor) actor.title = dashed(e.actor);
+    const other = e.target && e.target !== e.actor;
+    const target = el('span', other && !names[e.target] ? 'mono' : '', other ? who(e.target, names) : (e.target ? 'sich selbst' : '–'));
+    if (e.target) target.title = dashed(e.target);
+    tr.append(
+      td(time, 'muted'),
+      td(actor),
+      td(el('span', 'act' + (BAD_ACTIONS.includes(e.action) ? ' bad' : ''), ACTIONS[e.action] || e.action)),
+      td(target),
+      td(auditDetail(e, names), 'wrap'),
+      td(el('code', null, e.ip || '–')),
+    );
+    return tr;
+  }));
+}
+
+// --- system -----------------------------------------------------------------------------------------
+
+const SYS_TILES = [
+  ['uptime', 'Laufzeit'],
+  ['heap', 'Speicher (Heap)'],
+  ['goroutines', 'Goroutinen'],
+  ['sessions', 'Team-Sitzungen', '', 'aktiv'],
+  ['go', 'Go'],
+];
+tileGrid($('sys-tiles'), SYS_TILES);
+
+async function loadSystem() {
+  const s = await api('/api/system');
+  const host = $('sys-tiles');
+  setTile(host, 'uptime', duration(s.uptime), validDate(s.startedAt) ? 'seit ' + dateTimeFmt.format(new Date(s.startedAt)) : '');
+  setTile(host, 'heap', `${(s.heapMB || 0).toFixed(1)} MB`, `${(s.sysMB || 0).toFixed(1)} MB vom System`);
+  setTile(host, 'goroutines', nf.format(s.goroutines || 0), `${nf.format(s.gcRuns || 0)} GC-Läufe`);
+  setTile(host, 'sessions', nf.format(s.adminSessions || 0), 'aktiv');
+  setTile(host, 'go', s.go || '–', s.domain || '');
+}
+
+// --- start ----------------------------------------------------------------------------------------------
+
+fillIcons(document);
+panel.dataset.nav = 'closed';
+bootLogin();

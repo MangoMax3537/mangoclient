@@ -179,8 +179,10 @@ func handleInternSite(w http.ResponseWriter, r *http.Request) {
 	switch path {
 	case "", "index.html":
 		path = "admin.html"
-	case "admin.html", "admin.js", "admin.css", "style.css", "icon.png", "webauthn.js",
-		"mango-owner.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png":
+	case "admin.html", "admin.js", "admin.css", "icon.png", "webauthn.js",
+		"mango-owner.png", "mango-support.png", "mango-mangoplus.png", "mango-member.png",
+		"fonts/inter-latin.woff2", "fonts/bricolage-latin.woff2",
+		"fonts/jetbrains-mono-latin-400-normal.woff2", "fonts/jetbrains-mono-latin-500-normal.woff2":
 	default:
 		http.NotFound(w, r)
 		return

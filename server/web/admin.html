@@ -3,166 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MangoClient Admin</title>
-<meta name="robots" content="noindex">
+<title>MangoClient Team-Panel</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="admin.css">
+<script src="webauthn.js" defer></script>
+<script src="admin.js" defer></script>
 </head>
-<body class="adm">
+<body>
+<a class="skip" href="#main">Zum Inhalt</a>
 
-<section class="gate" id="gate" hidden>
-  <a class="mark" href="/"><img src="icon.png" alt=""><span>MangoClient</span></a>
-  <h1>Admin-Anmeldung</h1>
-  <p>Das Passwort liegt auf dem Server. Niemand sonst braucht ein Konto.</p>
-  <form id="login" autocomplete="off">
-    <input type="password" id="password" placeholder="Passwort" autocomplete="current-password" required>
-    <div class="row"><button type="submit">Anmelden</button></div>
-    <p class="note" id="login-note"></p>
-  </form>
-</section>
+<!-- Sign-in: code from the launcher, then a passkey -->
+<main class="login-wrap" id="login" hidden>
+  <div class="login nb">
+    <div class="brand"><img src="icon.png" width="28" height="28" alt="">MangoClient</div>
 
-<div class="shell" id="panel" hidden>
-  <aside class="side">
-    <a class="mark" href="/"><img src="icon.png" alt=""><span>MangoClient</span></a>
-    <nav id="nav">
-      <button type="button" data-view="overview" class="on">Übersicht</button>
-      <button type="button" data-view="live">Live <span class="pill" id="nav-live">0</span></button>
-      <button type="button" data-view="servers">Server</button>
-      <button type="button" data-view="players">Alle Spieler</button>
-      <button type="button" data-view="installs">Launcher</button>
-      <button type="button" data-view="ranks">Ränge</button>
-      <button type="button" data-view="system">System</button>
-    </nav>
-    <div class="side-foot">
-      <span class="pulse" id="pulse">live</span>
-      <button class="linkish" id="logout" type="button">Abmelden</button>
+    <section id="step-code" hidden>
+      <h1>Team-Panel</h1>
+      <p class="login-lede">Öffne MangoClient, geh zu Einstellungen → Accounts → Team-Panel und gib diesen Code ein.</p>
+      <div class="code-box" id="code-box">
+        <output class="code-big" id="login-code" aria-live="polite">····-····</output>
+        <button class="btn ghost small" type="button" id="code-copy" data-icon="copy"><span>Kopieren</span></button>
+      </div>
+      <div class="code-time" id="code-time"><i id="code-bar"></i></div>
+      <p class="code-left" id="code-left">&nbsp;</p>
+      <p class="waiting" id="code-wait"><i></i>Warte auf den Launcher</p>
+      <div class="expired" id="code-expired" hidden>
+        <p>Code abgelaufen.</p>
+        <button class="btn accent" type="button" id="code-new" data-icon="arrow-clockwise"><span>Neuer Code</span></button>
+      </div>
+    </section>
+
+    <section id="step-passkey" hidden>
+      <h1>Passkey</h1>
+      <p class="login-who">Angemeldet als <b id="pk-name"></b> <span id="pk-role"></span></p>
+      <p class="login-lede" id="pk-text"></p>
+      <button class="btn accent big" type="button" id="pk-go" data-icon="fingerprint"><span id="pk-go-label">Passkey anlegen</span></button>
+      <button class="btn ghost small" type="button" id="pk-restart">Anderer Account</button>
+    </section>
+
+    <p class="login-err" id="login-err" role="alert"></p>
+  </div>
+</main>
+
+<!-- The panel -->
+<div class="app" id="panel" hidden>
+  <header class="site-head" id="head">
+    <div class="head-in">
+      <div class="brand"><img src="icon.png" width="28" height="28" alt="">MangoClient <span class="brand-sub">Team</span></div>
+      <span class="st-live" id="pulse"><i></i>live</span>
+      <div class="head-end">
+        <span class="me" id="me-chip"></span>
+        <button class="btn ghost small" type="button" id="logout" data-icon="sign-out"><span>Abmelden</span></button>
+        <button class="btn menu-btn" type="button" id="menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span>Menü</span></button>
+      </div>
     </div>
-  </aside>
+  </header>
 
-  <main class="content">
-    <!-- Übersicht -->
-    <section class="view" id="view-overview">
-      <header class="vh"><h1>Übersicht</h1><span class="sub" id="ov-updated"></span></header>
-      <div class="tiles" id="tiles"></div>
-      <div class="grid2">
-        <article class="card wide">
-          <header><h2>Verlauf (7 Tage)</h2><div class="legend-mini"><i class="k1"></i>Im Spiel <i class="k2"></i>Launcher offen</div></header>
-          <div class="chart" id="chart-history"></div>
-        </article>
-        <article class="card wide">
-          <header><h2>Spieler pro Tag (30 Tage)</h2><div class="legend-mini"><i class="k1"></i>Spieler <i class="k2"></i>Launcher <i class="k3"></i>Neue Installs</div></header>
-          <div class="chart" id="chart-days"></div>
-        </article>
-        <article class="card"><header><h2>Minecraft-Versionen (online)</h2></header><div class="bars" id="bd-mc"></div></article>
-        <article class="card"><header><h2>MangoConfig-Versionen (online)</h2></header><div class="bars" id="bd-mod"></div></article>
-        <article class="card"><header><h2>Server (online)</h2></header><div class="bars" id="bd-server"></div></article>
-        <article class="card"><header><h2>Launcher-Versionen (30 Tage)</h2></header><div class="bars" id="bd-launcher"></div></article>
-        <article class="card"><header><h2>Betriebssysteme (30 Tage)</h2></header><div class="bars" id="bd-os"></div></article>
-      </div>
-    </section>
+  <div class="shell">
+    <nav class="side" id="nav" aria-label="Bereiche">
+      <button type="button" data-view="overview" data-icon="squares-four"><span>Übersicht</span></button>
+      <button type="button" data-view="live" data-icon="broadcast"><span>Live</span><b class="count" id="nav-live">0</b></button>
+      <button type="button" data-view="servers" data-icon="hard-drives"><span>Server</span></button>
+      <button type="button" data-view="players" data-icon="users-three"><span>Alle Spieler</span></button>
+      <button type="button" data-view="installs" data-icon="rocket-launch"><span>Installs</span></button>
+      <button type="button" data-view="ranks" data-icon="crown"><span>Ränge</span></button>
+      <hr>
+      <button type="button" data-view="account" data-icon="user-circle"><span>Konto</span></button>
+      <button type="button" data-view="audit" data-icon="scroll" data-owner hidden><span>Protokoll</span></button>
+      <button type="button" data-view="system" data-icon="gear" data-owner hidden><span>System</span></button>
+    </nav>
 
-    <!-- Live -->
-    <section class="view" id="view-live" hidden>
-      <header class="vh"><h1>Online-Spieler</h1><span class="sub" id="live-count"></span></header>
-      <div class="toolbar">
-        <input type="text" id="live-q" placeholder="Name, UUID oder Server filtern" spellcheck="false">
-        <select id="live-server"><option value="__all">Alle Server</option></select>
-        <select id="live-mc"><option value="__all">Alle Versionen</option></select>
-        <button type="button" class="ghost" id="live-csv">CSV</button>
-      </div>
-      <div class="table-wrap">
-        <table class="tbl" id="live-table">
-          <thead><tr>
-            <th data-sort="name">Spieler</th>
-            <th data-sort="mc">Minecraft</th>
-            <th data-sort="mod">MangoConfig</th>
-            <th data-sort="server">Server</th>
-            <th data-sort="since">Online seit</th>
-            <th data-sort="last">Letztes Signal</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="empty" id="live-empty" hidden>Gerade ist niemand mit MangoClient im Spiel.</p>
-      <p class="hint">Version und Server senden erst Spieler mit MangoConfig 1.10.1 oder neuer. Ältere Versionen erscheinen mit „alt“.</p>
-    </section>
-
-    <!-- Server -->
-    <section class="view" id="view-servers" hidden>
-      <header class="vh"><h1>Server</h1><span class="sub">Wo MangoClient-Spieler gerade spielen</span></header>
-      <div class="server-grid" id="server-grid"></div>
-      <article class="card">
-        <header><h2>Meistbesucht (letzter Server je Spieler)</h2></header>
-        <div class="table-wrap">
-          <table class="tbl" id="top-servers"><thead><tr><th>Server</th><th class="num">Jetzt online</th><th class="num">Spieler gesamt</th></tr></thead><tbody></tbody></table>
+    <main class="content" id="main" tabindex="-1">
+      <!-- Übersicht -->
+      <section class="view" id="view-overview" hidden>
+        <header class="vh"><h1>Übersicht</h1><span class="sub" id="ov-updated"></span></header>
+        <div class="tiles" id="tiles"></div>
+        <div class="grid2">
+          <article class="card wide">
+            <header><h2>Verlauf, 7 Tage</h2><div class="legend"><span><i class="k1"></i>Im Spiel</span><span><i class="k2"></i>Launcher offen</span></div></header>
+            <div class="chart" id="chart-history"></div>
+          </article>
+          <article class="card wide">
+            <header><h2>Spieler pro Tag, 30 Tage</h2><div class="legend"><span><i class="k1"></i>Spieler</span><span><i class="k2"></i>Launcher</span><span><i class="k3"></i>Neue Installs</span></div></header>
+            <div class="chart" id="chart-days"></div>
+          </article>
+          <article class="card"><header><h2>Minecraft-Versionen (online)</h2></header><div class="bars" id="bd-mc"></div></article>
+          <article class="card"><header><h2>MangoConfig-Versionen (online)</h2></header><div class="bars" id="bd-mod"></div></article>
+          <article class="card"><header><h2>Server (online)</h2></header><div class="bars" id="bd-server"></div></article>
+          <article class="card"><header><h2>Launcher-Versionen (30 Tage)</h2></header><div class="bars" id="bd-launcher"></div></article>
+          <article class="card"><header><h2>Betriebssysteme (30 Tage)</h2></header><div class="bars" id="bd-os"></div></article>
         </div>
-      </article>
-    </section>
+      </section>
 
-    <!-- Alle Spieler -->
-    <section class="view" id="view-players" hidden>
-      <header class="vh"><h1>Alle Spieler</h1><span class="sub" id="dir-count"></span></header>
-      <div class="toolbar">
-        <input type="text" id="dir-q" placeholder="Suche nach Name, UUID oder Server" spellcheck="false">
-        <button type="button" class="ghost" id="dir-csv">CSV</button>
-      </div>
-      <div class="table-wrap">
-        <table class="tbl" id="dir-table">
-          <thead><tr>
-            <th>Spieler</th><th>Status</th><th>Letzter Server</th><th>Minecraft</th><th>MangoConfig</th>
-            <th>Zuerst gesehen</th><th>Zuletzt gesehen</th><th class="num">Sessions</th><th class="num">Spielzeit</th><th>Rang</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="note" id="dir-note"></p>
-    </section>
+      <!-- Live -->
+      <section class="view" id="view-live" hidden>
+        <header class="vh"><h1>Online-Spieler</h1><span class="sub" id="live-count"></span></header>
+        <div class="toolbar">
+          <label class="field grow"><span class="sr-only">Filtern</span><input type="search" id="live-q" placeholder="Name, UUID oder Server filtern" spellcheck="false" autocomplete="off"></label>
+          <label class="field"><span class="sr-only">Server</span><select id="live-server"><option value="__all">Alle Server</option></select></label>
+          <label class="field"><span class="sr-only">Minecraft-Version</span><select id="live-mc"><option value="__all">Alle Versionen</option></select></label>
+          <button type="button" class="btn small" id="live-csv" data-icon="download-simple"><span>CSV</span></button>
+        </div>
+        <div class="tbl-box">
+          <table class="tbl" id="live-table">
+            <thead><tr>
+              <th data-sort="name"><button type="button">Spieler</button></th>
+              <th data-sort="mc"><button type="button">Minecraft</button></th>
+              <th data-sort="mod"><button type="button">MangoConfig</button></th>
+              <th data-sort="server"><button type="button">Server</button></th>
+              <th data-sort="since"><button type="button">Online seit</button></th>
+              <th data-sort="last"><button type="button">Letztes Signal</button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="empty" id="live-empty" hidden>Gerade ist niemand mit MangoClient im Spiel.</p>
+        <p class="hint">Version und Server senden erst Spieler mit MangoConfig 1.10.1 oder neuer. Ältere Versionen erscheinen als „alt“.</p>
+      </section>
 
-    <!-- Launcher -->
-    <section class="view" id="view-installs" hidden>
-      <header class="vh"><h1>Launcher-Installationen</h1><span class="sub" id="inst-count"></span></header>
-      <div class="toolbar">
-        <select id="inst-filter">
-          <option value="all">Alle</option>
-          <option value="online">Gerade offen</option>
-          <option value="month">Aktiv (30 Tage)</option>
-        </select>
-        <button type="button" class="ghost" id="inst-csv">CSV</button>
-      </div>
-      <div class="table-wrap">
-        <table class="tbl" id="inst-table">
-          <thead><tr><th>Install-ID</th><th>Status</th><th>Version</th><th>OS</th><th>Erste Öffnung</th><th>Zuletzt offen</th><th class="num">Sessions</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
+      <!-- Server -->
+      <section class="view" id="view-servers" hidden>
+        <header class="vh"><h1>Server</h1><span class="sub">Wo MangoClient-Spieler gerade spielen</span></header>
+        <div class="server-grid" id="server-grid"></div>
+        <article class="card">
+          <header><h2>Meistbesucht (letzter Server je Spieler)</h2></header>
+          <div class="tbl-box">
+            <table class="tbl" id="top-servers"><thead><tr><th>Server</th><th class="num">Jetzt online</th><th class="num">Spieler gesamt</th></tr></thead><tbody></tbody></table>
+          </div>
+        </article>
+      </section>
 
-    <!-- Ränge -->
-    <section class="view" id="view-ranks" hidden>
-      <header class="vh"><h1>Ränge</h1><span class="sub">Mango-Abzeichen im Spiel</span></header>
-      <div id="ranks"></div>
-    </section>
+      <!-- Alle Spieler -->
+      <section class="view" id="view-players" hidden>
+        <header class="vh"><h1>Alle Spieler</h1><span class="sub" id="dir-count"></span></header>
+        <div class="toolbar">
+          <label class="field grow"><span class="sr-only">Suche</span><input type="search" id="dir-q" placeholder="Suche nach Name, UUID oder Server" spellcheck="false" autocomplete="off"></label>
+          <button type="button" class="btn small" id="dir-csv" data-icon="download-simple"><span>CSV</span></button>
+        </div>
+        <div class="tbl-box">
+          <table class="tbl" id="dir-table">
+            <thead><tr>
+              <th>Spieler</th><th>Status</th><th>Letzter Server</th><th>Minecraft</th><th>MangoConfig</th>
+              <th>Zuerst gesehen</th><th>Zuletzt gesehen</th><th class="num">Sessions</th><th class="num">Spielzeit</th><th>Rang</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
 
-    <!-- System -->
-    <section class="view" id="view-system" hidden>
-      <header class="vh"><h1>System</h1><span class="sub">mango-presence</span></header>
-      <div class="tiles" id="sys-tiles"></div>
-      <article class="card">
-        <header><h2>Endpunkte</h2></header>
-        <ul class="links">
-          <li><a href="/" target="_blank" rel="noopener">Öffentliche Statistik-Seite</a></li>
-          <li><a href="/v1/stats" target="_blank" rel="noopener">/v1/stats (JSON)</a></li>
-          <li><a href="/v1/ranks" target="_blank" rel="noopener">/v1/ranks (JSON)</a></li>
-        </ul>
-      </article>
-    </section>
+      <!-- Installs -->
+      <section class="view" id="view-installs" hidden>
+        <header class="vh"><h1>Launcher-Installationen</h1><span class="sub" id="inst-count"></span></header>
+        <div class="toolbar">
+          <label class="field"><span class="sr-only">Filter</span>
+            <select id="inst-filter">
+              <option value="all">Alle</option>
+              <option value="online">Gerade offen</option>
+              <option value="month">Aktiv (30 Tage)</option>
+            </select>
+          </label>
+          <button type="button" class="btn small" id="inst-csv" data-icon="download-simple"><span>CSV</span></button>
+        </div>
+        <div class="tbl-box">
+          <table class="tbl" id="inst-table">
+            <thead><tr><th>Install-ID</th><th>Status</th><th>Version</th><th>OS</th><th>Erste Öffnung</th><th>Zuletzt offen</th><th class="num">Sessions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
 
-    <p class="note" id="note"></p>
-  </main>
+      <!-- Ränge -->
+      <section class="view" id="view-ranks" hidden>
+        <header class="vh"><h1>Ränge</h1><span class="sub" id="ranks-sub">Mango-Abzeichen im Spiel</span></header>
+        <div class="ranks" id="ranks"></div>
+        <article class="card roles-card" id="roles-card" hidden>
+          <header><h2>Rollen</h2><button type="button" class="btn small" id="role-new" data-icon="plus"><span>Neue Rolle</span></button></header>
+          <p class="card-lede">Eigene Rollen stehen zwischen Support und Mango+. Support darf sie vergeben, Engineer und Owner legen sie an. Feste Rollen lassen sich nicht ändern.</p>
+          <ul class="rows" id="roles-list"></ul>
+        </article>
+      </section>
+
+      <!-- Konto -->
+      <section class="view" id="view-account" hidden>
+        <header class="vh"><h1>Konto</h1><span class="sub" id="acc-sub"></span></header>
+        <article class="card">
+          <header><h2>Passkeys</h2><button type="button" class="btn small" id="pk-add" data-icon="plus"><span>Passkey hinzufügen</span></button></header>
+          <p class="card-lede">Mit einem Passkey meldest du dich an. Leg am besten einen zweiten an (Handy oder Sicherheitsschlüssel), falls ein Gerät verloren geht.</p>
+          <ul class="rows" id="acc-passkeys"></ul>
+        </article>
+        <article class="card">
+          <header><h2>Angemeldete Geräte</h2><button type="button" class="btn small" id="sess-others" data-icon="sign-out"><span>Alle anderen abmelden</span></button></header>
+          <ul class="rows" id="acc-sessions"></ul>
+        </article>
+      </section>
+
+      <!-- Protokoll -->
+      <section class="view" id="view-audit" hidden>
+        <header class="vh"><h1>Protokoll</h1><span class="sub" id="audit-sub">Die letzten 300 Einträge</span></header>
+        <div class="tbl-box">
+          <table class="tbl" id="audit-table">
+            <thead><tr><th>Zeit</th><th>Wer</th><th>Aktion</th><th>Betrifft</th><th>Details</th><th>IP</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- System -->
+      <section class="view" id="view-system" hidden>
+        <header class="vh"><h1>System</h1><span class="sub">mango-presence</span></header>
+        <div class="tiles" id="sys-tiles"></div>
+        <article class="card">
+          <header><h2>Links</h2></header>
+          <ul class="links">
+            <li><a class="link" href="https://mangoclient.com/de/stats/" target="_blank" rel="noopener">Öffentliche Statistik auf mangoclient.com</a></li>
+          </ul>
+        </article>
+      </section>
+
+      <p class="note" id="note" role="status"></p>
+    </main>
+  </div>
 </div>
 
-<div class="toast" id="toast" hidden></div>
-<script src="admin.js"></script>
+<dialog class="dlg nb" id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="dlg-actions">
+      <button class="btn ghost" value="cancel" type="submit">Abbrechen</button>
+      <button class="btn accent" value="ok" type="submit" id="confirm-ok">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
