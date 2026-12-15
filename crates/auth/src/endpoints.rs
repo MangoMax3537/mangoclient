@@ -34,6 +34,10 @@ pub struct Endpoints {
     pub profile_lookup_legacy: String,
     /// Without trailing slash; the uuid is appended.
     pub session_profile: String,
+    /// `POST {accessToken, selectedProfile, serverId}` -> 204: what the
+    /// client calls before joining a server (the server then asks Mojang
+    /// whether this profile joined with that server id).
+    pub session_join: String,
     /// Retries after the first attempt (5xx, 429, network errors).
     pub retries: u32,
     pub backoff: Duration,
@@ -69,6 +73,7 @@ impl Default for Endpoints {
             profile_lookup: "https://api.mojang.com/minecraft/profile/lookup/name".into(),
             profile_lookup_legacy: "https://api.mojang.com/users/profiles/minecraft".into(),
             session_profile: "https://sessionserver.mojang.com/session/minecraft/profile".into(),
+            session_join: "https://sessionserver.mojang.com/session/minecraft/join".into(),
             retries: 4,
             backoff: Duration::from_millis(400),
             request_timeout: Duration::from_secs(12),

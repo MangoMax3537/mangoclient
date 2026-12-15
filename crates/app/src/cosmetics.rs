@@ -62,8 +62,9 @@ pub struct CosmeticsState {
 fn allowed(need: &str, rank: Option<&str>) -> bool {
     match need {
         "" => true,
-        "plus" => matches!(rank, Some("mangoplus" | "owner" | "support")),
-        "staff" => matches!(rank, Some("owner" | "support")),
+        // Every role sits at Mango+ or above, custom ones included.
+        "plus" => rank.is_some_and(|r| !r.is_empty()),
+        "staff" => matches!(rank, Some("owner" | "engineer" | "support")),
         _ => false,
     }
 }
@@ -303,7 +304,7 @@ impl AppService {
     }
 }
 
-fn rank_in(ranks: &Value, uuid: &str) -> Option<String> {
+pub(crate) fn rank_in(ranks: &Value, uuid: &str) -> Option<String> {
     let Value::Object(by_rank) = ranks else {
         return None;
     };

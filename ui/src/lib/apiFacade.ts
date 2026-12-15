@@ -105,6 +105,8 @@ export const COMMANDS = {
   skinSetVariant: 'skin_set_variant',
   cosmeticsGet: 'cosmetics_get',
   cosmeticsSet: 'cosmetics_set',
+  internStatus: 'intern_status',
+  internConfirmCode: 'intern_confirm_code',
   skinSetCape: 'skin_set_cape',
   skinLibraryList: 'skin_library_list',
   skinLibraryAdd: 'skin_library_add',
