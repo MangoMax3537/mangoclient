@@ -14,7 +14,7 @@ func TestRolesCanBeOrderedAndRightsFollowTheOrder(t *testing.T) {
 	owner := signIn(t, h, "max", "owner-password-123", ready(t, in, "max", "owner", "owner-password-123"))
 	eng := signIn(t, h, "henrik", "engineer-password-1", ready(t, in, "henrik", "engineer", "engineer-password-1"))
 	sup := signIn(t, h, "helper", "support-password-1", ready(t, in, "helper", "support", "support-password-1"))
-	call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, eng)
+	call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","mango":"teal"}`, eng)
 	if got := strings.Join(rankOrderNow(), ","); got != "owner,engineer,support,builder,mangoplus" {
 		t.Fatalf("order = %s", got)
 	}
@@ -55,5 +55,26 @@ func TestEveryViewHasItsOwnAddress(t *testing.T) {
 	}
 	if w := call(h, http.MethodGet, "/nonsense", ""); w.Code != http.StatusNotFound {
 		t.Fatalf("unknown address = %d", w.Code)
+	}
+}
+
+func TestCustomRolesPickAPaintedMango(t *testing.T) {
+	in, h := setupIntern(t)
+	eng := signIn(t, h, "henrik", "engineer-password-1", ready(t, in, "henrik", "engineer", "engineer-password-1"))
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Free","mango":"#123456"}`, eng); w.Code != http.StatusBadRequest {
+		t.Fatalf("free colour = %d", w.Code)
+	}
+	w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Pink","mango":"rose"}`, eng)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"color":"#ff6fa3"`) {
+		t.Fatalf("palette role = %d %s", w.Code, w.Body)
+	}
+	if !strings.Contains(call(h, http.MethodGet, "/api/roles", "", eng).Body.String(), `"palette":[{"id":"crimson"`) {
+		t.Fatal("palette not listed")
+	}
+	// a role from before the palette keeps the nearest painted mango
+	_, _ = in.db.Exec(`INSERT INTO roles (id, label, color, created) VALUES ('old', 'Old', '#30d0b0', 0)`)
+	roleReg.loadCustom(in.db)
+	if x, _ := roleOf("old"); x.Mango != "teal" || x.Color != "#3ee0c4" {
+		t.Fatalf("old role = %+v", x)
 	}
 }

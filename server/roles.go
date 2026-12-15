@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"regexp"
 	"sort"
@@ -29,7 +30,8 @@ three old ids only and draw nothing for the rest.
 type Role struct {
 	ID      string `json:"id"`
 	Label   string `json:"label"`
-	Color   string `json:"color"`
+	Color   string `json:"color"` // the name colour
+	Mango   string `json:"mango"` // which painted mango: a built-in role id or a palette id
 	Level   int    `json:"level"`
 	Builtin bool   `json:"builtin"`
 	Panel   bool   `json:"panel"` // may sign in to the team panel
@@ -44,10 +46,56 @@ const (
 )
 
 var builtinRoles = []Role{
-	{ID: "owner", Label: "Owner", Color: "#ffc83d", Level: levelOwner, Builtin: true, Panel: true},
-	{ID: "engineer", Label: "Engineer", Color: "#b48cff", Level: levelEngineer, Builtin: true, Panel: true},
-	{ID: "support", Label: "Support", Color: "#4ea3ff", Level: levelSupport, Builtin: true, Panel: true},
-	{ID: "mangoplus", Label: "Mango+", Color: "#ffad32", Level: levelPlus, Builtin: true},
+	{ID: "owner", Label: "Owner", Color: "#ffc83d", Mango: "owner", Level: levelOwner, Builtin: true, Panel: true},
+	{ID: "engineer", Label: "Engineer", Color: "#b48cff", Mango: "engineer", Level: levelEngineer, Builtin: true, Panel: true},
+	{ID: "support", Label: "Support", Color: "#4ea3ff", Mango: "support", Level: levelSupport, Builtin: true, Panel: true},
+	{ID: "mangoplus", Label: "Mango+", Color: "#ffad32", Mango: "mangoplus", Level: levelPlus, Builtin: true},
+}
+
+// Palette: the painted mangos a custom role can wear, each with the colour its
+// members' names are shown in. Every one is a hand-made picture (web, panel
+// and mod carry mango-<id>.png), so a role can only pick from this list.
+type PaletteMango struct {
+	ID    string `json:"id"`
+	Color string `json:"color"`
+}
+
+var palette = []PaletteMango{
+	{"crimson", "#ff5a6e"}, {"coral", "#ff7a5c"}, {"bronze", "#d4955a"}, {"lime", "#b6f04a"},
+	{"emerald", "#4fe08a"}, {"teal", "#3ee0c4"}, {"cyan", "#4fd8f0"}, {"indigo", "#7c8cff"},
+	{"magenta", "#f05ae6"}, {"rose", "#ff6fa3"}, {"silver", "#c8ccd4"},
+}
+
+func paletteColor(id string) (string, bool) {
+	for _, p := range palette {
+		if p.ID == id {
+			return p.Color, true
+		}
+	}
+	return "", false
+}
+
+// paletteFor finds the palette mango of an old custom role that only stored a
+// colour (before the palette): the nearest colour.
+func paletteFor(color string) string {
+	best, bestD := palette[0].ID, 1<<30
+	r, g, b := hexRGB(color)
+	for _, p := range palette {
+		pr, pg, pb := hexRGB(p.Color)
+		d := (r-pr)*(r-pr) + (g-pg)*(g-pg) + (b-pb)*(b-pb)
+		if d < bestD {
+			best, bestD = p.ID, d
+		}
+	}
+	return best
+}
+
+func hexRGB(c string) (int, int, int) {
+	var r, g, b int
+	if len(c) == 7 {
+		_, _ = fmt.Sscanf(c[1:], "%02x%02x%02x", &r, &g, &b)
+	}
+	return r, g, b
 }
 
 type roleRegistry struct {
@@ -121,7 +169,8 @@ func position(id string) int {
 
 // loadCustom reads the custom roles from the database (built-ins are code).
 func (r *roleRegistry) loadCustom(db *sql.DB) {
-	rows, err := db.Query(`SELECT id, label, color FROM roles`)
+	_, _ = db.Exec(`ALTER TABLE roles ADD COLUMN mango TEXT NOT NULL DEFAULT ''`) // fails harmlessly once it exists
+	rows, err := db.Query(`SELECT id, label, color, mango FROM roles`)
 	if err != nil {
 		log.Printf("roles: %v", err)
 		return
@@ -136,8 +185,12 @@ func (r *roleRegistry) loadCustom(db *sql.DB) {
 	}
 	for rows.Next() {
 		var x Role
-		if rows.Scan(&x.ID, &x.Label, &x.Color) == nil {
+		if rows.Scan(&x.ID, &x.Label, &x.Color, &x.Mango) == nil {
 			x.Level = levelCustom
+			if _, ok := paletteColor(x.Mango); !ok {
+				x.Mango = paletteFor(x.Color)
+			}
+			x.Color, _ = paletteColor(x.Mango)
 			r.byID[x.ID] = x
 		}
 	}
@@ -287,13 +340,14 @@ func cleanLabel(s string) (string, error) {
 	return s, nil
 }
 
-func (r *Ranks) CreateRole(label, color string) (Role, error) {
+func (r *Ranks) CreateRole(label, mango string) (Role, error) {
 	label, err := cleanLabel(label)
 	if err != nil {
 		return Role{}, err
 	}
-	if !colorRe.MatchString(color) {
-		return Role{}, errors.New("colour: #rrggbb")
+	color, ok := paletteColor(mango)
+	if !ok {
+		return Role{}, errors.New("mango: pick one of the palette")
 	}
 	id := strings.Trim(slugRe.ReplaceAllString(strings.ToLower(label), "-"), "-")
 	if id == "" {
@@ -303,8 +357,8 @@ func (r *Ranks) CreateRole(label, color string) (Role, error) {
 	for i := 2; validRank(id); i++ {
 		id = base + "-" + itoa(i)
 	}
-	x := Role{ID: id, Label: label, Color: strings.ToLower(color), Level: levelCustom}
-	if _, err := r.db.Exec(`INSERT INTO roles (id, label, color, created) VALUES (?, ?, ?, ?)`, x.ID, x.Label, x.Color, time.Now().Unix()); err != nil {
+	x := Role{ID: id, Label: label, Color: color, Mango: mango, Level: levelCustom}
+	if _, err := r.db.Exec(`INSERT INTO roles (id, label, color, mango, created) VALUES (?, ?, ?, ?, ?)`, x.ID, x.Label, x.Color, x.Mango, time.Now().Unix()); err != nil {
 		return Role{}, err
 	}
 	roleReg.mu.Lock()
@@ -314,7 +368,7 @@ func (r *Ranks) CreateRole(label, color string) (Role, error) {
 	return x, nil
 }
 
-func (r *Ranks) UpdateRole(id, label, color string) error {
+func (r *Ranks) UpdateRole(id, label, mango string) error {
 	x, ok := roleOf(id)
 	if !ok {
 		return errors.New("no such role")
@@ -326,14 +380,15 @@ func (r *Ranks) UpdateRole(id, label, color string) error {
 	if err != nil {
 		return err
 	}
-	if !colorRe.MatchString(color) {
-		return errors.New("colour: #rrggbb")
+	color, ok := paletteColor(mango)
+	if !ok {
+		return errors.New("mango: pick one of the palette")
 	}
-	if _, err := r.db.Exec(`UPDATE roles SET label = ?, color = ? WHERE id = ?`, label, strings.ToLower(color), id); err != nil {
+	if _, err := r.db.Exec(`UPDATE roles SET label = ?, color = ?, mango = ? WHERE id = ?`, label, color, mango, id); err != nil {
 		return err
 	}
 	roleReg.mu.Lock()
-	x.Label, x.Color = label, strings.ToLower(color)
+	x.Label, x.Color, x.Mango = label, color, mango
 	roleReg.byID[id] = x
 	roleReg.reorderLocked()
 	roleReg.mu.Unlock()

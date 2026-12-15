@@ -295,10 +295,11 @@ func handleRoles(w http.ResponseWriter, r *http.Request) {
 		ID    string `json:"id"`
 		Color string `json:"color"`
 		Label string `json:"label"`
+		Mango string `json:"mango"`
 	}
 	out := []slim{}
 	for _, x := range roleList() {
-		out = append(out, slim{x.ID, x.Color, x.Label})
+		out = append(out, slim{x.ID, x.Color, x.Label, x.Mango})
 	}
 	writeSigned(w, map[string]any{"roles": out}, cleanNonce(r.URL.Query().Get("nonce")))
 }

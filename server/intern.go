@@ -269,6 +269,8 @@ var panelViews = map[string]bool{
 var internFiles = map[string]bool{
 	"admin.html": true, "admin.js": true, "admin.css": true, "icon.png": true,
 	"mango-owner.png": true, "mango-engineer.png": true, "mango-support.png": true, "mango-mangoplus.png": true, "mango-member.png": true, "mango-body.png": true, "mango-leaf.png": true,
+	"mango-crimson.png": true, "mango-coral.png": true, "mango-bronze.png": true, "mango-lime.png": true, "mango-emerald.png": true,
+	"mango-teal.png": true, "mango-cyan.png": true, "mango-indigo.png": true, "mango-magenta.png": true, "mango-rose.png": true, "mango-silver.png": true,
 	"fonts/inter-latin.woff2": true, "fonts/bricolage-latin.woff2": true,
 	"fonts/jetbrains-mono-latin-400-normal.woff2": true, "fonts/jetbrains-mono-latin-500-normal.woff2": true,
 }
@@ -1048,7 +1050,7 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 		for _, x := range roleList() {
 			out = append(out, row{Role: x, Members: len(all[x.ID])})
 		}
-		writeJSON(w, map[string]any{"roles": out, "you": map[string]any{"role": s.role, "level": levelOf(s.role)}})
+		writeJSON(w, map[string]any{"roles": out, "palette": palette, "you": map[string]any{"role": s.role, "level": levelOf(s.role)}})
 		return
 	}
 	if levelOf(s.role) < levelEngineer {
@@ -1060,6 +1062,7 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 		ID     string   `json:"id"`
 		Label  string   `json:"label"`
 		Color  string   `json:"color"`
+		Mango  string   `json:"mango"`
 		IDs    []string `json:"ids"`
 	}
 	if !readJSON(w, r, &body) {
@@ -1067,19 +1070,19 @@ func (in *Intern) rolesAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	switch body.Action {
 	case "create":
-		x, err := ranks.CreateRole(body.Label, body.Color)
+		x, err := ranks.CreateRole(body.Label, body.Mango)
 		if err != nil {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		Audit(in.db, s.login, "role.create", x.ID, map[string]string{"label": x.Label, "color": x.Color}, clientIP(r))
+		Audit(in.db, s.login, "role.create", x.ID, map[string]string{"label": x.Label, "mango": x.Mango}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true, "role": x})
 	case "update":
-		if err := ranks.UpdateRole(body.ID, body.Label, body.Color); err != nil {
+		if err := ranks.UpdateRole(body.ID, body.Label, body.Mango); err != nil {
 			fail(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		Audit(in.db, s.login, "role.update", body.ID, map[string]string{"label": body.Label, "color": body.Color}, clientIP(r))
+		Audit(in.db, s.login, "role.update", body.ID, map[string]string{"label": body.Label, "mango": body.Mango}, clientIP(r))
 		writeJSON(w, map[string]any{"ok": true})
 	case "order":
 		if err := ranks.SetOrder(s.role, body.IDs); err != nil {

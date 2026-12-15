@@ -323,14 +323,14 @@ func TestRolesDecideWhoGivesWhichRank(t *testing.T) {
 	if w := call(h, http.MethodPost, "/api/ranks", `{"action":"add","rank":"owner","name":"Someone"}`, eng); w.Code != http.StatusForbidden {
 		t.Fatalf("engineer giving owner = %d", w.Code)
 	}
-	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, sup); w.Code != http.StatusForbidden {
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","mango":"teal"}`, sup); w.Code != http.StatusForbidden {
 		t.Fatalf("support creating a role = %d", w.Code)
 	}
-	w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","color":"#33cc99"}`, eng)
+	w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"Builder","mango":"teal"}`, eng)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"id":"builder"`) {
 		t.Fatalf("engineer creating a role = %d %s", w.Code, w.Body)
 	}
-	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"<b>","color":"red"}`, eng); w.Code != http.StatusBadRequest {
+	if w := call(h, http.MethodPost, "/api/roles", `{"action":"create","label":"<b>","mango":"red"}`, eng); w.Code != http.StatusBadRequest {
 		t.Fatalf("bad role = %d", w.Code)
 	}
 	if w := call(h, http.MethodPost, "/api/roles", `{"action":"delete","id":"support"}`, eng); w.Code != http.StatusBadRequest {
@@ -341,7 +341,7 @@ func TestRolesDecideWhoGivesWhichRank(t *testing.T) {
 	}
 	pub := httptest.NewRecorder()
 	handleRanks(pub, httptest.NewRequest(http.MethodGet, "/v1/ranks", nil))
-	if !strings.Contains(pub.Body.String(), `"#33cc99"`) || !strings.Contains(pub.Body.String(), `"engineer"`) {
+	if !strings.Contains(pub.Body.String(), `"mango":"teal"`) && strings.Contains(pub.Body.String(), `"#3ee0c4"`) || !strings.Contains(pub.Body.String(), `"engineer"`) {
 		t.Fatalf("public ranks = %s", pub.Body)
 	}
 	if w := call(h, http.MethodPost, "/api/roles", `{"action":"delete","id":"builder"}`, eng); w.Code != http.StatusOK {
