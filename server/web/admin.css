@@ -821,3 +821,9 @@ tr:hover .copy-uuid, tr:focus-within .copy-uuid { opacity: 1; }
 .kpi-ic { align-self: center; }
 /* the three KPI groups sit side by side only where each card has room */
 @media (max-width: 1499px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+
+/* a box shows its few preview rows in full: no inner scrolling (the first row never slides under the header);
+   only the full view scrolls, and it is only as tall as its content */
+.box .tbl-scroll { max-height: none; overflow-x: auto; overflow-y: visible; }
+.sheet-panel { height: auto; max-height: min(92vh, 100%); }
+.sheet-body { flex: 0 1 auto; }
