@@ -38,9 +38,9 @@ const lang = Astro.params.lang as Lang;
   <section class="sec" id="privacy" aria-labelledby="priv-title">
     <div class="wrap">
       <SectionHead id="priv-title" title={t(lang, 'priv.name')} lede={t(lang, 'priv.lede')} />
-      <div class="split">
+      <div class="split" data-connector>
         <FeatureList lang={lang} base="priv" icons={['lock-key', 'copy', 'sign-in', 'broadcast']} />
-        <div><h3 class="tbl-title">{t(lang, 'priv.pingT')}</h3>
+        <div><h3 class="tbl-title" data-connector-to>{t(lang, 'priv.pingT')}</h3>
           <div class="code fit" aria-label={t(lang, 'priv.pingT')}><pre><code><span class="tk-m">POST</span> <span class="tk-p">/v1/launcher</span>
 {'{'} <span class="tk-k">"id"</span>: <span class="tk-s">"&lt;random install id&gt;"</span>, <span class="tk-k">"version"</span>: <span class="tk-s">"{release.version}"</span>, <span class="tk-k">"os"</span>: <span class="tk-s">"&lt;platform&gt;"</span> {'}'}</code></pre></div>
           <p class="after-code" set:html={t(lang, 'priv.pingWhat')} />
