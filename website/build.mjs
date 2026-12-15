@@ -383,8 +383,8 @@ ${versionPicker(lang)}
 
 function impressumPage(lang) {
   const path = `/${lang}/impressum.html`;
-  const body = readFileSync(join(HERE, 'content/legal/impressum.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/, '');
-  return shell(lang, 'impressum', path, `Impressum · MangoClient`, 'Impressum', `<section class="sec page-top"><div class="wrap"><div class="doc" lang="de" style="padding:0">\n<h1>Impressum</h1>\n<div class="prose">${body.replace('<h2>Impressum</h2>\n', '')}</div>\n</div></div></section>`);
+  const body = readFileSync(join(HERE, `content/legal/impressum${lang === 'en' ? '-en' : ''}.html`), 'utf8').replace(/<!--[\s\S]*?-->\n?/, '');
+  return shell(lang, 'impressum', path, `Impressum · MangoClient`, 'Impressum', `<section class="sec page-top"><div class="wrap"><div class="doc" style="padding:0">\n<h1>Impressum</h1>\n<div class="prose">${body.replace('<h2>Impressum</h2>\n', '')}</div>\n</div></div></section>`);
 }
 
 function downloadPage(lang) {
