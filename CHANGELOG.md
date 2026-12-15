@@ -1,3 +1,16 @@
+### MangoClient 2.5.0
+
+- Ships MangoConfig 1.15.0 (below).
+- **Team panel:** team members link their Minecraft account to their login at intern.mangoclient.com with a code from the panel (Settings → Accounts → Team panel). The section only shows while the panel waits for this account.
+- The anonymous usage ping is sent only by released versions, never by test or development builds, so the numbers on the stats page are real.
+
+### MangoConfig 1.15.0
+
+- Ranks, role colours and cosmetics are only shown when the MangoClient server signed them, so nobody can fake them on the way (an open Wi-Fi) or with a copy of the server.
+- Talks to the server over HTTPS; the old address is only a fallback.
+- New role: **Engineer** (lilac mango). Custom roles wear one of eleven new painted mangos.
+- Engineers get the team cosmetics.
+
 ### MangoClient 2.4.2
 
 - Ships MangoConfig 1.14.2 (below): the update is about a third of 2.4.1's size again.
