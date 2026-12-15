@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import PageHead from '../../components/PageHead.astro';
 import FeatureList from '../../components/FeatureList.astro';
-import { t, shot, release, langPaths, type Lang } from '../../lib/site';
+import { t, icon, shot, release, langPaths, type Lang } from '../../lib/site';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
 ---
@@ -41,7 +41,7 @@ const lang = Astro.params.lang as Lang;
       <div class="split">
         <FeatureList lang={lang} base="priv" icons={['lock-key', 'copy', 'warning-circle', 'broadcast']} />
         <div><h3 class="tbl-title">{t(lang, 'priv.pingT')}</h3>
-          <div class="code notch"><pre><code>{`POST /v1/launcher\n{ "id": "<random install id>", "version": "${release.version}", "os": "<platform>" }`}</code></pre></div>
+          <div class="code"><pre><code>{`POST /v1/launcher\n{ "id": "<random install id>", "version": "${release.version}", "os": "<platform>" }`}</code></pre><button class="btn small copy" type="button" data-copy data-label={t(lang, 'copy')} data-done-label={t(lang, 'copied')}><Fragment set:html={icon('copy')} /><span>{t(lang, 'copy')}</span></button></div>
           <p class="after-code"><a class="link" href={`/${lang}/docs/privacy/`}>{t(lang, 'priv.more')}</a></p>
         </div>
       </div>
