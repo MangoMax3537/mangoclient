@@ -23,7 +23,7 @@ description: Jede Einstellung des Launchers und was sie bewirkt.
 
 ## Spiel
 
-- **Standard für neue Instanzen**: der RAM, mit dem neue Profile starten. Siehe [Profile, RAM](doc:profiles/#arbeitsspeicher).
+- **Standard für neue Instanzen**: der RAM, mit dem neue Profile starten. Siehe [Profile, RAM](doc:profiles/#ram).
 - **Java-Argumente**: werden bei jedem Start übergeben. Die eigenen Argumente eines Profils kommen danach.
 - **Launcher-Menü im Spiel**: lässt MangoConfig das Menü des Launchers im Spiel zeigen. Lädt einmal Chromium herunter (etwa 120 MB).
 - **Im Vollbild starten** und **Fenstergröße** (standardmäßig 1280 × 720).

@@ -64,7 +64,7 @@ const JS = hashed('src/site.js', 'site', 'js');
 
 const fmtSize = (bytes, lang) => `${Math.round(bytes / 1e6).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} MB`;
 const fmtDate = (iso, lang) => new Date(iso).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const prefix = (lang) => (lang === 'en' ? '' : `/${lang}`);
+const prefix = (lang) => `/${lang}`; // every language has its own folder: /en/ and /de/; / sends you to one of them
 const other = (lang) => (lang === 'en' ? 'de' : 'en');
 
 // a screenshot of the real app, per language: assets/shots/<lang>/<name>.webp (+ -960)
@@ -79,7 +79,7 @@ function shot(lang, name, alt, { cls = 'notch', sizes = '(max-width: 899px) 120v
 
 function head(lang, { title, description, path, extra = '' }) {
   const alt = other(lang);
-  const altPath = path.replace(/^\/(de\/)?/, '/').replace(/^\//, alt === 'en' ? '/' : '/de/');
+  const altPath = path.replace(/^\/(en|de)\//, `/${alt}/`);
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -109,7 +109,7 @@ ${extra}<script src="${JS}" defer></script>
 function header(lang, current, path) {
   const p = prefix(lang);
   const alt = other(lang);
-  const altPath = path.replace(/^\/(de\/)?/, alt === 'en' ? '/' : '/de/');
+  const altPath = path.replace(/^\/(en|de)\//, `/${alt}/`);
   const nav = [
     ['launcher', `${p}/launcher/`], ['mangoconfig', `${p}/mangoconfig/`], ['docs', `${p}/docs/`], ['changelog', `${p}/docs/changelog/`], ['download', `${p}/download/`],
   ].map(([k, href]) => `<a href="${href}"${current === k ? ' aria-current="page"' : ''}>${t(lang, `nav.${k}`)}</a>`).join('');
@@ -133,7 +133,7 @@ ${hint}
 function footer(lang, wallName, path) {
   const p = prefix(lang);
   const alt = other(lang);
-  const altPath = path.replace(/^\/(de\/)?/, alt === 'en' ? '/' : '/de/');
+  const altPath = path.replace(/^\/(en|de)\//, `/${alt}/`);
   return `<footer class="site-foot">
 <div class="wrap">
 <div class="foot-grid">
@@ -258,7 +258,7 @@ ${footer(lang, current === '' ? HERO_WALL.label : null, path)}
 
 function home(lang) {
   const p = prefix(lang);
-  const path = lang === 'en' ? '/' : '/de/';
+  const path = `/${lang}/`;
   const hero = `<section class="hero" aria-labelledby="hero-title">
 <div class="hero-wall"><img data-hero-wall data-walls="${esc(JSON.stringify(walls.map((w) => [w.file, w.label])))}" src="/assets/wallpapers/${HERO_WALL.file}.webp" srcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" sizes="100vw" alt=""></div>
 <div class="wrap">
@@ -382,7 +382,7 @@ ${versionPicker(lang)}
 }
 
 function impressumPage(lang) {
-  const path = lang === 'en' ? '/impressum.html' : '/de/impressum.html';
+  const path = `/${lang}/impressum.html`;
   const body = readFileSync(join(HERE, 'content/legal/impressum.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/, '');
   return shell(lang, 'impressum', path, `Impressum · MangoClient`, 'Impressum', `<section class="sec page-top"><div class="wrap"><div class="doc" lang="de" style="padding:0">\n<h1>Impressum</h1>\n<div class="prose">${body.replace('<h2>Impressum</h2>\n', '')}</div>\n</div></div></section>`);
 }
@@ -530,11 +530,11 @@ ${footer(lang, null, path)}
 
 // ---------------------------------------------------------------------------------------------------- write
 for (const lang of LANGS) {
-  page(lang === 'en' ? 'index.html' : `${lang}/index.html`, home(lang));
-  page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}launcher/index.html`, launcherPage(lang));
-  page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}mangoconfig/index.html`, mangoconfigPage(lang));
-  page(`${prefix(lang).slice(1)}${lang === 'en' ? '' : '/'}download/index.html`, downloadPage(lang));
-  page(lang === 'en' ? 'impressum.html' : `${lang}/impressum.html`, impressumPage(lang));
+  page(`${lang}/index.html`, home(lang));
+  page(`${lang}/launcher/index.html`, launcherPage(lang));
+  page(`${lang}/mangoconfig/index.html`, mangoconfigPage(lang));
+  page(`${lang}/download/index.html`, downloadPage(lang));
+  page(`${lang}/impressum.html`, impressumPage(lang));
   docPage(lang, 'index');
   for (const slug of ORDER) docPage(lang, slug);
   writeFileSync(join(OUT, `assets/search-${lang}.json`), JSON.stringify(searchIndex[lang]));
@@ -542,6 +542,12 @@ for (const lang of LANGS) {
 const urls = LANGS.flatMap((l) => [`${prefix(l)}/`, `${prefix(l)}/launcher/`, `${prefix(l)}/mangoconfig/`, `${prefix(l)}/download/`, `${prefix(l)}/docs/`, ...ORDER.map((s) => `${prefix(l)}/docs/${s}/`)]);
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+// / and the old addresses send you on: German browsers to /de/, everyone else to /en/ (script), /en/ without script
+const ROOT_JS = hashed('src/root.js', 'root', 'js');
+const forward = (to) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>MangoClient</title><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}/en${to}"><script src="${ROOT_JS}" data-to="${to}"></script><meta http-equiv="refresh" content="1; url=/en${to}"><link rel="stylesheet" href="${CSS}"></head><body><main class="wrap" style="padding:48px 0"><p><a href="/en${to}">MangoClient (English)</a> · <a href="/de${to}" hreflang="de" lang="de">MangoClient (Deutsch)</a></p></main></body></html>`;
+writeFileSync(join(OUT, 'index.html'), forward('/'));
+writeFileSync(join(OUT, 'impressum.html'), forward('/impressum.html'));
+for (const sub of ['launcher', 'mangoconfig', 'download', 'docs']) { mkdirSync(join(OUT, sub), { recursive: true }); writeFileSync(join(OUT, sub, 'index.html'), forward(`/${sub}/`)); }
 // a frame page for screenshots at widths a desktop browser window cannot reach (360 px); not linked anywhere
 writeFileSync(join(OUT, '_frame.html'), '<!doctype html><meta charset=utf-8><link rel=stylesheet href=/_frame.css><iframe id=f></iframe><script src=/_frame.js></script>');
 writeFileSync(join(OUT, '_frame.css'), 'html,body{margin:0;background:#000}iframe{border:0;display:block}');

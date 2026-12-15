@@ -19,7 +19,7 @@ Seit 2.4.2 wartet der erste Start auf den Chromium-Download, statt ohne ihn zu s
 
 1. Öffne den Tab **Logs** des Profils und wähle **Analysieren**, oder mach einen Rechtsklick auf das Profil und wähle **Was ist passiert?**. Das nennt wahrscheinliche Ursachen wie eine falsche Java-Version, zu wenig RAM, eine Mod für eine andere Minecraft-Version oder eine fehlende Abhängigkeit.
 2. Mods für eine andere Version oder einen anderen Loader: Entdecken und der Tab Mods markieren sie; deaktiviere oder aktualisiere sie.
-3. Zu wenig RAM: Erhöhe ihn in den Einstellungen des Profils. Siehe [Profile, RAM](doc:profiles/#arbeitsspeicher).
+3. Zu wenig RAM: Erhöhe ihn in den Einstellungen des Profils. Siehe [Profile, RAM](doc:profiles/#ram).
 4. Falsches Java: Stell Java in den Einstellungen des Profils zurück auf **Automatisch**.
 5. Immer noch nichts: **Zu mclo.gs hochladen** und den Link auf Discord oder in einem GitHub-Issue teilen.
 
