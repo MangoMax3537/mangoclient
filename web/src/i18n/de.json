@@ -181,7 +181,7 @@
   "gh.l.codeLink": "Open Source",
   "gh.l.siteLink": "Quellcode",
   "foot.rights": "Unter MIT-Lizenz.",
-  "launcher.about": "Die App, die Minecraft: Java Edition für dich installiert, aktuell hält und startet, auf Windows, macOS und Linux.",
+  "launcher.about": "Profile für jedes Setup, Mods direkt von Modrinth, alle deine Accounts, und um Java kümmert sich der Launcher. Kostenlos und Open Source.",
   "accounts.name": "Accounts und Cosmetics",
   "perf.name": "Java und RAM",
   "priv.name": "Datenschutz und Sicherheit",
@@ -201,5 +201,8 @@
   "priv.f3.t": "Kein Keystore, nichts gespeichert",
   "priv.f3.d": "Ohne Keystore gilt der Login nur, bis du den Launcher schließt.",
   "priv.f4.t": "Nutzungs-Ping abschaltbar",
-  "priv.f4.d": "Einmal pro Minute eine zufällige Installations-ID, die Version und dein System. Sonst nichts."
+  "priv.f4.d": "Einmal pro Minute eine zufällige Installations-ID, die Version und dein System. Sonst nichts.",
+  "accounts.f4.t": "Cosmetics, die jeder sieht",
+  "accounts.f4.d": "Capes, Flügel und Hüte von MangoConfig, im Launcher oder im Spiel ausgewählt, sichtbar für alle auf MangoClient.",
+  "perf.shotAlt": "Einstellungen von MangoClient: Sprache, Launcher beim Spielen offen lassen, Nutzungs-Ping, Accounts und das Standard-RAM für neue Instanzen."
 }

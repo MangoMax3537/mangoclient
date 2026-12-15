@@ -6,7 +6,6 @@ import FeatureList from '../../components/FeatureList.astro';
 import { t, shot, release, langPaths, type Lang } from '../../lib/site';
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Lang;
-const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], ['perf.ram.r3', '4 GB'], ['perf.ram.r4', '5 GB'], ['perf.ram.r5', '6 GB']];
 ---
 <Base lang={lang} path={`/${lang}/launcher/`} current="launcher" title={`${t(lang, 'nav.launcher')} · MangoClient`} description={t(lang, 'launcher.about')}>
   <section class="sec page-top" id="launcher" aria-labelledby="launcher-title">
@@ -23,7 +22,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
       <SectionHead id="accounts-title" title={t(lang, 'accounts.name')} lede={t(lang, 'accounts.lede')} />
       <div class="split flip">
         <figure class="shot"><Fragment set:html={shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
-        <FeatureList lang={lang} base="accounts" icons={['microsoft-outlook-logo', 'user', 't-shirt']} />
+        <FeatureList lang={lang} base="accounts" icons={['microsoft-outlook-logo', 'user', 't-shirt', 'sparkle']} />
       </div>
     </div>
   </section>
@@ -32,10 +31,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
       <SectionHead id="perf-title" title={t(lang, 'perf.name')} lede={t(lang, 'perf.lede')} />
       <div class="split">
         <FeatureList lang={lang} base="perf" icons={['coffee', 'sliders-horizontal', 'terminal-window', 'memory']} />
-        <div><h3 class="tbl-title">{t(lang, 'perf.ramT')}</h3>
-          <div class="tbl-box"><table class="tbl"><thead><tr><th scope="col">{t(lang, 'perf.ramHead1')}</th><th scope="col" class="num">{t(lang, 'perf.ramHead2')}</th></tr></thead>
-            <tbody>{ram.map(([k, v]) => <tr><td>{t(lang, k)}</td><td class="num">{v}</td></tr>)}</tbody></table></div>
-        </div>
+        <figure class="shot"><Fragment set:html={shot(lang, 'settings', t(lang, 'perf.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
       </div>
     </div>
   </section>
