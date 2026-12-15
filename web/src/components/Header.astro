@@ -5,7 +5,7 @@ import { t, icon, brand, other, altPath, LINKS, type Lang } from '../lib/site';
 interface Props { lang: Lang; path: string; current: string }
 const { lang, path, current } = Astro.props;
 const alt = other(lang);
-const nav = [['launcher', `/${lang}/launcher/`], ['mangoconfig', `/${lang}/mangoconfig/`], ['docs', `/${lang}/docs/`], ['changelog', `/${lang}/docs/changelog/`], ['download', `/${lang}/download/`]];
+const nav = [['home', `/${lang}/`], ['launcher', `/${lang}/launcher/`], ['mangoconfig', `/${lang}/mangoconfig/`], ['docs', `/${lang}/docs/`], ['changelog', `/${lang}/docs/changelog/`], ['download', `/${lang}/download/`]];
 ---
 <a class="skip" href="#main">{t(lang, 'skip')}</a>
 <div class="lang-hint" lang={alt} data-lang-hint={alt} hidden>

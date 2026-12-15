@@ -205,5 +205,6 @@
   "accounts.f4.t": "Cosmetics, die jeder sieht",
   "accounts.f4.d": "Capes, Flügel und Hüte von MangoConfig, im Launcher oder im Spiel ausgewählt, sichtbar für alle auf MangoClient.",
   "perf.shotAlt": "Die Einstellungen eines Profils in MangoClient: RAM-Regler mit Standard und Arbeitsspeicher des PCs, Java-Argumente, Java auf Automatisch, Größe des Spielfensters.",
-  "priv.pingWhat": "<b>Was dabei passiert:</b> Einmal pro Minute schickt der Launcher diese Zeile an den MangoClient-Server. <code>id</code> ist eine Zufallszahl, die bei der Installation entsteht und mit keinem Account verbunden ist, <code>version</code> die Launcher-Version, <code>os</code> dein Betriebssystem. Mehr steht nicht drin. Ausschalten: Einstellungen, <b>Anonymen Nutzungs-Ping senden</b>; er hört sofort auf."
+  "priv.pingWhat": "<b>Was dabei passiert:</b> Einmal pro Minute schickt der Launcher diese Zeile an den MangoClient-Server. <code>id</code> ist eine Zufallszahl, die bei der Installation entsteht und mit keinem Account verbunden ist, <code>version</code> die Launcher-Version, <code>os</code> dein Betriebssystem. Mehr steht nicht drin. Ausschalten: Einstellungen, <b>Anonymen Nutzungs-Ping senden</b>; er hört sofort auf.",
+  "nav.home": "Start"
 }

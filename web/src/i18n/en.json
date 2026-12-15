@@ -205,5 +205,6 @@
   "accounts.f4.t": "Cosmetics everyone sees",
   "accounts.f4.d": "Capes, wings and hats from MangoConfig, picked in the launcher or in game, seen by everyone on MangoClient.",
   "perf.shotAlt": "A profile's settings in MangoClient: RAM slider with the default and this computer's memory, Java arguments, Java set to Automatic, game window size.",
-  "priv.pingWhat": "<b>What happens:</b> once a minute the launcher sends this line to the MangoClient server. <code>id</code> is a random number made when you install, linked to no account; <code>version</code> is the launcher version; <code>os</code> is your system. Nothing else is in it. To turn it off: Settings, <b>Send anonymous usage ping</b>; it stops at once."
+  "priv.pingWhat": "<b>What happens:</b> once a minute the launcher sends this line to the MangoClient server. <code>id</code> is a random number made when you install, linked to no account; <code>version</code> is the launcher version; <code>os</code> is your system. Nothing else is in it. To turn it off: Settings, <b>Send anonymous usage ping</b>; it stops at once.",
+  "nav.home": "Home"
 }

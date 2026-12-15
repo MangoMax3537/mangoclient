@@ -19,7 +19,7 @@ const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'MangoClient', url: `${SITE}/${lang}/`, inLanguage: lang, sameAs: [LINKS.github, LINKS.discord] },
 ];
 ---
-<Base lang={lang} path={`/${lang}/`} title={t(lang, 'meta.title')} description={t(lang, 'meta.description')} wallName={HERO_WALL.label} jsonLd={jsonLd}>
+<Base lang={lang} path={`/${lang}/`} current="home" title={t(lang, 'meta.title')} description={t(lang, 'meta.description')} wallName={HERO_WALL.label} jsonLd={jsonLd}>
   <Hero lang={lang} />
   <KeyPoints lang={lang} />
   <WhoBehind lang={lang} />
