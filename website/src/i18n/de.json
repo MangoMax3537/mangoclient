@@ -175,7 +175,7 @@
   "gh.bug": "Bug gefunden?",
   "gh.bugLink": "Mach ein Issue auf GitHub auf",
   "gh.l.code": "MangoClient und MangoConfig sind {link} und stehen unter der MIT-Lizenz.",
-  "gh.l.assets": "Das Logo und die Wallpaper von MangoClient gehören uns, alle Rechte vorbehalten. Die Cosmetics stehen wie der Code unter MIT, jeder darf sie nutzen.",
+  "gh.l.assets": "Auch das Logo, die Wallpaper und die Cosmetics von MangoClient stehen unter MIT, jeder darf sie nutzen.",
   "gh.l.site": "Diese Webseite ist schlichtes HTML, gebaut von einem kleinen Node-Skript. Ihr {link} steht unter der MIT-Lizenz.",
   "gh.l.title": "Weitere Infos",
   "gh.l.codeLink": "Open Source",
