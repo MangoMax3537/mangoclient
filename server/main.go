@@ -117,6 +117,8 @@ func newLegacyMux() http.Handler {
 	telemetry := newIPLimiter(120, 30, 100_000)
 	mux.Handle("/v1/heartbeat", public.wrap(method(http.MethodPost, http.HandlerFunc(handleHeartbeat))))
 	mux.Handle("/v1/query", public.wrap(method(http.MethodPost, http.HandlerFunc(handleQuery))))
+	// Every role with its colour, so the mod can draw roles it has never heard of.
+	mux.Handle("/v1/roles", public.wrap(method(http.MethodGet, http.HandlerFunc(handleRoles))))
 	mux.Handle("/v1/launcher", telemetry.wrap(method(http.MethodPost, http.HandlerFunc(handleLauncher))))
 	// Each change of loadout costs a round trip to Mojang, so it gets a
 	// tighter budget than the presence calls a mod makes every few seconds.
@@ -131,6 +133,7 @@ func newWebMux() http.Handler {
 	public := newIPLimiter(600, 120, 100_000)
 	mux.Handle("/v1/stats", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleStats)))))
 	mux.Handle("/v1/ranks", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRanks)))))
+	mux.Handle("/v1/roles", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRoles)))))
 	mux.Handle("/v1/", http.NotFoundHandler())
 	mux.Handle("/admin", http.HandlerFunc(redirectToIntern))
 	mux.Handle("/admin/", http.HandlerFunc(redirectToIntern))
@@ -246,6 +249,19 @@ func handleLauncher(w http.ResponseWriter, r *http.Request) {
 
 func handleStats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, store.Stats())
+}
+
+func handleRoles(w http.ResponseWriter, r *http.Request) {
+	type slim struct {
+		ID    string `json:"id"`
+		Color string `json:"color"`
+		Label string `json:"label"`
+	}
+	out := []slim{}
+	for _, x := range roleList() {
+		out = append(out, slim{x.ID, x.Color, x.Label})
+	}
+	writeJSON(w, map[string]any{"roles": out})
 }
 
 func handleRanks(w http.ResponseWriter, r *http.Request) {
