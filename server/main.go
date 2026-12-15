@@ -111,6 +111,22 @@ func main() {
 	}
 	webMux = byHost(internName, panel, webMux)
 
+	// MANGO_INTERN_LOCAL=127.0.0.1:8455: the panel also on a local-only port,
+	// for an SSH tunnel (ssh -L 8455:127.0.0.1:8455 server) while the public
+	// name is not ready. Bound to loopback only; the tunnel is the encryption.
+	if local := os.Getenv("MANGO_INTERN_LOCAL"); local != "" {
+		host, port, err := net.SplitHostPort(local)
+		if err != nil || (host != "127.0.0.1" && host != "::1") {
+			log.Fatalf("MANGO_INTERN_LOCAL must be 127.0.0.1:<port>, not %q", local)
+		}
+		lin, err := NewIntern("localhost:"+port, true, dbFor(dir))
+		if err != nil {
+			log.Fatalf("intern local: %v", err)
+		}
+		go listen(local, byHost("localhost:"+port, lin.Handler(), http.NotFoundHandler()))
+		log.Printf("intern: also on http://%s (local only, for an SSH tunnel)", local)
+	}
+
 	// 8880 is the port the mods in the wild already know; losing it would blind
 	// every copy of MangoConfig ever shipped. It stays plain HTTP for exactly
 	// that reason: the shipped mods ask for http://<ip>:8880 and always will.
