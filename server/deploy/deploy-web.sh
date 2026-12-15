@@ -12,7 +12,7 @@ npm run release
 npm run stats
 npx astro build
 
-rsync -a --delete --chmod=D0750,F0640 dist/ "$HOST:/srv/mangoclient/web/releases/$REL/"
+rsync -a --delete --chmod=D0755,F0644 dist/ "$HOST:/srv/mangoclient/web/releases/$REL/"
 ssh "$HOST" "set -e
   chown -R mangoclient:mangoclient /srv/mangoclient/web/releases/$REL
   ln -sfn releases/$REL /srv/mangoclient/web/current.new && mv -T /srv/mangoclient/web/current.new /srv/mangoclient/web/current
