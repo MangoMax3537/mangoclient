@@ -22,7 +22,7 @@ const nav = [['home', `/${lang}/`], ['launcher', `/${lang}/launcher/`], ['mangoc
     <nav class="nav" id="site-nav" aria-label={t(lang, 'nav.label')}>
       {nav.map(([k, href]) => <a href={href} aria-current={current === k ? 'page' : undefined}>{t(lang, `nav.${k}`)}</a>)}
     </nav>
-    <button class="btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu><Fragment set:html={icon('list')} /><span>{t(lang, 'nav.menu')}</span></button>
+    <button class="btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span>{t(lang, 'nav.menu')}</span></button>
     <div class="head-end">
       <a class="btn ghost small hide-sm" href={LINKS.github}><Fragment set:html={brand('github')} /><span>{t(lang, 'nav.github')}</span></a>
       <a class="btn ghost small hide-sm" href={LINKS.discord}><Fragment set:html={brand('discord')} /><span>{t(lang, 'nav.discord')}</span></a>

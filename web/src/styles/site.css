@@ -822,3 +822,16 @@ mark { background: color-mix(in srgb, var(--mango) 28%, transparent); color: var
 @media (max-width: 899px) { .hero .wrap:not(.hero-foot) { grid-template-columns: minmax(0, 1fr); column-gap: 0; } }
 /* the apple's body (not the leaf on top) sits on the text's centre line: the body is about 11% below the glyph's middle */
 .btn .os-in.os-mac .icon { transform: translateY(-11%); }
+/* menu button: three bars that turn into an X while the menu is open */
+.burger { position: relative; display: inline-block; width: 18px; height: 14px; flex: none; }
+.burger i { position: absolute; left: 0; width: 100%; height: 2px; background: currentColor; transition: transform var(--dur) var(--ease), opacity var(--dur-fast) var(--ease), top var(--dur) var(--ease); }
+.burger i:nth-child(1) { top: 0; }
+.burger i:nth-child(2) { top: 6px; }
+.burger i:nth-child(3) { top: 12px; }
+[aria-expanded='true'] > .burger i:nth-child(1) { top: 6px; transform: rotate(45deg); }
+[aria-expanded='true'] > .burger i:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+[aria-expanded='true'] > .burger i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) { .burger i { transition: none; } }
+/* the menu button has no box: just the icon and the word, like the header links */
+.site-head .menu-btn { background: transparent; border-color: transparent; padding: 0 6px; }
+.site-head .menu-btn:hover { background: transparent; color: var(--mango); }
