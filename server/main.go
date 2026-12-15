@@ -55,12 +55,27 @@ func main() {
 		dir = parts[0]
 	}
 
+	// mango-presence pubkey: the public key MangoConfig must carry to trust this server's answers
+	if len(os.Args) == 2 && os.Args[1] == "pubkey" {
+		k, err := loadSigner(dir)
+		if err != nil {
+			log.Fatal(err)
+		}
+		os.Stdout.WriteString(k.publicKey() + "\n")
+		return
+	}
 	// mango-presence unlock <login>: release a held or paused panel login (run as the service user)
 	if len(os.Args) == 3 && os.Args[1] == "unlock" {
 		unlockFromShell(dir, os.Args[2])
 		return
 	}
 	geo.open(dir)
+	k, err := loadSigner(dir)
+	if err != nil {
+		log.Fatalf("signing: %v", err)
+	}
+	answers = k
+	log.Printf("signing: answers signed with key %s", k.id)
 
 	store = NewStore(dir)
 	ranks = NewRanks(dir)
@@ -211,6 +226,7 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 		MC     string `json:"mc"`
 		Mod    string `json:"mod"`
 		Server string `json:"server"`
+		Nonce  string `json:"nonce"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -221,12 +237,14 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	if loadout, ok := cosmetics.Of(body.UUID); ok {
 		answer["cosmetics"] = loadout
 	}
-	writeJSON(w, answer)
+	answer["uuid"] = normaliseUUID(body.UUID) // the rank is for this account, and the signature says so
+	writeSigned(w, answer, cleanNonce(body.Nonce))
 }
 
 func handleQuery(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		UUIDs []string `json:"uuids"`
+		Nonce string   `json:"nonce"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -239,7 +257,7 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 	// additive, so an old mod keeps working and a new one gets the extras.
 	// Cosmetics only for those on MangoClient right now: someone who left it
 	// is not wearing them any more.
-	writeJSON(w, map[string]any{"online": online, "ranks": ranks.Lookup(body.UUIDs), "cosmetics": cosmetics.Lookup(online)})
+	writeSigned(w, map[string]any{"online": online, "ranks": ranks.Lookup(body.UUIDs), "cosmetics": cosmetics.Lookup(online)}, cleanNonce(body.Nonce))
 }
 
 // --- the launcher -----------------------------------------------------------
@@ -273,7 +291,7 @@ func handleRoles(w http.ResponseWriter, r *http.Request) {
 	for _, x := range roleList() {
 		out = append(out, slim{x.ID, x.Color, x.Label})
 	}
-	writeJSON(w, map[string]any{"roles": out})
+	writeSigned(w, map[string]any{"roles": out}, cleanNonce(r.URL.Query().Get("nonce")))
 }
 
 func handleRanks(w http.ResponseWriter, r *http.Request) {
