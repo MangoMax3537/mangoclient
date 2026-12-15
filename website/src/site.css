@@ -500,3 +500,29 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.92em; font-varian
 .gh-bug .icon { color: var(--mango); }
 .gh-bug .link { color: var(--mango); font-weight: 600; }
 .btn.accent .icon { color: var(--on-mango); }
+/* who's behind it: plain, GitHub-style round avatars, name on hover */
+.gh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.gh-head h2 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.025em; }
+.avatars { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: flex; gap: 10px; }
+.avatars a { position: relative; display: block; border-radius: 50%; outline-offset: 3px; }
+.avatars img { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--line); transition: border-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease); }
+.avatars a:hover img, .avatars a:focus-visible img { border-color: var(--mango); }
+.avatars a::after { content: attr(data-name); position: absolute; left: 50%; top: calc(100% + 8px); transform: translate(-50%, -4px); padding: 4px 8px; background: var(--paper); color: var(--ink-0); font: 500 var(--fs-sm)/1.3 var(--font-ui); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); z-index: 5; }
+.avatars a:hover::after, .avatars a:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.legal { margin: var(--s-7) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5) clamp(24px, 4vw, 64px); border-top: 1px solid var(--line-soft); padding-top: var(--s-5); }
+.legal dt { font-weight: 600; margin-bottom: 6px; }
+.legal dd { margin: 0; color: var(--paper-dim); font-size: var(--fs-md); line-height: 1.55; }
+@media (max-width: 899px) { .legal { grid-template-columns: 1fr; } }
+/* who's behind it: plain, GitHub-style round avatars, name on hover */
+.gh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.gh-head h2 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.025em; }
+.avatars { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: flex; gap: 10px; }
+.avatars a { position: relative; display: block; border-radius: 50%; outline-offset: 3px; }
+.avatars img { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--line); transition: border-color var(--dur) var(--ease); }
+.avatars a:hover img, .avatars a:focus-visible img { border-color: var(--mango); }
+.avatars a::after { content: attr(data-name); position: absolute; left: 50%; top: calc(100% + 8px); transform: translate(-50%, -4px); padding: 4px 8px; background: var(--paper); color: var(--ink-0); font: 500 var(--fs-sm)/1.3 var(--font-ui); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); z-index: 5; }
+.avatars a:hover::after, .avatars a:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.legal { margin: var(--s-7) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5) clamp(24px, 4vw, 64px); border-top: 1px solid var(--line-soft); padding-top: var(--s-5); }
+.legal dt { font-weight: 600; margin-bottom: 6px; }
+.legal dd { margin: 0; color: var(--paper-dim); font-size: var(--fs-md); line-height: 1.55; }
+@media (max-width: 899px) { .legal { grid-template-columns: 1fr; } }

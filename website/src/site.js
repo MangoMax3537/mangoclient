@@ -108,6 +108,20 @@
     $('[data-lang-close]', langHint).addEventListener('click', () => { langHint.hidden = true; localStorage.setItem('mango-lang-hint', 'off'); });
   }
 
+  // ---- a different wallpaper from the launcher's set on every visit (never the same one twice in a row) ----
+  const wall = $('[data-hero-wall]');
+  if (wall) {
+    const list = JSON.parse(wall.dataset.walls);
+    const last = localStorage.getItem('mango-wall');
+    const pool = list.filter(([f]) => f !== last);
+    const [file, label] = pool[Math.floor(Math.random() * pool.length)];
+    wall.srcset = `/assets/wallpapers/${file}-800.webp 800w, /assets/wallpapers/${file}.webp 1920w`;
+    wall.src = `/assets/wallpapers/${file}.webp`;
+    localStorage.setItem('mango-wall', file);
+    const nm = $('[data-wall-name]');
+    if (nm) nm.textContent = nm.dataset.tpl.replace('{name}', label);
+  }
+
   // ---- copy buttons ----
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-copy]');

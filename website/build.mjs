@@ -142,7 +142,7 @@ function footer(lang, wallName, path) {
 <div><h2>${t(lang, 'foot.docs')}</h2><ul><li><a href="${p}/docs/">${t(lang, 'docs.home')}</a></li><li><a href="${p}/docs/install/">${t(lang, 'dl.docs')}</a></li><li><a href="${p}/docs/troubleshooting/">${docTitle(lang, 'troubleshooting')}</a></li><li><a href="${p}/docs/privacy/">${docTitle(lang, 'privacy')}</a></li></ul></div>
 <div><h2>${t(lang, 'foot.community')}</h2><ul><li><a href="${LINKS.github}">${brand('github')} GitHub</a></li><li><a href="${LINKS.discord}">${brand('discord')} Discord</a></li><li><a href="${LINKS.issues}">Issues</a></li><li><a href="${p}/impressum.html">${t(lang, 'foot.impressum')}</a></li><li><a href="${altPath}" hreflang="${alt}" lang="${alt}">${icon('translate')} ${t(alt, 'langName')}</a></li></ul></div>
 </div>
-<div class="foot-small"><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span>${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
+<div class="foot-small"><span>${t(lang, 'foot.disclaimer')}</span>${wallName ? `<span data-wall-name data-tpl="${esc(t(lang, 'foot.wallpaper', { name: '{name}' }))}">${esc(t(lang, 'foot.wallpaper', { name: wallName }))}</span>` : ''}</div>
 </div>
 </footer>`;
 }
@@ -257,7 +257,7 @@ function home(lang) {
   const p = prefix(lang);
   const path = lang === 'en' ? '/' : '/de/';
   const hero = `<section class="hero" aria-labelledby="hero-title">
-<div class="hero-wall"><img src="/assets/wallpapers/${HERO_WALL.file}.webp" srcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" sizes="100vw" alt="" fetchpriority="high"></div>
+<div class="hero-wall"><img data-hero-wall data-walls="${esc(JSON.stringify(walls.map((w) => [w.file, w.label])))}" src="/assets/wallpapers/${HERO_WALL.file}.webp" srcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" sizes="100vw" alt=""></div>
 <div class="wrap">
 <div class="hero-copy">
 <h1 id="hero-title"><img class="hero-mark" src="/assets/brand/256x256.png" width="256" height="256" alt="">${t(lang, 'hero.title')}</h1>
@@ -292,20 +292,21 @@ ${releaseData(lang)}
 </section>`;
   const gh = `<section class="sec gh" aria-labelledby="gh-title">
 <div class="wrap">
-<div class="gh-box nb">
-<div class="gh-text">
-<p class="kicker">${brand('github')}${t(lang, 'gh.kicker')}</p>
+<div class="gh-head">
 <h2 id="gh-title">${t(lang, 'gh.title')}</h2>
-<p>${t(lang, 'gh.text')}</p>
+<a class="btn big" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'gh.cta')}</span></a>
+</div>
+<ul class="avatars" aria-label="${esc(t(lang, 'gh.people'))}">${contributors.map((c) => `<li><a href="${c.url}" data-name="${esc(c.login)}" aria-label="${esc(c.login)}"><img src="${c.avatar}" width="56" height="56" alt=""></a></li>`).join('')}</ul>
 <p class="gh-bug">${icon('bug')}${t(lang, 'gh.bug')} <a class="link" href="${LINKS.issues}">${t(lang, 'gh.bugLink')}</a></p>
-<div class="gh-actions"><a class="btn accent big" href="${LINKS.github}">${brand('github')}<span>${t(lang, 'gh.cta')}</span></a><a class="btn big" href="${LINKS.discord}">${brand('discord')}<span>${t(lang, 'gh.discord')}</span></a></div>
-</div>
-<ul class="people" aria-label="${esc(t(lang, 'gh.people'))}">${contributors.map((c) => `<li><a class="person nb" href="${c.url}"><img src="${c.avatar}" width="80" height="80" alt="" loading="lazy"><span class="who"><b>${esc(c.login)}</b><span>${t(lang, 'gh.commits', { n: c.commits.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US') })}</span></span>${brand('github')}</a></li>`).join('')}</ul>
-</div>
+<dl class="legal">
+<div><dt>${t(lang, 'gh.l.code')}</dt><dd>${t(lang, 'gh.l.codeD')} <a class="link" href="${LINKS.github}/blob/master/LICENSE">LICENSE</a></dd></div>
+<div><dt>${t(lang, 'gh.l.assets')}</dt><dd>${t(lang, 'gh.l.assetsD')}</dd></div>
+<div><dt>${t(lang, 'gh.l.site')}</dt><dd>${t(lang, 'gh.l.siteD')}</dd></div>
+</dl>
 </div>
 </section>`;
   return shell(lang, '', path, t(lang, 'meta.title'), t(lang, 'meta.description'), hero + '\n' + key + '\n' + gh,
-    `<link rel="preload" as="image" href="/assets/wallpapers/${HERO_WALL.file}.webp" imagesrcset="/assets/wallpapers/${HERO_WALL.file}-800.webp 800w, /assets/wallpapers/${HERO_WALL.file}.webp 1920w" imagesizes="100vw">\n`);
+    '');
 }
 
 function launcherPage(lang) {
