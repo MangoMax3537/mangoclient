@@ -10,18 +10,34 @@ const MARKS: Record<string, string> = {
   Quilt: '<img class="mark" src="/assets/loaders/quilt.png" width="16" height="16" alt="">',
   Vanilla: icon('cube', 'icon mark'),
   Modrinth: brand('modrinth', 'icon brand mark modrinth'),
+  Windows: icon('windows-logo', 'icon mark'),
+  macOS: icon('apple-logo', 'icon mark'),
+  Linux: icon('linux-logo', 'icon mark'),
+  GitHub: brand('github', 'icon brand mark'),
+  Discord: brand('discord', 'icon brand mark discord'),
 };
-const SKIP = /^<\/?(code|pre|script|kbd|title|figcaption|h1)\b/;
+const SKIP = /^<\/?(code|pre|script|kbd|title|figcaption|h1|button)\b/;
 function markNames(html: string) {
   const a = html.indexOf('<main'); const b = html.lastIndexOf('</main>');
   if (a < 0 || b < 0) return html;
   const parts = html.slice(a, b).split(/(<[^>]+>)/);
-  let skip = 0;
+  let skip = 0; let inBtn = 0; let afterIcon = false;
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
-    if (p.startsWith('<')) { const m = p.match(SKIP); if (m) skip += p[1] === '/' ? -1 : 1; continue; }
-    if (skip > 0 || !p.trim()) continue;
-    parts[i] = p.replace(/\b(NeoForge|Forge|Fabric|Quilt|Vanilla|Modrinth)\b(?! API)/g, (m) => `<span class="named">${MARKS[m]}${m}</span>`);
+    if (p.startsWith('<')) {
+      const m = p.match(SKIP); if (m) skip += p[1] === '/' ? -1 : 1;
+      // buttons-as-links and icon rows carry their own icon already
+      if (/^<a [^>]*class="[^"]*\bbtn\b/.test(p)) inBtn++; else if (p === '</a>' && inBtn) inBtn--;
+      if (p === '</svg>' || p.startsWith('<img')) afterIcon = true; else if (!p.startsWith('<path') && !p.startsWith('<svg') && !p.startsWith('</path')) afterIcon = false;
+      continue;
+    }
+    if (skip > 0 || inBtn > 0 || !p.trim()) { if (p.trim()) afterIcon = false; continue; }
+    const lead = afterIcon; afterIcon = false;
+    let first = true;
+    parts[i] = p.replace(/\b(NeoForge|Forge|Fabric|Quilt|Vanilla|Modrinth|Windows|macOS|Linux|GitHub|Discord)\b/g, (m, _g, off) => {
+      const at0 = first && off === p.search(/\S/); first = false;
+      return lead && at0 ? m : `<span class="named">${MARKS[m]}${m}</span>`;
+    });
   }
   return html.slice(0, a) + parts.join('') + html.slice(b);
 }

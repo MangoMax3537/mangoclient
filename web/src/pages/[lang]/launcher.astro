@@ -14,7 +14,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
       <PageHead id="launcher-title" title={t(lang, 'nav.launcher')} text={t(lang, 'launcher.about')} />
       <div class="split">
         <FeatureList lang={lang} base="launcher" icons={['stack', 'list-checks', 'file', 'package', 'hard-drives']} />
-        <figure class="shot"><Fragment set:html={shot(lang, 'discover', t(lang, 'launcher.shotAlt'))} /><figcaption>{t(lang, 'launcher.shotCaption')} <a class="link" href={`/${lang}/docs/content/`}>{t(lang, 'nav.docs')}</a></figcaption></figure>
+        <figure class="shot"><Fragment set:html={shot(lang, 'discover', t(lang, 'launcher.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
       </div>
     </div>
   </section>
@@ -22,7 +22,7 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
     <div class="wrap">
       <SectionHead id="accounts-title" title={t(lang, 'accounts.name')} lede={t(lang, 'accounts.lede')} />
       <div class="split flip">
-        <figure class="shot"><Fragment set:html={shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'))} /><figcaption>{t(lang, 'accounts.shotCaption')}</figcaption></figure>
+        <figure class="shot"><Fragment set:html={shot(lang, 'cosmetics', t(lang, 'accounts.shotAlt'))} /><figcaption>{t(lang, 'home.want')} <a class="link want" href={`/${lang}/download/`}>{t(lang, 'home.wantLink')}</a></figcaption></figure>
         <FeatureList lang={lang} base="accounts" icons={['microsoft-outlook-logo', 'user', 't-shirt']} />
       </div>
     </div>
@@ -30,9 +30,9 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
   <section class="sec" id="performance" aria-labelledby="perf-title">
     <div class="wrap">
       <SectionHead id="perf-title" title={t(lang, 'perf.name')} lede={t(lang, 'perf.lede')} />
-      <div class="cols">
-        <div><h3>{t(lang, 'perf.javaT')}</h3><p>{t(lang, 'perf.java1')}</p><p>{t(lang, 'perf.java2')}</p></div>
-        <div><h3>{t(lang, 'perf.ramT')}</h3><p>{t(lang, 'perf.ram1')}</p>
+      <div class="split">
+        <FeatureList lang={lang} base="perf" icons={['coffee', 'sliders-horizontal', 'terminal-window', 'memory']} />
+        <div><h3 class="tbl-title">{t(lang, 'perf.ramT')}</h3>
           <div class="tbl-box"><table class="tbl"><thead><tr><th scope="col">{t(lang, 'perf.ramHead1')}</th><th scope="col" class="num">{t(lang, 'perf.ramHead2')}</th></tr></thead>
             <tbody>{ram.map(([k, v]) => <tr><td>{t(lang, k)}</td><td class="num">{v}</td></tr>)}</tbody></table></div>
         </div>
@@ -42,11 +42,11 @@ const ram = [['perf.ram.r1', t(lang, 'perf.ram.v1')], ['perf.ram.r2', '3 GB'], [
   <section class="sec" id="privacy" aria-labelledby="priv-title">
     <div class="wrap">
       <SectionHead id="priv-title" title={t(lang, 'priv.name')} lede={t(lang, 'priv.lede')} />
-      <div class="cols">
-        <div><h3>{t(lang, 'priv.tokT')}</h3><p>{t(lang, 'priv.tok1')}</p><p>{t(lang, 'priv.tok2')}</p></div>
-        <div><h3>{t(lang, 'priv.pingT')}</h3><p>{t(lang, 'priv.ping1')}</p>
-          <div class="code notch" style="margin-top:var(--s-4)"><pre><code>{`POST /v1/launcher\n{ "id": "<random install id>", "version": "${release.version}", "os": "<platform>" }`}</code></pre></div>
-          <p><a class="link" href={`/${lang}/docs/privacy/`}>{t(lang, 'priv.more')}</a></p>
+      <div class="split">
+        <FeatureList lang={lang} base="priv" icons={['lock-key', 'copy', 'warning-circle', 'broadcast']} />
+        <div><h3 class="tbl-title">{t(lang, 'priv.pingT')}</h3>
+          <div class="code notch"><pre><code>{`POST /v1/launcher\n{ "id": "<random install id>", "version": "${release.version}", "os": "<platform>" }`}</code></pre></div>
+          <p class="after-code"><a class="link" href={`/${lang}/docs/privacy/`}>{t(lang, 'priv.more')}</a></p>
         </div>
       </div>
     </div>

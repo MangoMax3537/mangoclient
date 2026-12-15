@@ -1,0 +1,7 @@
+# The repo ignores *.md; the site's own Markdown (docs pages, READMEs, attributions) is part of the site and stays tracked.
+!*.md
+# internal design notes stay local
+design/*.md
+node_modules/
+dist/
+.astro/
