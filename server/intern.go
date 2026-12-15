@@ -268,7 +268,7 @@ var panelViews = map[string]bool{
 // internFiles is everything the panel page loads; nothing else is served.
 var internFiles = map[string]bool{
 	"admin.html": true, "admin.js": true, "admin.css": true, "icon.png": true,
-	"mango-owner.png": true, "mango-engineer.png": true, "mango-support.png": true, "mango-mangoplus.png": true, "mango-member.png": true,
+	"mango-owner.png": true, "mango-engineer.png": true, "mango-support.png": true, "mango-mangoplus.png": true, "mango-member.png": true, "mango-body.png": true, "mango-leaf.png": true,
 	"fonts/inter-latin.woff2": true, "fonts/bricolage-latin.woff2": true,
 	"fonts/jetbrains-mono-latin-400-normal.woff2": true, "fonts/jetbrains-mono-latin-500-normal.woff2": true,
 }

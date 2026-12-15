@@ -942,6 +942,11 @@ Object.assign(I18N.de, {
   'roles.upOf': '{name} nach oben',
   'roles.downOf': '{name} nach unten',
   'roles.ordered': 'Reihenfolge gespeichert.',
+  'cp.sv': 'Sättigung und Helligkeit',
+  'col.seen': 'Gesehen',
+  'col.seenTip': 'Zuerst gesehen {first} · zuletzt {last}',
+  'cp.hue': 'Farbton',
+  'cp.svValue': 'Sättigung {s} %, Helligkeit {v} %',
   'staff.boxTitle': 'Zugänge',
   'staff.none': 'Noch keine Zugänge.',
   'staff.searchPh': 'Login suchen',
@@ -992,6 +997,11 @@ Object.assign(I18N.en, {
   'roles.upOf': 'Move {name} up',
   'roles.downOf': 'Move {name} down',
   'roles.ordered': 'Order saved.',
+  'cp.sv': 'Saturation and brightness',
+  'col.seen': 'Seen',
+  'col.seenTip': 'First seen {first} · last {last}',
+  'cp.hue': 'Hue',
+  'cp.svValue': 'Saturation {s} %, brightness {v} %',
   'staff.boxTitle': 'Logins',
   'staff.none': 'No logins yet.',
   'staff.searchPh': 'Search logins',
@@ -1443,20 +1453,67 @@ function setMeta(data) {
   }
 }
 
-// the rank mango: the hand-painted one for the built-in roles, every other
-// role the mango shape tinted with its colour (CSS mask over mango-member.png)
+// the rank mango: the hand-painted one for the built-in roles; every other
+// role gets the mod's two-layer mango drawn here: the grey body tinted with
+// the role colour, then the leaf on top. Cached per colour as a data: URL.
 const PAINTED = ['owner', 'engineer', 'support', 'mangoplus'];
-function mango(id, size) {
-  if (PAINTED.includes(id)) {
-    const img = el('img', 'mango painted' + (size ? ' ' + size : ''));
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let mangoParts = null;
+const mangoCache = new Map();
+
+function loadMangoParts() {
+  if (!mangoParts) {
+    mangoParts = Promise.all(['/mango-body.png', '/mango-leaf.png'].map((src) => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.addEventListener('load', () => resolve(img), { once: true });
+      img.addEventListener('error', reject, { once: true });
+      img.src = src;
+    })));
+  }
+  return mangoParts;
+}
+
+function tintedMango(color) {
+  const key = (color || '#a19e95').toLowerCase();
+  if (mangoCache.has(key)) return mangoCache.get(key);
+  const made = loadMangoParts().then(([body, leaf]) => {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 16;
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(body, 0, 0);
+    x.globalCompositeOperation = 'multiply';
+    x.fillStyle = key;
+    x.fillRect(0, 0, 16, 16);
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(body, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.drawImage(leaf, 0, 0);
+    return c.toDataURL('image/png');
+  });
+  mangoCache.set(key, made);
+  return made;
+}
+
+// sets an <img> to the mango in this colour (instantly when it was drawn before)
+function paintMango(img, color) {
+  img.dataset.color = color;
+  tintedMango(color).then((url) => { if (img.dataset.color === color) img.src = url; }).catch(() => {});
+}
+
+function mango(id, size, color) {
+  const img = el('img', 'mango' + (size ? ' ' + size : ''));
+  img.alt = '';
+  img.setAttribute('aria-hidden', 'true');
+  if (PAINTED.includes(id) && !color) {
+    img.classList.add('painted');
     img.src = '/mango-' + id + '.png';
-    img.alt = '';
     return img;
   }
-  const m = el('i', 'mango' + (size ? ' ' + size : ''));
-  m.setAttribute('aria-hidden', 'true');
-  m.style.setProperty('--rank', roleColor(id));
-  return m;
+  img.src = BLANK;
+  paintMango(img, color || roleColor(id));
+  return img;
 }
 
 function rankTag(id) {
@@ -1519,7 +1576,9 @@ function versionTag(value) {
 function serverCell(server, legacy) {
   if (server === 'singleplayer') return el('span', 'tag sp', t('singleplayer'));
   if (!server) return el('span', 'srv none', legacy ? t('srv.unknown') : t('srv.menu'));
-  return el('span', 'srv', server);
+  const s = el('span', 'srv', server);
+  s.title = server;
+  return s;
 }
 
 function td(content, className) {
@@ -2343,17 +2402,30 @@ class Box {
     const table = el('table', 'tbl');
     const thead = el('thead');
     const hr = el('tr');
-    for (const c of this.opts.columns) {
-      const th = el('th', c.cls || null);
+    // fixed layout: each column its share (opts.widths); opts.optional columns
+    // go first when the box gets narrow (CSS container query)
+    const widths = this.opts.widths || [];
+    const optional = this.opts.optional || [];
+    const cls = (c, i) => [c.cls, optional.includes(i) ? 'c-opt' : ''].filter(Boolean).join(' ') || null;
+    this.opts.columns.forEach((c, i) => {
+      const th = el('th', cls(c, i));
+      if (widths[i]) th.style.width = widths[i];
       if (c.icon) th.appendChild(icon(c.icon));
-      if (c.label) th.appendChild(el('span', c.srOnly ? 'sr-only' : null, t(c.label)));
+      if (c.label) {
+        th.appendChild(el('span', c.srOnly ? 'sr-only' : null, t(c.label)));
+        th.title = t(c.label);
+      }
       hr.appendChild(th);
-    }
+    });
     thead.appendChild(hr);
     const tbody = el('tbody');
     for (const row of rows) {
       const tr = el('tr');
-      for (const c of this.opts.columns) tr.appendChild(td(c.cell(row), c.cls));
+      this.opts.columns.forEach((c, i) => {
+        const cell = td(c.cell(row), cls(c, i));
+        if (!(cell.firstChild instanceof Element) && cell.textContent) cell.title = cell.textContent;
+        tr.appendChild(cell);
+      });
       tbody.appendChild(tr);
     }
     table.append(thead, tbody);
@@ -2454,24 +2526,22 @@ function playerCell(p, { uuid = false } = {}) {
   const rank = rankOf(p);
   if (rank) line.appendChild(mango(rank));
   const name = el('span', 'n' + (rank ? ' ranked' : ''), p.name || t('unknown'));
-  if (rank) {
-    name.style.setProperty('--rank', roleColor(rank));
-    name.title = roleLabel(rank);
-  }
+  if (rank) name.style.setProperty('--rank', roleColor(rank));
+  name.title = (rank ? roleLabel(rank) + ' · ' : '') + dashed(p.uuid);
   line.appendChild(name);
+  if (uuid) line.appendChild(iconButton('copy', 'ghost small copy-uuid', t('uuid.copy'), t('uuid.copy'), () => copy(dashed(p.uuid))));
   text.appendChild(line);
-  if (uuid) {
-    const u = el('button', 'uuid', dashed(p.uuid));
-    u.type = 'button';
-    u.title = t('uuid.copy');
-    u.addEventListener('click', () => copy(dashed(p.uuid)));
-    text.appendChild(u);
-  }
   box.appendChild(text);
   return box;
 }
 
 const col = (label, iconName, cell, cls) => ({ label, icon: iconName, cell, cls });
+
+function statusDot(online) {
+  const s = el('span', 'status ' + (online ? 'on' : 'off'));
+  s.append(el('i'), el('span', null, online ? 'online' : 'offline'));
+  return s;
+}
 const dash = (v) => (v === undefined || v === null || v === '' ? '–' : v);
 const dateOrDash = (iso) => (validDate(iso) ? dateFmt.format(new Date(iso)) : '–');
 
@@ -2798,6 +2868,8 @@ function countOptions(values, allKey, label) {
 }
 
 const liveBox = new Box($('live-host'), {
+  widths: ['26%', '11%', '12%', '23%', '14%', '14%'],
+  optional: [2],
   icon: 'broadcast',
   title: 'live.boxTitle',
   limit: 10,
@@ -2853,6 +2925,7 @@ function headStack(players) {
 }
 
 const serversNowBox = new Box($('servers-host'), {
+  widths: ['40%', '14%', '46%'],
   icon: 'hard-drives',
   title: 'srv.now',
   limit: 10,
@@ -2870,6 +2943,7 @@ const serversNowBox = new Box($('servers-host'), {
 });
 
 const serversTopBox = new Box($('servers-host'), {
+  widths: ['60%', '20%', '20%'],
   icon: 'ranking',
   title: 'srv.top',
   limit: 10,
@@ -2902,6 +2976,8 @@ function rankFilterOptions() {
 }
 
 const dirBox = new Box($('players-host'), {
+  widths: ['20%', '9%', '13%', '8%', '9%', '11%', '6%', '11%', '13%'],
+  optional: [4, 6],
   icon: 'users-three',
   title: 'dir.boxTitle',
   limit: 10,
@@ -2927,12 +3003,15 @@ const dirBox = new Box($('players-host'), {
   }).sort(st.sort === 'last' ? (a, b) => new Date(b.last) - new Date(a.last) : byRank),
   columns: [
     col('col.player', 'user', (p) => playerCell(p, { uuid: true })),
-    col('col.status', 'wifi-high', (p) => (p.online ? el('span', 'tag on', 'online') : el('span', 'tag off', 'offline'))),
+    col('col.status', 'wifi-high', (p) => statusDot(p.online)),
     col('col.lastServer', 'hard-drives', (p) => serverCell(p.server, !p.mod)),
     col('col.mc', 'cube', (p) => el('span', p.mc ? '' : 'muted', dash(p.mc))),
     col('col.mod', 'puzzle-piece', (p) => el('span', p.mod ? '' : 'muted', dash(p.mod))),
-    col('col.firstSeen', 'calendar-plus', (p) => dateOrDash(p.first)),
-    col('col.lastSeen', 'clock-counter-clockwise', (p) => ago(p.last)),
+    col('col.seen', 'clock-counter-clockwise', (p) => {
+      const s = el('span', null, ago(p.last));
+      s.title = t('col.seenTip', { first: dateOrDash(p.first), last: validDate(p.last) ? dateTimeFmt.format(new Date(p.last)) : '–' });
+      return s;
+    }),
     col('col.sessions', 'repeat', (p) => nf.format(p.sessions || 0), 'num'),
     col('col.playtime', 'hourglass', (p) => (p.playtime ? duration(p.playtime) : '–'), 'num'),
     col('col.rank', 'crown', (p) => rankPicker(p)),
@@ -2996,6 +3075,7 @@ async function setRank(player, before, next, undo) {
 // --- ranks and roles ----------------------------------------------------------------------------
 
 const ranksBox = new Box($('ranks-host'), {
+  widths: ['42%', '28%', '20%', '56px'],
   icon: 'crown',
   title: 'ranks.boxTitle',
   limit: 10,
@@ -3148,13 +3228,11 @@ function roleRow(r, i, order) {
   grip.setAttribute('aria-hidden', 'true');
 
   const sw = el('span', 'ic');
-  sw.appendChild(mango(r.id, 'lg'));
-  if (!PAINTED.includes(r.id)) sw.firstChild.style.setProperty('--rank', r.color);
+  sw.appendChild(PAINTED.includes(r.id) ? mango(r.id, 'lg') : mango(r.id, 'lg', r.color));
   const what = el('div', 'what');
   const title = el('b', null, r.label);
   title.style.setProperty('--rank', r.color);
   title.className = 'ranked';
-  if (r.builtin) title.appendChild(el('span', 'tag off', t('roles.fixed')));
   const meta = el('span', 'role-meta');
   const swatch = el('i', 'swatch');
   swatch.style.setProperty('--rank', r.color);
@@ -3234,6 +3312,196 @@ async function saveOrder(ids) {
   await refreshRanks(true);
 }
 
+// --- colour picker for roles ----------------------------------------------------------------------
+//
+// A swatch button that opens a small glass popover: preset colours, a
+// saturation/brightness square, a hue slider, the hex field and the mango.
+
+const PRESETS = ['#ff5c5c', '#ff7a59', '#f5e663', '#a3e635', '#34d399', '#3ecfcf', '#38bdf8', '#8a7dff', '#e86bff', '#ff6fa8', '#c9a27e', '#94a3b8'];
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+}
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  return [h, max ? d / max : 0, max];
+}
+function hsvToHex(h, s, v) {
+  const f = (n) => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return rgbToHex(f(5) * 255, f(3) * 255, f(1) * 255);
+}
+
+function colorPicker(start, onChange) {
+  let hex = HEX.test(start) ? start.toLowerCase() : '#ff6fa8';
+  let [h, s, v] = rgbToHsv(...hexToRgb(hex));
+
+  const wrap = el('div', 'cp');
+  const swatch = el('button', 'cp-swatch');
+  swatch.type = 'button';
+  swatch.setAttribute('aria-haspopup', 'dialog');
+  swatch.setAttribute('aria-expanded', 'false');
+  swatch.setAttribute('aria-label', t('roles.pick'));
+  const swatchMango = mango('', 'lg', hex);
+  const swatchHex = el('span', 'cp-hex-label', hex);
+  swatch.append(swatchMango, swatchHex, icon('caret-down'));
+
+  const pop = el('div', 'cp-pop');
+  pop.hidden = true;
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', t('roles.pick'));
+
+  const presets = el('div', 'cp-presets');
+  for (const c of PRESETS) {
+    const b = el('button', 'cp-preset');
+    b.type = 'button';
+    b.style.setProperty('--c', c);
+    b.setAttribute('aria-label', c);
+    b.title = c;
+    b.addEventListener('click', () => set(c, true));
+    presets.appendChild(b);
+  }
+
+  const sv = el('div', 'cp-sv');
+  sv.tabIndex = 0;
+  sv.setAttribute('role', 'slider');
+  sv.setAttribute('aria-label', t('cp.sv'));
+  const svThumb = el('span', 'cp-thumb');
+  sv.appendChild(svThumb);
+
+  const hue = el('input', 'cp-hue');
+  hue.type = 'range';
+  hue.min = '0';
+  hue.max = '359';
+  hue.setAttribute('aria-label', t('cp.hue'));
+
+  const field = el('input', 'cp-field hex');
+  field.type = 'text';
+  field.maxLength = 7;
+  field.spellcheck = false;
+  field.setAttribute('aria-label', t('roles.hex'));
+  const preview = mango('', 'xl', hex);
+  const foot = el('div', 'cp-foot');
+  foot.append(preview, field);
+  pop.append(presets, sv, hue, foot);
+  wrap.append(swatch);
+
+  function draw(fromField) {
+    sv.style.setProperty('--hue', String(Math.round(h)));
+    svThumb.style.left = `${s * 100}%`;
+    svThumb.style.top = `${(1 - v) * 100}%`;
+    sv.setAttribute('aria-valuetext', t('cp.svValue', { s: Math.round(s * 100), v: Math.round(v * 100) }));
+    hue.value = String(Math.round(h));
+    if (!fromField) field.value = hex;
+    field.classList.remove('bad');
+    field.removeAttribute('aria-invalid');
+    swatchHex.textContent = hex;
+    paintMango(swatchMango, hex);
+    paintMango(preview, hex);
+    onChange(hex);
+  }
+  function set(c, keepHsv) {
+    hex = c.toLowerCase();
+    if (keepHsv !== 'hsv') [h, s, v] = rgbToHsv(...hexToRgb(hex));
+    draw(keepHsv === 'field');
+  }
+  function fromHsv() {
+    hex = hsvToHex(h, s, v);
+    draw(false);
+  }
+
+  const pick = (event) => {
+    const r = sv.getBoundingClientRect();
+    s = Math.min(1, Math.max(0, (event.clientX - r.left) / r.width));
+    v = 1 - Math.min(1, Math.max(0, (event.clientY - r.top) / r.height));
+    fromHsv();
+  };
+  sv.addEventListener('pointerdown', (event) => {
+    sv.setPointerCapture(event.pointerId);
+    sv.focus();
+    pick(event);
+  });
+  sv.addEventListener('pointermove', (event) => { if (sv.hasPointerCapture(event.pointerId)) pick(event); });
+  sv.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 0.1 : 0.02;
+    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    const m = moves[event.key];
+    if (!m) return;
+    event.preventDefault();
+    s = Math.min(1, Math.max(0, s + m[0]));
+    v = Math.min(1, Math.max(0, v + m[1]));
+    fromHsv();
+  });
+  hue.addEventListener('input', () => { h = Number(hue.value); fromHsv(); });
+  field.addEventListener('input', () => {
+    let c = field.value.trim();
+    if (!c.startsWith('#')) c = '#' + c;
+    if (HEX.test(c)) set(c, 'field');
+    else {
+      field.classList.add('bad');
+      field.setAttribute('aria-invalid', 'true');
+    }
+  });
+
+  // the popover lives on <body> (the glass boxes clip what sticks out of them)
+  const outside = (event) => { if (!wrap.contains(event.target) && !pop.contains(event.target)) close(false); };
+  function place() {
+    const r = swatch.getBoundingClientRect();
+    const h = pop.offsetHeight;
+    const below = r.bottom + 6 + h <= window.innerHeight || r.top < h + 6;
+    pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${below ? r.bottom + 6 : r.top - h - 6}px`;
+  }
+  function open() {
+    document.body.appendChild(pop);
+    pop.hidden = false;
+    swatch.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    draw(false);
+    place();
+    sv.focus();
+  }
+  function close(focus = true) {
+    if (pop.hidden) return;
+    pop.hidden = true;
+    pop.remove();
+    swatch.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    window.removeEventListener('scroll', place, true);
+    window.removeEventListener('resize', place);
+    if (focus && swatch.isConnected) swatch.focus();
+  }
+  swatch.addEventListener('click', () => (pop.hidden ? open() : close()));
+  pop.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  });
+  draw(false);
+  return { el: wrap, value: () => hex, close };
+}
+
 function roleForm(r) {
   const li = el('li', 'role-edit');
   const form = el('form', 'role-form');
@@ -3244,41 +3512,19 @@ function roleForm(r) {
   name.placeholder = t('roles.namePh');
   name.value = r ? r.label : '';
   name.setAttribute('aria-label', t('roles.namePh'));
-  const start = (r && r.color) || '#ffad32';
-  const picker = el('input');
-  picker.type = 'color';
-  picker.value = /^#[0-9a-f]{6}$/i.test(start) ? start.toLowerCase() : '#ffad32';
-  picker.setAttribute('aria-label', t('roles.pick'));
-  const hex = el('input', 'hex');
-  hex.type = 'text';
-  hex.maxLength = 7;
-  hex.value = picker.value;
-  hex.spellcheck = false;
-  hex.setAttribute('aria-label', t('roles.hex'));
-  const preview = mango('', 'lg');
-  const paint = (c) => preview.style.setProperty('--rank', c);
-  paint(picker.value);
-  picker.addEventListener('input', () => { hex.value = picker.value; paint(picker.value); });
-  hex.addEventListener('input', () => {
-    let v = hex.value.trim();
-    if (!v.startsWith('#')) v = '#' + v;
-    if (/^#[0-9a-f]{6}$/i.test(v)) { picker.value = v.toLowerCase(); paint(v); }
-  });
+  const cp = colorPicker((r && r.color) || PRESETS[0], () => {});
   const save = button(r ? t('save') : t('create'), 'accent small', 'check');
   save.type = 'submit';
   const cancel = button(t('cancel'), 'ghost small', null, () => renderRoles());
-  const colour = el('div', 'colour');
-  colour.append(preview, picker, hex);
   const acts = el('div', 'acts');
   acts.append(cancel, save);
-  form.append(name, colour, acts);
+  form.append(name, cp.el, acts);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const label = name.value.trim();
-    let color = hex.value.trim();
-    if (!color.startsWith('#')) color = '#' + color;
+    const color = cp.value();
+    cp.close(false);
     if (!label) { name.focus(); return; }
-    if (!/^#[0-9a-f]{6}$/i.test(color)) { toast(t('roles.badHex'), true); hex.focus(); return; }
     save.disabled = true;
     try {
       if (r) await api('/api/roles', { action: 'update', id: r.id, label, color: color.toLowerCase() });
@@ -3627,6 +3873,8 @@ function staffActions(s) {
 }
 
 const staffBox = new Box($('staff-host'), {
+  widths: ['19%', '13%', '20%', '15%', '13%', '320px'],
+  optional: [4],
   icon: 'identification-card',
   title: 'staff.boxTitle',
   limit: 10,
@@ -3867,6 +4115,8 @@ let auditNames = {};
 const actionLabel = (a) => (I18N.de['act.' + a] ? t('act.' + a) : a);
 
 const auditBox = new Box($('audit-host'), {
+  widths: ['17%', '11%', '19%', '14%', '29%', '10%'],
+  optional: [5],
   icon: 'scroll',
   title: 'audit.boxTitle',
   limit: 10,
