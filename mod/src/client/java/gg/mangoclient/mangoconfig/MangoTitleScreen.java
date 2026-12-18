@@ -269,7 +269,7 @@ public class MangoTitleScreen extends UiScreen {
 		// from 1.21.6 it has already been drawn before render is called.
 		super.render(ctx, mouseX, mouseY, delta);
 		// before 1.20.5 that background is a plain menu one: Minecraft's own title panorama instead (a no-op where vanilla draws it)
-		Compat.titlePanorama(delta);
+		Compat.titlePanorama(ctx, delta);
 		// The HTML version of this screen (WebTitleScreen) draws instead, when Ultralight is there.
 		if (drawWeb(ctx, mouseX, mouseY)) return;
 		// Everything of ours a size smaller than the GUI scale, like the MangoClient menu (see Ui.MENU_ZOOM).

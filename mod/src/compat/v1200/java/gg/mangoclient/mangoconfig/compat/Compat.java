@@ -219,7 +219,9 @@ public final class Compat {
 	/** Minecraft's own rotating title panorama, which before 1.20.5 only vanilla's title screen drew: behind MangoClient's title screen. */
 	private static net.minecraft.client.gui.RotatingCubeMapRenderer panorama;
 
-	public static void titlePanorama(float delta) {
+	public static void titlePanorama(DrawContext ctx, float delta) {
+		// the menu background's fills are batched and would land on top of the panorama: drawn now, under it
+		ctx.draw();
 		if (panorama == null) panorama = new net.minecraft.client.gui.RotatingCubeMapRenderer(net.minecraft.client.gui.screen.TitleScreen.PANORAMA_CUBE_MAP);
 		panorama.render(delta, 1f);
 	}

@@ -316,6 +316,6 @@ public final class Compat {
 	}
 
 	/** From 1.20.5 a menu without a world draws Minecraft's panorama itself (Screen.renderBackground): nothing to add. */
-	public static void titlePanorama(float delta) {
+	public static void titlePanorama(DrawContext ctx, float delta) {
 	}
 }
