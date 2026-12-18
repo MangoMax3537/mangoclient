@@ -1,3 +1,19 @@
+### MangoClient 2.6.0
+
+- Ships MangoConfig 1.16.0 (below).
+- **Much smaller download:** the installer no longer carries the MangoConfig jars. The first start of an instance downloads just the one it needs (about 6 MB, checked and signed) and keeps it for every instance of that Minecraft version.
+- New loading screen: your last wallpaper behind the floating MangoClient icon and a framed progress bar.
+- Jumping to a section on the settings page no longer moves the whole window, title bar included.
+
+### MangoConfig 1.16.0
+
+- **The MangoClient look on every version**, from 1.19 to 26.4: pause menu with icons and the floating mango, the loading screen, buttons and option lists.
+- **Loot Beams** (1.21.11, 26.3, 26.4): a glowing beam over every dropped item, coloured by rarity (common grey, uncommon green, rare blue, epic purple, legendary gold).
+- New loading screen: a launcher wallpaper behind the floating mango and the MangoClient name in Minecraft's font, with a framed progress bar.
+- Title screen: always the MangoClient one, always at GUI scale 3, no entry animation, Minecraft's own panorama on older versions; every button keeps its icon, a long label scrolls slowly.
+- The options button opens Minecraft's own options again (in the MangoClient look). Settings has a switch to turn that look off for all menus but the title screen.
+- HUD editor: resize a module by its bottom right corner, a small settings button in its corner, sample armour while arranging; keystrokes without the shadow.
+
 ### MangoClient 2.5.0
 
 - Ships MangoConfig 1.15.0 (below).
