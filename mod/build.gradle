@@ -103,6 +103,9 @@ def preview = family == 'v12111' ? 'p1' : 'p0'
 
 // The HTML screens (Ultralight, see web/) upload their frames through 1.21.11's texture API; other versions draw in Java.
 def web = family == 'v12111' ? 'u1' : 'u0'
+// The client look on the other versions (src/look/<family>): its mixins, one per line in mixins.txt ('#' starts a comment).
+def lookList = file("src/look/${family}/mixins.txt")
+def lookMixins = lookList.exists() ? lookList.readLines().collect { it.replaceAll('#.*', '').trim() }.findAll { it } : []
 
 // The block outline has taken its colour as an argument since 1.21.2.
 def outline = old ? 'o1' : 'o2'
@@ -170,6 +173,9 @@ sourceSets {
 			// java-cef (CinemaMod's fork, BSD), the Java side of the Chromium the web screens can use (u1 only)
 			if (web == 'u1') srcDir "src/jcef/java"
 			srcDir "src/cosmetic/${cosmetic}/java"
+			// the client look for vanilla's screens (pause menu, loading screen, button and option-list skin) on versions other than
+			// 1.21.11, one folder per family: src/look/<family>/java, its mixins listed in src/look/<family>/mixins.txt
+			if (file("src/look/${family}/java").exists()) srcDir "src/look/${family}/java"
 		}
 		resources {
 			srcDir "src/fx/${fx}/resources"
@@ -214,12 +220,13 @@ processResources {
 	// unicode pages directly instead of to minecraft:default.
 	inputs.property 'pre120', pre120
 	inputs.property 'web', web
+	inputs.property 'look', lookMixins.join(',')
 	// Only what a version can use: the in-game menu page (Chromium) only where it can be shown (1.21.11, web u1); the old HTML title
 	// screen's files (web/icons, title.html, its font) nowhere, the title screen is drawn by the game. Kept every jar ~7 MB smaller.
 	exclude 'assets/mangoconfig/web/icons/**', 'assets/mangoconfig/web/title.html', 'assets/mangoconfig/web/inter.woff2'
 	if (web != 'u1') exclude 'assets/mangoconfig/web/**'
 	// the loading screen's wallpapers (SplashMixin, web u1 only): the launcher's own, from assets/backgrounds
-	if (web == 'u1') {
+	if (web == 'u1' || lookMixins.contains('SplashMixin')) {
 		from('../assets/backgrounds') {
 			include '*.jpg', 'backgrounds.json'
 			into 'assets/mangoconfig/splash'
@@ -237,6 +244,7 @@ processResources {
 // Mixins only some builds carry: pre-1.20 hooks (src/pre120), and the launcher look for vanilla's screens where it is built and
 // tested (1.21.11, web u1). An input, so a change to the list rebuilds the mixin config.
 def extraMixins = (pre120 ? ',\n\t\t"TextRendererMixin"' : '') + (web == 'u1' ? ',\n\t\t"WidgetSkinMixin",\n\t\t"MinecraftClientAccessor",\n\t\t"ScreenScopeMixin",\n\t\t"MenuTextMixin",\n\t\t"MenuWidthMixin",\n\t\t"OptionListMixin",\n\t\t"OptionRowMixin",\n\t\t"OptionHeaderMixin",\n\t\t"SplashMixin",\n\t\t"PauseMenuMixin",\n\t\t"LabelIconMixin"' : '')
+extraMixins += lookMixins.collect { ',\n\t\t"' + it + '"' }.join('')
 // Loot Beams (world w1): drawn in the late pass of 1.21.11's world frame graph.
 extraMixins += (world == 'w1' ? ',\n\t\t"LootBeamPassMixin"' : '')
 

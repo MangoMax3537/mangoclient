@@ -1,0 +1,7 @@
+# client look for 1.21.2-1.21.4 (see mod/build.gradle); ScreenScope/MenuText/MenuWidth left out: the launcher typeface in vanilla screens is off (VanillaSkin.inScreen never set)
+WidgetSkinMixin
+OptionListMixin
+OptionRowMixin
+PauseMenuMixin
+LabelIconMixin
+SplashMixin

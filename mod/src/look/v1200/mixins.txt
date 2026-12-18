@@ -1,0 +1,7 @@
+# The client look on 1.20-1.20.1 (see src/look/v1200/java)
+PauseMenuMixin
+LabelIconMixin
+SplashMixin
+WidgetSkinMixin
+OptionListMixin
+OptionRowMixin
