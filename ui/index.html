@@ -6,28 +6,32 @@
     <title>MangoClient</title>
   </head>
   <body>
-    <!-- Loading screen: plain HTML + CSS, so it is there in the very first frame, before any script runs. The title bar (window controls)
-         is drawn above it as soon as the app mounts; App.svelte fades it out once the launcher's state has loaded. -->
+    <!-- Loading screen: plain HTML + CSS, so it is there in the very first frame, before any script runs; the same as the game's
+         (MangoConfig's SplashMixin): a wallpaper under a dark scrim (set by main.ts as soon as it runs: the last one the launcher
+         showed, faded in), the MangoClient icon floating slowly, and Mojang's framed bar in mango. The title bar (window controls) is
+         drawn above it as soon as the app mounts; App.svelte fades it out once the launcher's state has loaded. -->
     <div id="splash" aria-hidden="true">
-      <img class="wm" src="/src/assets/brand/512x512.png" alt="" />
+      <div class="wall"></div>
       <div class="mid">
-        <div class="brand"><img src="/src/assets/brand/128x128.png" alt="" /><span>MangoClient</span></div>
+        <img class="mango" src="/src/assets/brand/512x512.png" alt="" />
         <div class="bar"><span></span></div>
       </div>
     </div>
     <style>
-      #splash { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; overflow: hidden;
-        background: radial-gradient(120% 90% at 50% 40%, #16181c 0%, #0b0c0e 70%); transition: opacity 260ms ease-out; }
+      #splash { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #0b0c0e; transition: opacity 260ms ease-out; }
       #splash.done { opacity: 0; pointer-events: none; }
-      #splash .wm { position: absolute; width: 70vmin; height: 70vmin; opacity: 0.05; image-rendering: pixelated; filter: grayscale(0.2); }
-      #splash .mid { position: relative; display: grid; justify-items: center; gap: 18px; }
-      #splash .brand { display: flex; align-items: center; gap: 12px; font: 800 30px/1 'Bricolage Grotesque Variable', system-ui, sans-serif; letter-spacing: -0.03em; color: #FBA103; }
-      #splash .brand img { width: 40px; height: 40px; image-rendering: pixelated; }
-      #splash .bar { width: 320px; height: 6px; background: #262a31; overflow: hidden; }
+      #splash .wall { position: absolute; inset: 0; background: center / cover no-repeat; background-image: var(--splash-bg, none); opacity: 0; transition: opacity 240ms ease-out; }
+      #splash .wall.on { opacity: 1; }
+      #splash .wall::after { content: ''; position: absolute; inset: 0; background: rgba(11, 12, 14, 0.55); }
+      /* as much room above the icon as between it and the bar, the bar at about 83 % of the height like the game's */
+      #splash .mid { position: absolute; inset: 0 0 calc(17vh - 6px) 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; }
+      #splash .mango { width: min(36vmin, 240px); height: min(36vmin, 240px); image-rendering: pixelated; animation: splash-float 4s ease-in-out infinite; }
+      #splash .bar { box-sizing: border-box; width: min(60vw, 420px); height: 12px; padding: 2px; border: 1px solid #ffad32; }
       #splash .bar span { display: block; height: 100%; width: 8%; background: #ffad32; animation: splash-load 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
       #splash.done .bar span { width: 100%; animation: none; transition: width 200ms ease-out; }
       @keyframes splash-load { to { width: 86%; } }
-      @media (prefers-reduced-motion: reduce) { #splash .bar span { animation-duration: 0.01s; } }
+      @keyframes splash-float { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
+      @media (prefers-reduced-motion: reduce) { #splash .bar span { animation-duration: 0.01s; } #splash .mango { animation: none; } }
     </style>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

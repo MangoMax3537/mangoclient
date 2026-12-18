@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrollWithin } from '../lib/scrollWithin';
   // "On this page": sticky list of the section headings, a thin marker on the active one (scrollspy), click scrolls to the section and moves focus to its heading.
   import { onMount } from 'svelte';
   import { activeSection, type SectionTop } from '../lib/scrollspy';
@@ -45,7 +46,7 @@
     const sec = h?.closest('section');
     if (!h || !sec) return;
     const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    sec.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    scrollWithin(sec, { behavior: calm ? 'auto' : 'smooth', block: 'start' });
     h.focus({ preventScroll: true });
     active = id;
   }

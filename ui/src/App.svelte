@@ -7,6 +7,7 @@
   import Tour from './components/Tour.svelte';
   import AppBackground from './components/AppBackground.svelte';
   import { bgNow } from './lib/bgNow.svelte';
+  import { rememberSplashWallpaper } from './lib/splashWallpaper';
   import { wallpapers } from './lib/wallpapers';
   import { engineProfile } from './lib/bgMode';
   import Home from './components/Home.svelte';
@@ -82,6 +83,8 @@
     const r = bgNow.res;
     if (!r) return;
     let msg: { kind: string; id?: string | null; profileId?: string | null };
+    // the next start's loading screen shows it too (index.html, lib/splashWallpaper.ts)
+    if (r.kind === 'image') rememberSplashWallpaper(r.url);
     if (r.kind === 'image' && r.source === 'wallpaper') msg = { kind: 'wallpaper', id: wallpapers.find((w) => w.url === r.url)?.id ?? null };
     else if (r.kind === 'image') msg = { kind: 'custom', profileId: /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-bg/.exec(r.url)?.[1] ?? null };
     else if (r.kind === 'panorama') msg = { kind: 'panorama' };

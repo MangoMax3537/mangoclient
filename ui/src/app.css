@@ -54,7 +54,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #app { height: 100%; margin: 0; }
+/* clip, not hidden: an overflow: hidden box can still be scrolled by scrollIntoView, which moved the whole window up */
+html, body, #app { height: 100%; margin: 0; overflow: hidden; overflow: clip; }
 body {
   background: var(--ink-0); color: var(--paper); font: var(--fs-md)/1.45 var(--font-ui);
   -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none;

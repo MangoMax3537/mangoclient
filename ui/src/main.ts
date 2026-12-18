@@ -4,11 +4,15 @@ import App from './App.svelte';
 import ConsoleWindow from './components/ConsoleWindow.svelte';
 import { installInputModality } from './lib/inputModality';
 import { installSpinner } from './lib/spinner';
+import { showSplashWallpaper } from './lib/splashWallpaper';
 
 // focus rings only while the keyboard is really used (never after a mouse click)
 installInputModality();
 // refresh arrows and loading circles turn everywhere, also inside notched popovers
 installSpinner();
+
+// the loading screen's wallpaper (index.html): the one the launcher showed last, as early as a script can set it
+showSplashWallpaper();
 
 // The game console runs in its own window (same bundle, `?console=<profile id>`); everything else is the launcher.
 const q = new URLSearchParams(location.search);
