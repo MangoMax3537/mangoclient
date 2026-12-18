@@ -337,4 +337,8 @@ public final class Compat {
 	public static boolean hasServerIcon(net.minecraft.client.network.ServerInfo info) {
 		return info != null && info.getFavicon() != null;
 	}
+
+	/** From 1.20.5 a menu without a world draws Minecraft's panorama itself (Screen.renderBackground): nothing to add. */
+	public static void titlePanorama(float delta) {
+	}
 }

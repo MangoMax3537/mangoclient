@@ -465,6 +465,12 @@ public class MangoTitleScreen extends UiScreen {
 		// back and forth in its place at the normal size, as vanilla's do (and the pause menu's)
 		float room = w - 12;
 		float avail = room - iconSize - gap;
+		// a tight fit first takes a smaller gap and edge (German "Optionen", "Beenden" on the half buttons), only then it scrolls
+		if (textW > avail) {
+			gap = 4;
+			room = w - 6;
+			avail = room - iconSize - gap;
+		}
 		boolean scroll = textW > avail;
 		float shown = Math.min(textW, avail);
 		boolean withIcon = true;

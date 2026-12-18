@@ -175,6 +175,8 @@ public class MangoTitleScreen extends UiScreen {
 				if (!(element instanceof ClickableWidget widget) || !widget.visible) continue;
 				String key = key(widget);
 				if (key != null && VANILLA_KEYS.contains(key)) continue;
+				// vanilla's copyright line is a widget on some versions (literal text, no key): not a mod's button
+				if (widget.getMessage().getString().startsWith("Copyright Mojang")) continue;
 				if (owned(widget, key, "flashback")) {
 					flashbackButton = widget;
 					continue;
@@ -266,6 +268,8 @@ public class MangoTitleScreen extends UiScreen {
 		// Vanilla's menu background first: up to 1.21.5 Screen.render draws it,
 		// from 1.21.6 it has already been drawn before render is called.
 		super.render(ctx, mouseX, mouseY, delta);
+		// before 1.20.5 that background is a plain menu one: Minecraft's own title panorama instead (a no-op where vanilla draws it)
+		Compat.titlePanorama(delta);
 		// The HTML version of this screen (WebTitleScreen) draws instead, when Ultralight is there.
 		if (drawWeb(ctx, mouseX, mouseY)) return;
 		// Everything of ours a size smaller than the GUI scale, like the MangoClient menu (see Ui.MENU_ZOOM).
@@ -455,6 +459,12 @@ public class MangoTitleScreen extends UiScreen {
 		// back and forth in its place at the normal size, as vanilla's do (and the pause menu's)
 		float room = w - 12;
 		float avail = room - iconSize - gap;
+		// a tight fit first takes a smaller gap and edge (German "Optionen", "Beenden" on the half buttons), only then it scrolls
+		if (textW > avail) {
+			gap = 4;
+			room = w - 6;
+			avail = room - iconSize - gap;
+		}
 		boolean scroll = textW > avail;
 		float shown = Math.min(textW, avail);
 		boolean withIcon = true;
