@@ -1,3 +1,7 @@
+### MangoClient 2.6.1
+
+- Fix: after updating from 2.5.0 on Windows, games still got MangoConfig 1.15.0, left behind in the install folder by the update. Only jars of the current MangoConfig version count now; the right one is downloaded.
+
 ### MangoClient 2.6.0
 
 - Ships MangoConfig 1.16.0 (below).

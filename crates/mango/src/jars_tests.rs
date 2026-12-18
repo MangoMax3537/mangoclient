@@ -551,3 +551,24 @@ fn bundle_dir_wins_over_the_cache() {
     assert!(b.needs_download("26.1"));
     assert_eq!(b.game_versions(), ["1.21.4", "1.21.11", "26.1"]);
 }
+
+#[test]
+fn a_leftover_bundle_jar_of_another_mod_version_is_ignored() {
+    // a Windows update in place leaves the previous release's bundled jars in the install folder: they must not win
+    let tmp = tempfile::tempdir().unwrap();
+    let bundle = tmp.path().join("bundle");
+    let cache = tmp.path().join("cache");
+    std::fs::create_dir_all(&bundle).unwrap();
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(bundle.join("MangoConfig-1.14.0+mc1.21.4.jar"), b"old").unwrap();
+    std::fs::write(bundle.join("MangoConfig-1.14.0+mc1.21.11.jar"), b"old").unwrap();
+    std::fs::write(cache.join("MangoConfig-1.15.0+mc1.21.11.jar"), b"cache").unwrap();
+    let builds = remote_at("http://x", &key(1)).builds;
+    let b = Bundle::scan(&bundle).with_cache(&cache, &builds);
+    assert_eq!(b.jar_for("1.21.4"), None);
+    assert!(b.needs_download("1.21.4"));
+    assert_eq!(
+        b.jar_for("1.21.11"),
+        Some(cache.join("MangoConfig-1.15.0+mc1.21.11.jar").as_path())
+    );
+}

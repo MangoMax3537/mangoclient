@@ -104,6 +104,12 @@ impl Bundle {
     /// of other mod versions are ignored.
     #[must_use]
     pub fn with_cache(mut self, cache_dir: &Path, builds: &BTreeMap<String, String>) -> Bundle {
+        // a local jar of another mod version does not count: an update in place (Windows) leaves the previous release's
+        // bundled jars behind in the install folder, and they won over the download of the current version
+        self.jars.retain(|mc, path| match builds.get(mc) {
+            Some(file) => path.file_name().and_then(|n| n.to_str()) == Some(file.as_str()),
+            None => true,
+        });
         for (mc, file) in builds {
             if self.jars.contains_key(mc) {
                 continue;
