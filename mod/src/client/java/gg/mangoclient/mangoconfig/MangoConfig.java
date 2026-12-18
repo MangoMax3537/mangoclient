@@ -140,7 +140,7 @@ public class MangoConfig implements ClientModInitializer {
 				.withOption(new Option.Bool("hudEnabled", "Show HUD", true)
 					.bind(() -> config.hudEnabled, v -> { config.hudEnabled = v; save(); }))
 				.withOption(Mods.openKey)
-				.withOption(ClientTheme.titleScreen)
+				.withOption(ClientTheme.vanillaSkin)
 				.withOption(ClientTheme.backgroundDim)
 				.withOption(new Option.Section("Motion and sound"))
 				.withOption(ClientTheme.animations)
@@ -170,7 +170,7 @@ public class MangoConfig implements ClientModInitializer {
 			.bind(() -> (int) Math.round(o.getChatWidth().getValue() * 100),
 				v -> o.getChatWidth().setValue(v / 100.0));
 
-		return List.of(
+		List<ModEntry> list = new ArrayList<>(List.of(
 			ModEntry.of("Block Overlay", "Custom block outline",
 				Visuals.blockOverlay, Visuals.outlineColour, Visuals.outlineOpacity),
 			ModEntry.of("Brightness", "Brighter than vanilla",
@@ -197,7 +197,15 @@ public class MangoConfig implements ClientModInitializer {
 				Visuals.tabScoreboard, Visuals.tabBackground, Visuals.tabEntries, Visuals.scoreboardBackground,
 				Visuals.tabShadow, Visuals.scoreboardShadow),
 			ModEntry.of("UI Scale", "Separate inventory scale",
-				Visuals.uiScale, Visuals.inventoryScale));
+				Visuals.uiScale, Visuals.inventoryScale)));
+		// Loot Beams draw through 1.21.11's render states; other versions do not show the card.
+		if (gg.mangoclient.mangoconfig.world.WorldSupport.LOOT_BEAMS) {
+			int at = 0;
+			while (at < list.size() && !list.get(at).name.equals("Item View")) at++;
+			list.add(Math.min(at + 1, list.size()), ModEntry.of("Loot Beams", "Light beams over dropped items",
+				Visuals.lootBeams, Visuals.lootMinTier, Visuals.lootBeamHeight, Visuals.lootMaxDistance));
+		}
+		return list;
 	}
 
 	public static ConfigFile config() {

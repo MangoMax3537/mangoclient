@@ -29,6 +29,9 @@ public final class Compat {
 	private Compat() {
 	}
 
+	/** No Loot Beams before 26.3: its renderer is written against 26.3's level renderer and feature phases (src/compat/c2, c3). */
+	public static final boolean LOOT_BEAMS = false;
+
 	public static Style withFont(Style style, Identifier font) {
 		return style.withFont(new FontDescription.Resource(font));
 	}

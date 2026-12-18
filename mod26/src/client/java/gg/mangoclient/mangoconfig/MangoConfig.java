@@ -139,7 +139,7 @@ public class MangoConfig implements ClientModInitializer {
 				.withOption(new Option.Bool("hudEnabled", "Show HUD", true)
 					.bind(() -> config.hudEnabled, v -> { config.hudEnabled = v; save(); }))
 				.withOption(Mods.openKey)
-				.withOption(ClientTheme.titleScreen)
+				.withOption(ClientTheme.vanillaSkin)
 				.withOption(ClientTheme.backgroundDim)
 				.withOption(new Option.Section("Motion and sound"))
 				.withOption(ClientTheme.animations)
@@ -169,7 +169,7 @@ public class MangoConfig implements ClientModInitializer {
 			.bind(() -> (int) Math.round(o.chatWidth().get() * 100),
 				v -> o.chatWidth().set(v / 100.0));
 
-		return List.of(
+		List<ModEntry> list = new ArrayList<>(List.of(
 			ModEntry.of("Block Overlay", "Custom block outline",
 				Visuals.blockOverlay, Visuals.outlineColour, Visuals.outlineOpacity),
 			ModEntry.of("Brightness", "Brighter than vanilla",
@@ -184,7 +184,13 @@ public class MangoConfig implements ClientModInitializer {
 				Visuals.customFog, Visuals.noWorldFog, Visuals.fogDistance, Visuals.noLiquidFog),
 			ModEntry.of("Item View", "Held item size and position",
 				Visuals.itemView, Visuals.itemScale, Visuals.itemX, Visuals.itemY, Visuals.itemZ,
-				Visuals.noSwitchAnimation),
+				Visuals.noSwitchAnimation)));
+		// Loot Beams only where its renderer exists (26.3+, src/compat/c2 and c3).
+		if (Compat.LOOT_BEAMS) {
+			list.add(ModEntry.of("Loot Beams", "Light beams over dropped items",
+				LootBeams.enabled, LootBeams.minTier, LootBeams.height, LootBeams.distance));
+		}
+		list.addAll(List.of(
 			ModEntry.of("Particles", "Fewer, cleaner particles",
 				Visuals.particles, Visuals.particleAmount, Visuals.hitParticles, Visuals.hideBlockParticles,
 				Visuals.hideRainSplashes, Visuals.hidePotionSwirls),
@@ -196,7 +202,8 @@ public class MangoConfig implements ClientModInitializer {
 				Visuals.tabScoreboard, Visuals.tabBackground, Visuals.tabEntries, Visuals.scoreboardBackground,
 				Visuals.tabShadow, Visuals.scoreboardShadow),
 			ModEntry.of("UI Scale", "Separate inventory scale",
-				Visuals.uiScale, Visuals.inventoryScale));
+				Visuals.uiScale, Visuals.inventoryScale)));
+		return list;
 	}
 
 	public static ConfigFile config() {

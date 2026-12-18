@@ -448,6 +448,7 @@ public final class Visuals {
 		list.add(scoreboardShadow);
 		list.add(uiScale);
 		list.add(inventoryScale);
+		list.addAll(LootBeams.all());
 		return list;
 	}
 }

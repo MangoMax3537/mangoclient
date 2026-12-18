@@ -28,6 +28,9 @@ public final class Compat {
 	private Compat() {
 	}
 
+	/** Loot Beams has its renderer here (LootBeamLevelMixin), so the Visuals page lists its card. */
+	public static final boolean LOOT_BEAMS = true;
+
 	public static Style withFont(Style style, Identifier font) {
 		return style.withFont(new FontDescription.Resource(font));
 	}

@@ -14,18 +14,24 @@ import java.util.List;
  * Every enabled module is drawn where it really sits, with a frame around it,
  * so what is arranged here is exactly what shows up in game. Edges snap, since
  * hand-aligning a corner by pixel is nobody's idea of a good time. Hovering a
- * module offers a small settings button straight into its options, and the
- * scroll wheel resizes it on the spot.
+ * module offers a small settings button straight into its options; its corner
+ * handle (or the scroll wheel) resizes it on the spot.
  */
 public class HudEditorScreen extends UiScreen {
 	/** How close to an edge, in pixels, before it sticks. */
 	private static final int SNAP = 6;
-	/** The settings button hovering over a module's corner. */
-	private static final int GEAR = 12;
+	/** The settings button in a module's top right corner: small, as the handle opposite it. */
+	private static final int GEAR = 8;
 
 	private final Screen parent;
 
 	private HudModule dragging;
+	/** The module being resized by its corner handle, with its size and width when the drag began. */
+	private HudModule resizing;
+	private int startScale;
+	private int startW;
+	/** The corner handle's size. */
+	private static final int HANDLE = 6;
 	private int grabX;
 	private int grabY;
 
@@ -41,17 +47,24 @@ public class HudEditorScreen extends UiScreen {
 			HudModule module = all.get(i);
 			if (!module.enabled) continue;
 			int[] b = MangoConfig.bounds(mc, module);
-			if (inside(mx, my, b) || inside(mx, my, gearRect(b))) return module;
+			if (inside(mx, my, b) || inside(mx, my, gearRect(b)) || inside(mx, my, handleRect(b))) return module;
 		}
 		return null;
 	}
 
-	/** Above the frame's right corner, or below it when there is no room. */
+	/** Inside the frame's top right corner; above it (below at the screen's top) when the module is too small to hold it. */
 	private int[] gearRect(int[] b) {
-		int x = Math.max(2, Math.min(this.width - GEAR - 2, b[0] + b[2] - GEAR));
-		int y = b[1] - GEAR - 2;
-		if (y < 2) y = b[1] + b[3] + 2;
+		boolean fits = b[2] >= GEAR * 2 + 6 && b[3] >= GEAR + 6;
+		int x = fits ? b[0] + b[2] - GEAR - 2 : b[0] + b[2] - GEAR;
+		int y = fits ? b[1] + 2 : b[1] - GEAR - 3;
+		if (y < 2) y = b[1] + b[3] + 3;
+		x = Math.max(2, Math.min(this.width - GEAR - 2, x));
 		return new int[]{x, y, GEAR, GEAR};
+	}
+
+	/** The resize handle on the frame's bottom right corner. */
+	private static int[] handleRect(int[] b) {
+		return new int[]{b[0] + b[2] - HANDLE / 2, b[1] + b[3] - HANDLE / 2, HANDLE, HANDLE};
 	}
 
 	private static boolean inside(double mx, double my, int[] r) {
@@ -63,11 +76,11 @@ public class HudEditorScreen extends UiScreen {
 	private boolean snappedY;
 
 	private float[] doneRect() {
-		return new float[]{this.width / 2f + 4, this.height - 30, 70, 20};
+		return new float[]{this.width / 2f + 3, this.height - 24, 48, 15};
 	}
 
 	private float[] settingsRect() {
-		return new float[]{this.width / 2f - 74, this.height - 30, 70, 20};
+		return new float[]{this.width / 2f - 51, this.height - 24, 48, 15};
 	}
 
 	@Override
@@ -86,7 +99,7 @@ public class HudEditorScreen extends UiScreen {
 
 		MangoConfig.renderModules(ctx, mc, true);
 
-		HudModule hover = dragging != null ? dragging : hovered(mc, mouseX, mouseY);
+		HudModule hover = resizing != null ? resizing : dragging != null ? dragging : hovered(mc, mouseX, mouseY);
 		for (HudModule module : MangoConfig.modules()) {
 			if (!module.enabled) continue;
 			int[] b = MangoConfig.bounds(mc, module);
@@ -95,32 +108,44 @@ public class HudEditorScreen extends UiScreen {
 			Ui.round(ctx, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, 3, Ui.withAlpha(Ui.ACCENT, Math.round(0x10 + 0x18 * h)));
 			Ui.roundBorder(ctx, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, 3, 0.5f + 0.5f * h,
 				Ui.withAlpha(Ui.ACCENT, Math.round(0x80 + 0x7F * h)));
-			if (hot && dragging == null) drawGear(ctx, gearRect(b), mouseX, mouseY);
+			if (hot && dragging == null && resizing == null) drawGear(ctx, gearRect(b), mouseX, mouseY);
+			if (hot) {
+				// the corner handle: drag it to resize
+				int[] r = handleRect(b);
+				boolean onHandle = resizing == module || inside(mouseX, mouseY, r);
+				Ui.rect(ctx, r[0], r[1], r[2], r[3], onHandle ? Ui.ACCENT : Ui.withAlpha(Ui.ACCENT, 0xC0));
+			}
 		}
 
-		// The bar at the bottom: what to do, and the two ways out.
+		// The bar at the bottom: what to do, and the two ways out. Minecraft's font and small, the buttons the see-through grey of the
+		// rest of the client (the title screen's), Done in the accent.
 		String hint = hover != null
-			? hover.name + "  ·  " + hover.scale.value + "%  ·  Scroll to resize"
-			: "Drag to move  ·  Scroll to resize  ·  Esc when done";
-		int w = Ui.width(this.textRenderer, hint);
+			? hover.name + "  ·  " + hover.scale.value + "%  ·  Drag the bottom right corner to resize"
+			: "Drag to move  ·  Bottom right corner to resize  ·  Esc when done";
+		int w = this.textRenderer.getWidth(hint);
 		float hx = (this.width - w) / 2f;
-		Ui.plate(ctx, hx - 9, this.height - 56, w + 18, 18);
-		Ui.text(ctx, this.textRenderer, hint, Math.round(hx), this.height - 51, Ui.TEXT_2);
+		Ui.round(ctx, hx - 6, this.height - 42, w + 12, 13, 0f, 0x8C16181C);
+		Ui.roundBorder(ctx, hx - 6, this.height - 42, w + 12, 13, 0f, 0.5f, 0x1AFFFFFF);
+		ctx.drawText(this.textRenderer, hint, Math.round(hx), this.height - 39, Ui.TEXT_2, false);
 
 		float[] s = settingsRect();
 		boolean sHot = inside(mouseX, mouseY, s);
-		Ui.button(ctx, s[0], s[1], s[2], s[3], Ui.ease(anim("settings", sHot, 10f)));
-		Ui.centred(ctx, this.textRenderer, "Settings", Math.round(s[0] + s[2] / 2f), Math.round(s[1] + 6), Ui.TEXT, Ui.Weight.SEMIBOLD);
+		float sh = Ui.ease(anim("settings", sHot, 10f));
+		Ui.round(ctx, s[0], s[1], s[2], s[3], 0f, Ui.mix(0x8C16181C, 0xB8262A31, sh));
+		Ui.roundBorder(ctx, s[0], s[1], s[2], s[3], 0f, 0.5f, 0x1AFFFFFF);
+		ctx.drawText(this.textRenderer, "Settings", Math.round(s[0] + (s[2] - this.textRenderer.getWidth("Settings")) / 2f), Math.round(s[1] + 4), Ui.TEXT, false);
 		float[] d = doneRect();
 		boolean dHot = inside(mouseX, mouseY, d);
 		Ui.accentButton(ctx, d[0], d[1], d[2], d[3], Ui.ease(anim("done", dHot, 10f)));
-		Ui.centred(ctx, this.textRenderer, "Done", Math.round(d[0] + d[2] / 2f), Math.round(d[1] + 6), Ui.ON_ACCENT, Ui.Weight.SEMIBOLD);
+		ctx.drawText(this.textRenderer, "Done", Math.round(d[0] + (d[2] - this.textRenderer.getWidth("Done")) / 2f), Math.round(d[1] + 4), Ui.ON_ACCENT, false);
 	}
 
 	private void drawGear(DrawContext ctx, int[] r, int mouseX, int mouseY) {
+		// see-through like the rest of the client's buttons, the accent under the cursor
 		boolean hot = inside(mouseX, mouseY, r[0], r[1], r[2], r[3]);
-		Ui.round(ctx, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4, 4, hot ? Ui.ACCENT : 0xF0202228);
-		Ui.icon(ctx, "gear", r[0] + 1, r[1] + 1, r[2] - 2, hot ? Ui.ON_ACCENT : Ui.TEXT);
+		Ui.round(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, 0f, hot ? Ui.ACCENT : 0x8C16181C);
+		Ui.roundBorder(ctx, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, 0f, 0.5f, hot ? Ui.ACCENT : 0x1AFFFFFF);
+		Ui.icon(ctx, "gear", r[0], r[1], r[2], hot ? Ui.ON_ACCENT : Ui.TEXT);
 	}
 
 	@Override
@@ -147,6 +172,14 @@ public class HudEditorScreen extends UiScreen {
 			return true;
 		}
 
+		if (hover != null && inside(mx, my, handleRect(MangoConfig.bounds(mc, hover)))) {
+			int[] b = MangoConfig.bounds(mc, hover);
+			resizing = hover;
+			startScale = hover.scale.value;
+			startW = Math.max(1, b[2]);
+			return true;
+		}
+
 		if (hover != null && inside(mx, my, MangoConfig.bounds(mc, hover))) {
 			int[] b = MangoConfig.bounds(mc, hover);
 			dragging = hover;
@@ -159,6 +192,14 @@ public class HudEditorScreen extends UiScreen {
 
 	@Override
 	protected boolean onMouseDrag(double mx, double my, double dx, double dy) {
+		if (resizing != null) {
+			// the width follows the mouse from the frame's left edge; the size in 5 % steps, as the wheel does
+			int[] b = MangoConfig.bounds(MinecraftClient.getInstance(), resizing);
+			float wanted = Math.max(4f, (float) mx - b[0]);
+			int value = Math.round(startScale * wanted / startW / 5f) * 5;
+			resizing.scale.set(value);
+			return true;
+		}
 		if (dragging == null) return false;
 
 		MinecraftClient mc = MinecraftClient.getInstance();
@@ -204,6 +245,11 @@ public class HudEditorScreen extends UiScreen {
 
 	@Override
 	protected boolean onMouseUp(double mx, double my) {
+		if (resizing != null) {
+			resizing = null;
+			MangoConfig.save();
+			return true;
+		}
 		if (dragging != null) {
 			dragging = null;
 			MangoConfig.save();

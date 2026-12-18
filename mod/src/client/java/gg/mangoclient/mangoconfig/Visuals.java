@@ -203,6 +203,16 @@ public final class Visuals {
 		return noWorldFog.value ? NO_FOG : fogDistance.get() / 100f;
 	}
 
+	// --- loot beams ----------------------------------------------------------
+
+	// Drawn on 1.21.11 only (world/w1); the settings exist everywhere so a config moved between versions keeps them.
+	public static final Option.Bool lootBeams = new Option.Bool("lootBeams", "Loot Beams", false);
+	public static final Option.Choice lootMinTier = new Option.Choice("lootMinTier", "Minimum tier", 0,
+		"Common", "Uncommon", "Rare", "Epic", "Legendary");
+	public static final Option.Range lootBeamHeight = new Option.Range("lootBeamHeight", "Beam height", 5, 1, 8, " blocks");
+	public static final Option.Range lootMaxDistance =
+		new Option.Range("lootMaxDistance", "Max distance", 32, 8, 64, " blocks").step(4);
+
 	// --- hitboxes ------------------------------------------------------------
 
 	public static final Option.Bool hitboxes = new Option.Bool("hitboxes", "Hitboxes", false);
@@ -430,6 +440,10 @@ public final class Visuals {
 		list.add(noWorldFog);
 		list.add(fogDistance);
 		list.add(noLiquidFog);
+		list.add(lootBeams);
+		list.add(lootMinTier);
+		list.add(lootBeamHeight);
+		list.add(lootMaxDistance);
 		list.add(hitboxes);
 		list.add(hitboxColour);
 		list.add(hitboxEye);

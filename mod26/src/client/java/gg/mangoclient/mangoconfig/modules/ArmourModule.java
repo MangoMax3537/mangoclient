@@ -39,20 +39,39 @@ public class ArmourModule extends HudModule {
 		options.add(warnLow);
 	}
 
+	/**
+	 * What the editor shows in an empty slot (and with no player at all): a diamond piece, so the module has its real shape and size
+	 * while it is arranged, instead of a dash. Worn armour shows as it is.
+	 */
+	private static ItemStack sample(EquipmentSlot slot) {
+		return new ItemStack(switch (slot) {
+			case HEAD -> net.minecraft.world.item.Items.DIAMOND_HELMET;
+			case CHEST -> net.minecraft.world.item.Items.DIAMOND_CHESTPLATE;
+			case LEGS -> net.minecraft.world.item.Items.DIAMOND_LEGGINGS;
+			case FEET -> net.minecraft.world.item.Items.DIAMOND_BOOTS;
+			default -> net.minecraft.world.item.Items.DIAMOND_SWORD;
+		});
+	}
+
 	private List<ItemStack> stacks(Minecraft mc, boolean preview) {
 		List<ItemStack> out = new ArrayList<>();
 		if (mc.player == null) {
-			if (preview) for (int i = 0; i < 4 + (showHeld.value ? 1 : 0); i++) out.add(ItemStack.EMPTY);
+			if (preview) {
+				for (EquipmentSlot slot : ARMOUR) out.add(sample(slot));
+				if (showHeld.value) out.add(sample(EquipmentSlot.MAINHAND));
+			}
 			return out;
 		}
 		for (EquipmentSlot slot : ARMOUR) {
 			ItemStack stack = mc.player.getItemBySlot(slot);
-			if (stack.isEmpty() && hideEmpty.value && !preview) continue;
+			if (stack.isEmpty() && preview) stack = sample(slot);
+			if (stack.isEmpty() && hideEmpty.value) continue;
 			out.add(stack);
 		}
 		if (showHeld.value) {
 			ItemStack held = mc.player.getItemBySlot(EquipmentSlot.MAINHAND);
-			if (!held.isEmpty() || !hideEmpty.value || preview) out.add(held);
+			if (held.isEmpty() && preview) held = sample(EquipmentSlot.MAINHAND);
+			if (!held.isEmpty() || !hideEmpty.value) out.add(held);
 		}
 		return out;
 	}

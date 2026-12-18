@@ -96,6 +96,8 @@ public final class Icons {
 		put("UI Scale", "ui_scale");
 		put("Item View", "item_view");
 		put("Particles", "particles");
+		// a dropped item's loot: the HUD item counter's Package glyph (an icon the web menu already has)
+		put("Loot Beams", "items");
 		put("Weather & Time", "weather_time");
 
 		put("Sky Lyrics", "sky_lyrics");

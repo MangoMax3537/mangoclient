@@ -218,6 +218,13 @@ processResources {
 	// screen's files (web/icons, title.html, its font) nowhere, the title screen is drawn by the game. Kept every jar ~7 MB smaller.
 	exclude 'assets/mangoconfig/web/icons/**', 'assets/mangoconfig/web/title.html', 'assets/mangoconfig/web/inter.woff2'
 	if (web != 'u1') exclude 'assets/mangoconfig/web/**'
+	// the loading screen's wallpapers (SplashMixin, web u1 only): the launcher's own, from assets/backgrounds
+	if (web == 'u1') {
+		from('../assets/backgrounds') {
+			include '*.jpg', 'backgrounds.json'
+			into 'assets/mangoconfig/splash'
+		}
+	}
 	if (pre120) {
 		filesMatching('assets/mangoconfig/font/*.json') {
 			filter { line -> line
@@ -229,7 +236,9 @@ processResources {
 
 // Mixins only some builds carry: pre-1.20 hooks (src/pre120), and the launcher look for vanilla's screens where it is built and
 // tested (1.21.11, web u1). An input, so a change to the list rebuilds the mixin config.
-def extraMixins = (pre120 ? ',\n\t\t"TextRendererMixin"' : '') + (web == 'u1' ? ',\n\t\t"WidgetSkinMixin",\n\t\t"MinecraftClientAccessor",\n\t\t"ScreenScopeMixin",\n\t\t"MenuTextMixin",\n\t\t"MenuWidthMixin",\n\t\t"OptionListMixin",\n\t\t"OptionRowMixin",\n\t\t"OptionHeaderMixin",\n\t\t"CyclingButtonAccessor",\n\t\t"SliderAccessor",\n\t\t"GameOptionsScreenAccessor",\n\t\t"OptionsScreenAccessor",\n\t\t"SetScreenMixin",\n\t\t"SplashMixin",\n\t\t"PauseMenuMixin"' : '')
+def extraMixins = (pre120 ? ',\n\t\t"TextRendererMixin"' : '') + (web == 'u1' ? ',\n\t\t"WidgetSkinMixin",\n\t\t"MinecraftClientAccessor",\n\t\t"ScreenScopeMixin",\n\t\t"MenuTextMixin",\n\t\t"MenuWidthMixin",\n\t\t"OptionListMixin",\n\t\t"OptionRowMixin",\n\t\t"OptionHeaderMixin",\n\t\t"SplashMixin",\n\t\t"PauseMenuMixin",\n\t\t"LabelIconMixin"' : '')
+// Loot Beams (world w1): drawn in the late pass of 1.21.11's world frame graph.
+extraMixins += (world == 'w1' ? ',\n\t\t"LootBeamPassMixin"' : '')
 
 processClientResources {
 	inputs.property 'java', javaRelease

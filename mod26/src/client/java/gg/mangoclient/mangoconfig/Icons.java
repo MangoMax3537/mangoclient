@@ -96,6 +96,7 @@ public final class Icons {
 		put("Item View", "item_view");
 		put("Particles", "particles");
 		put("Weather & Time", "weather_time");
+		put("Loot Beams", "items");
 
 		put("Sky Lyrics", "sky_lyrics");
 		put("Lyric Style", "lyric_style");

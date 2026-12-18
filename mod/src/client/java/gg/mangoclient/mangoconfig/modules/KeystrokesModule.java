@@ -71,11 +71,12 @@ public class KeystrokesModule extends HudModule {
 		plate(ctx, font, label, x, y, w, !preview && ClickCounter.isDown(mc, glfw));
 	}
 
+	/** A key: its plate and its letter, without a shadow (on the small plates it read as a second, offset letter). */
 	private void plate(DrawContext ctx, TextRenderer font, String label, int x, int y, int w, boolean down) {
 		ctx.fill(x, y, x + w, y + KEY, down ? pressed.value : backgroundColour.value);
 		int tw = font.getWidth(label);
 		ctx.drawText(font, label, x + (w - tw) / 2, y + (KEY - font.fontHeight) / 2,
-			down ? Theme.BRAND_FG : colour.value, shadow.value);
+			down ? Theme.BRAND_FG : colour.value, false);
 	}
 
 	/** The plates are the background, so the shared one would double up. */

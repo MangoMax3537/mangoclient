@@ -21,6 +21,9 @@ public final class VanillaSkin {
 	/** True while a whole options row is drawn as a button (a page link): only its hover shows, no box (see OptionRows). */
 	public static boolean rowButton;
 
+	/** The bounds (x, y, w, h) of the screen's main button, framed in the accent (the pause menu's Back to Game); null: none. */
+	public static int[] primary;
+
 	private static final java.util.Set<String> TOASTS = java.util.Set.of(
 		"toast/advancement", "toast/recipe", "toast/system", "toast/tutorial", "toast/now_playing");
 
@@ -73,8 +76,8 @@ public final class VanillaSkin {
 		}
 		switch (sprite) {
 			// the title screen's buttons (MangoTitleScreen.glass, title.html .btn): translucent over the blurred background
-			case "widget/button" -> box(ctx, x, y, w, h, 0x8C16181C, 0x1AFFFFFF, a);
-			case "widget/button_highlighted" -> box(ctx, x, y, w, h, 0xB8262A31, 0x33FFFFFF, a);
+			case "widget/button" -> box(ctx, x, y, w, h, 0x8C16181C, isPrimary(x, y, w, h) ? 0xB3FFAD32 : 0x1AFFFFFF, a);
+			case "widget/button_highlighted" -> box(ctx, x, y, w, h, 0xB8262A31, isPrimary(x, y, w, h) ? 0xFFFFAD32 : 0x33FFFFFF, a);
 			case "widget/button_disabled" -> box(ctx, x, y, w, h, 0x5016181C, 0x0FFFFFFF, a);
 			case "widget/text_field" -> box(ctx, x, y, w, h, 0xB3111316, 0x1AFFFFFF, a);
 			case "widget/text_field_highlighted" -> box(ctx, x, y, w, h, 0xCC111316, Ui.ACCENT, a);
@@ -100,6 +103,11 @@ public final class VanillaSkin {
 			}
 		}
 		return true;
+	}
+
+	private static boolean isPrimary(int x, int y, int w, int h) {
+		int[] p = primary;
+		return p != null && p[0] == x && p[1] == y && p[2] == w && p[3] == h;
 	}
 
 	/** The launcher's .btn / .field: a square box with a hairline border (notched when it is the accent). */

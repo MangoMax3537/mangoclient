@@ -424,5 +424,16 @@
 	"Chromium is not installed yet. Start the game from the MangoClient launcher.": "Chromium ist noch nicht installiert. Starte das Spiel über den MangoClient-Launcher.",
 	"Not available on this Minecraft version yet.": "Auf dieser Minecraft-Version noch nicht verfügbar.",
 	"The menu files are missing from the mod.": "Die Menüdateien fehlen in der Mod.",
-	"Chromium did not start.": "Chromium ist nicht gestartet."
+	"Chromium did not start.": "Chromium ist nicht gestartet.",
+	"Loot Beams": "Loot Beams",
+	"Light beams over dropped items": "Lichtstrahlen über gedroppten Items",
+	"Minimum tier": "Mindeststufe",
+	"Beam height": "Strahlhöhe",
+	"Max distance": "Max. Entfernung",
+	"Common": "Gewöhnlich",
+	"Uncommon": "Ungewöhnlich",
+	"Rare": "Selten",
+	"Epic": "Episch",
+	"Legendary": "Legendär",
+	" blocks": " Blöcke"
 }

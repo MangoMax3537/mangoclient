@@ -21,12 +21,14 @@ public final class ClientTheme {
 	public static final Option.Range animationSpeed =
 		new Option.Range("uiAnimationSpeed", "Animation speed", 100, 50, 200, "%").step(10);
 	public static final Option.Bool clickSounds = new Option.Bool("uiClickSounds", "Click sounds", true);
-	public static final Option.Bool titleScreen = new Option.Bool("uiTitleScreen", "MangoClient title screen", true);
-	/** Vanilla's own screens (pause menu, world creation, options ...) in the launcher's look too (see VanillaSkin). */
+	/**
+	 * Vanilla's own screens (pause menu, world creation, options ...) in the launcher's look too (see VanillaSkin); off, they are
+	 * Minecraft's own again. The title screen is always MangoClient's.
+	 */
 	public static final Option.Bool vanillaSkin = new Option.Bool("uiVanillaSkin", "MangoClient look for all menus", true);
 
 	public static List<Option> all() {
-		return List.of(backgroundDim, animations, animationSpeed, clickSounds, titleScreen, vanillaSkin);
+		return List.of(backgroundDim, animations, animationSpeed, clickSounds, vanillaSkin);
 	}
 
 	/** The accent: always the launcher's mango. */

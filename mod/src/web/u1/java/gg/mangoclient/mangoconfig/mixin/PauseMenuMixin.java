@@ -61,6 +61,7 @@ public abstract class PauseMenuMixin extends Screen {
 	private void mangoconfig$layout(CallbackInfo ci) {
 		headerTop = -1;
 		back = null;
+		gg.mangoclient.mangoconfig.LabelIcons.ICONS.clear();
 		if (!ClientTheme.vanillaSkin.get() || !shouldShowMenu()) return;
 		List<ClickableWidget> buttons = new ArrayList<>();
 		for (Element e : children()) {
@@ -102,17 +103,20 @@ public abstract class PauseMenuMixin extends Screen {
 		Compat.scale(ctx, 2f, 2f);
 		ctx.drawCenteredTextWithShadow(textRenderer, title, 0, 0, 0xFFFFFFFF);
 		Compat.pop(ctx);
-		// each button's icon before its label, in the label's colour
+		// each button's icon before its label, in the label's colour: the label moves right to make room (LabelIconMixin), so icon and
+		// label are centred together; a label too long for the rest scrolls there as vanilla's do, the icon at the button's left
 		for (Element e : children()) {
 			if (!(e instanceof PressableWidget w) || !w.visible) continue;
 			String icon = ICONS.get(key(w.getMessage()));
-			if (icon == null) continue;
-			// directly before the label (vanilla centres the label in the button; the width is measured in the menu's typeface)
-			float s = 10;
-			float label = textRenderer.getWidth(w.getMessage());
-			float ix = w.getX() + w.getWidth() / 2f - label / 2f - 5 - s;
-			// a label that fills the button leaves no room: no icon rather than one over the text
-			if (ix < w.getX() + 4) continue;
+			if (icon == null) {
+				gg.mangoclient.mangoconfig.LabelIcons.ICONS.remove(w);
+				continue;
+			}
+			gg.mangoclient.mangoconfig.LabelIcons.ICONS.put(w, icon);
+			float s = gg.mangoclient.mangoconfig.LabelIcons.ICON;
+			int label = textRenderer.getWidth(w.getMessage());
+			int room = w.getWidth() - 4 - gg.mangoclient.mangoconfig.LabelIcons.ROOM;
+			float ix = label <= room ? w.getX() + (w.getWidth() - gg.mangoclient.mangoconfig.LabelIcons.ROOM) / 2f - label / 2f : w.getX() + 4;
 			Ui.icon(ctx, icon, ix, w.getY() + (w.getHeight() - s) / 2f, s, w.active ? (w == back ? Ui.ACCENT : 0xE6F4F1EA) : 0x80F4F1EA);
 		}
 	}

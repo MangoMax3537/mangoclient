@@ -107,6 +107,13 @@ public final class AccountSwitch {
 	private static volatile long backgroundAt;
 	private static volatile boolean backgroundAsking;
 
+	/** The launcher's wallpaper id as last heard (no asking): the loading screen shows the same one. Null when unknown or not a wallpaper. */
+	public static String wallpaperId() {
+		JsonObject bg = background;
+		if (bg == null || !bg.has("kind") || !"wallpaper".equals(bg.get("kind").getAsString()) || !bg.has("id")) return null;
+		return bg.get("id").getAsString();
+	}
+
 	/** The instance's background (kind, id, url, dim, blur); asked again every two seconds, so a change in the launcher follows. */
 	public static JsonObject background() {
 		if (available() && !backgroundAsking && System.currentTimeMillis() - backgroundAt > 2000) {

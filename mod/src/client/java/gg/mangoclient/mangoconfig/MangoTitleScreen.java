@@ -61,7 +61,7 @@ public class MangoTitleScreen extends UiScreen {
 	 * smaller and scaled; Minecraft's pixel font scaled like that blurs, so labels are only noted while drawing (in GUI pixels) and drawn
 	 * afterwards at the GUI scale, on whole pixels.
 	 */
-	private record Label(String text, float x, float y, float scale, int argb) {
+	private record Label(String text, float x, float y, float scale, int argb, float clipL, float clipR) {
 	}
 
 	private final List<Label> labels = new ArrayList<>();
@@ -103,7 +103,14 @@ public class MangoTitleScreen extends UiScreen {
 	private void label(String text, float x, float y, float wanted, int argb) {
 		int a = Math.round(((argb >>> 24) & 0xFF) * Math.max(0f, Math.min(1f, Ui.alpha)));
 		if (a < 8) return;
-		labels.add(new Label(text, x * zoom, y * zoom, crisp(wanted), (a << 24) | (argb & 0xFFFFFF)));
+		labels.add(new Label(text, x * zoom, y * zoom, crisp(wanted), (a << 24) | (argb & 0xFFFFFF), 0f, 0f));
+	}
+
+	/** A label shown only between canvas x {@code clipL} and {@code clipR}: too long for its place, it scrolls there, as vanilla's do. */
+	private void label(String text, float x, float y, float wanted, int argb, float clipL, float clipR) {
+		int a = Math.round(((argb >>> 24) & 0xFF) * Math.max(0f, Math.min(1f, Ui.alpha)));
+		if (a < 8) return;
+		labels.add(new Label(text, x * zoom, y * zoom, crisp(wanted), (a << 24) | (argb & 0xFFFFFF), clipL * zoom, clipR * zoom));
 	}
 
 	/** A text's width in canvas units, drawn for a place {@code wanted} times the GUI scale. */
@@ -281,18 +288,36 @@ public class MangoTitleScreen extends UiScreen {
 		for (Label l : labels) {
 			// on whole real pixels: the position rounded in real pixels, the font a whole number of them per pixel
 			int gui = Math.max(1, Compat.scaleFactor(MinecraftClient.getInstance().getWindow()));
+			float x = l.x();
+			boolean clip = l.clipR() > l.clipL();
+			if (clip) {
+				// back and forth over the part that does not fit, slowly (about 8 GUI pixels a second, eased), resting 2.5 s at each end
+				float excess = this.textRenderer.getWidth(l.text()) * l.scale() - (l.clipR() - l.clipL());
+				double travel = Math.max(1.5, excess / 8.0), rest = 2.5;
+				double cycle = 2 * (travel + rest);
+				double t = (System.currentTimeMillis() / 1000.0) % cycle;
+				double f;
+				if (t < rest) f = 0;
+				else if (t < rest + travel) f = (1 - Math.cos(Math.PI * (t - rest) / travel)) / 2;
+				else if (t < 2 * rest + travel) f = 1;
+				else f = (1 + Math.cos(Math.PI * (t - 2 * rest - travel) / travel)) / 2;
+				x -= (float) (f * excess);
+				ctx.enableScissor((int) Math.floor(l.clipL()), (int) Math.floor(l.y()) - 2, (int) Math.ceil(l.clipR()), (int) Math.ceil(l.y() + 9 * l.scale()) + 2);
+			}
 			Compat.push(ctx);
-			Compat.translate(ctx, Math.round(l.x() * gui) / (float) gui, Math.round(l.y() * gui) / (float) gui);
+			Compat.translate(ctx, Math.round(x * gui) / (float) gui, Math.round(l.y() * gui) / (float) gui);
 			Compat.scale(ctx, l.scale(), l.scale());
 			ctx.drawText(this.textRenderer, l.text(), 0, 0, l.argb(), false);
 			Compat.pop(ctx);
+			if (clip) ctx.disableScissor();
 		}
 	}
 
 	private void draw(DrawContext ctx, int mouseX, int mouseY) {
 		tickFrame();
 		hits.clear();
-		float fade = since(openedAt, 500f);
+		// no entry animation (it slid up and faded in each time): the screen is simply there
+		float fade = 1f;
 		Ui.alpha = fade;
 
 		// A soft vignette: darker at the sides, so the column reads over any panorama.
@@ -339,12 +364,18 @@ public class MangoTitleScreen extends UiScreen {
 		// under the bars at the top and the version line at the bottom.
 		float fit = Math.min(0.66f, (this.height - 2 * (BAR + EDGE + 6)) / (float) columnH);
 		float cx = this.width / 2f;
-		float slide = (1f - fade) * 10f;
-		float top = (this.height - columnH * fit) / 2f + slide;
+		float top = (this.height - columnH * fit) / 2f;
+		// the column's origin on a whole real pixel, and Ui told about the column's scale (Ui.zoom): its "one real pixel" lines
+		// (the buttons' outlines) were thinner than a pixel otherwise and partly vanished
+		float real = Ui.px();
+		cx = Math.round(cx * real) / real;
+		top = Math.round(top * real) / real;
 
 		Compat.push(ctx);
 		Compat.translate(ctx, cx, top);
 		Compat.scale(ctx, fit, fit);
+		float canvasZoom = Ui.zoom;
+		Ui.zoom = canvasZoom * fit;
 		// From here on, x is relative to the centre line and y to the column top.
 		float mx = (mouseX - cx) / fit;
 		float my = (mouseY - top) / fit;
@@ -388,6 +419,7 @@ public class MangoTitleScreen extends UiScreen {
 		drawSquare(ctx, "access", "access", BUTTON_W / 2f - BUTTON_H, y,
 			() -> mc.setScreen(new AccessibilityOptionsScreen(this, mc.options)), mx, my, cx, top, fit);
 
+		Ui.zoom = canvasZoom;
 		Compat.pop(ctx);
 	}
 
@@ -419,21 +451,23 @@ public class MangoTitleScreen extends UiScreen {
 		float k = fit * zoom;
 		float textW = canvasWidth(label, k) / fit;
 		float iconSize = 11, gap = 6;
-		// a small button whose label does not fit with room to spare: no icon; still too wide: the next smaller crisp size of the font
+		// the icon always stays (a half button in German, "Optionen", "Beenden", lost it before); a label too long for the rest scrolls
+		// back and forth in its place at the normal size, as vanilla's do (and the pause menu's)
 		float room = w - 12;
-		boolean withIcon = iconSize + gap + textW <= room;
-		if (!withIcon && textW > room) {
-			k = smaller(k);
-			textW = canvasWidth(label, k) / fit;
-		}
-		float contentW = (withIcon ? iconSize + gap : 0) + textW;
+		float avail = room - iconSize - gap;
+		boolean scroll = textW > avail;
+		float shown = Math.min(textW, avail);
+		boolean withIcon = true;
+		float contentW = (withIcon ? iconSize + gap : 0) + shown;
 		float ix = x + (w - contentW) / 2f;
 		float iy = y + (h - iconSize) / 2f;
 		int fg = entry.primary() ? Ui.ON_ACCENT : quit ? Ui.mix(Ui.TEXT, Ui.DANGER, e) : Ui.TEXT;
 		int iconColour = entry.primary() ? Ui.ON_ACCENT : quit ? Ui.mix(Ui.TEXT_2, Ui.DANGER, e) : Ui.mix(Ui.TEXT_2, Ui.TEXT, e);
 		if (withIcon) Ui.icon(ctx, entry.icon(), ix, iy, iconSize, iconColour);
 		float lx = withIcon ? ix + iconSize + gap : ix;
-		label(label, cx + lx * fit, top + (y + h / 2f) * fit - canvasHeight(k) / 2f, k, fg);
+		float ly = top + (y + h / 2f) * fit - canvasHeight(k) / 2f;
+		if (scroll) label(label, cx + lx * fit, ly, k, fg, cx + lx * fit, cx + (lx + avail) * fit);
+		else label(label, cx + lx * fit, ly, k, fg);
 
 		hits.add(new Hit(cx + x * fit, top + y * fit, w * fit, h * fit, entry.action()));
 	}

@@ -56,7 +56,6 @@ public class MinecraftClientMixin {
 	// a title screen further down this same method.
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen mangoconfig$homeScreen(Screen screen) {
-		if (!gg.mangoclient.mangoconfig.ClientTheme.titleScreen.get()) return screen;
 		if (screen instanceof TitleScreen || (screen == null && world == null)) return new gg.mangoclient.mangoconfig.MangoTitleScreen(); // the Java one: Minecraft's font (the page could only have ours)
 		return screen;
 	}

@@ -91,8 +91,19 @@ dependencies {
 
 
 // The web pages (title screen, and the in-game menu built by `npm run build:ingame` in ui/) live in mod/; both trees ship them.
-// The launcher look for vanilla's screens (src/compat/c2 mixins), where it is built and tested: 26.3.
-def extraMixins = compat == 'c2' ? ',\n\t\t"WidgetSkinMixin",\n\t\t"MinecraftAccessor",\n\t\t"ScreenScopeMixin",\n\t\t"MenuTextMixin",\n\t\t"MenuWidthMixin",\n\t\t"OptionListMixin",\n\t\t"OptionRowMixin",\n\t\t"OptionHeaderMixin",\n\t\t"CycleButtonAccessor",\n\t\t"SliderAccessor",\n\t\t"OptionsSubScreenAccessor",\n\t\t"SetScreenMixin"' : ''
+// The launcher look for vanilla's screens (src/compat/c2 mixins for 26.3, their 26.4 ports in src/compat/c3): the widget skin,
+// option rows, the pause menu's header and icons, the loading screen. Not for 26.1-26.2 (c1).
+// Also Loot Beams (LootBeamLevelMixin), written against 26.3's level renderer and feature phases.
+// One list per compat family, so a mixin that does not port to a later version can be left out there alone.
+def lookMixins = [
+	c2: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
+		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin',
+		'LootBeamLevelMixin'],
+	c3: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
+		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin',
+		'LootBeamLevelMixin'],
+]
+def extraMixins = (lookMixins[compat] ?: []).collect { ",\n\t\t\"${it}\"" }.join('')
 
 processClientResources {
 	inputs.property 'extraMixins', extraMixins
@@ -104,6 +115,13 @@ processClientResources {
 	if (compat != 'c3') {
 		from('../mod/src/main/resources') {
 			include 'assets/mangoconfig/web/menu/**'
+		}
+	}
+	// the loading screen's wallpapers (SplashMixin, 26.3+): the launcher's own, from assets/backgrounds
+	if (compat != 'c1') {
+		from('../assets/backgrounds') {
+			include '*.jpg', 'backgrounds.json'
+			into 'assets/mangoconfig/splash'
 		}
 	}
 }
