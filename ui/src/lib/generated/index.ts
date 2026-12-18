@@ -64,6 +64,7 @@ export type { JavaSourceName } from "./JavaSourceName";
 export type { Language } from "./Language";
 export type { Latest } from "./Latest";
 export type { LaunchLogEvent } from "./LaunchLogEvent";
+export type { LaunchNoticeEvent } from "./LaunchNoticeEvent";
 export type { LaunchProgressEvent } from "./LaunchProgressEvent";
 export type { LaunchResult } from "./LaunchResult";
 export type { LaunchState } from "./LaunchState";

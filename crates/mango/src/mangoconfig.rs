@@ -1,11 +1,11 @@
 //! MangoConfig jar injection (port of `src/main/mangoconfig.js`).
 //!
-//! The bundled jars are scanned from an injectable directory; the final bundle
-//! location is an open decision. Everything here is best effort: nothing
-//! returns an error to the launch path.
+//! Local jars are scanned from an injectable directory (dev checkout, `MANGO_BUNDLE_DIR`); the installers carry none,
+//! so jars also come from the download cache ([`crate::jars`]). Everything here is best effort: nothing returns an
+//! error to the launch path.
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -71,10 +71,12 @@ fn natural_cmp(a: &str, b: &str) -> Ordering {
     ca.len().cmp(&cb.len())
 }
 
-/// The jars shipped with the app: game version -> jar path.
+/// The MangoConfig builds this launcher can inject: jars on disk (game version -> jar path) and game versions whose jar
+/// is fetched on demand.
 #[derive(Debug, Clone, Default)]
 pub struct Bundle {
     jars: BTreeMap<String, PathBuf>,
+    remote: BTreeSet<String>,
 }
 
 impl Bundle {
@@ -91,21 +93,57 @@ impl Bundle {
                 }
             }
         }
-        Bundle { jars }
+        Bundle {
+            jars,
+            remote: BTreeSet::new(),
+        }
     }
 
+    /// Add the download cache: for each of `builds` (game version -> jar name of the current mod version) without a
+    /// local jar, the cached jar when it is there, else the version counts as downloadable. Local jars win; cached jars
+    /// of other mod versions are ignored.
+    #[must_use]
+    pub fn with_cache(mut self, cache_dir: &Path, builds: &BTreeMap<String, String>) -> Bundle {
+        for (mc, file) in builds {
+            if self.jars.contains_key(mc) {
+                continue;
+            }
+            let path = cache_dir.join(file);
+            if fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() > 0) {
+                self.jars.insert(mc.clone(), path);
+            } else {
+                self.remote.insert(mc.clone());
+            }
+        }
+        self
+    }
+
+    /// Use `jar` for `mc_version` (a jar just downloaded, or the copy already in the instance).
+    pub fn set_jar(&mut self, mc_version: &str, jar: PathBuf) {
+        self.remote.remove(mc_version);
+        self.jars.insert(mc_version.to_string(), jar);
+    }
+
+    /// The jar on disk for this version (none while it still has to be downloaded).
     pub fn jar_for(&self, mc_version: &str) -> Option<&Path> {
         self.jars.get(mc_version).map(PathBuf::as_path)
     }
 
+    /// A build exists, on disk or to download.
     pub fn has_build_for(&self, mc_version: &str) -> bool {
-        self.jars.contains_key(mc_version)
+        self.jars.contains_key(mc_version) || self.remote.contains(mc_version)
+    }
+
+    /// The build for this version has to be downloaded first.
+    pub fn needs_download(&self, mc_version: &str) -> bool {
+        !self.jars.contains_key(mc_version) && self.remote.contains(mc_version)
     }
 
     /// Game versions with a build, numeric-aware ascending.
     pub fn game_versions(&self) -> Vec<String> {
-        let mut v: Vec<String> = self.jars.keys().cloned().collect();
+        let mut v: Vec<String> = self.jars.keys().chain(&self.remote).cloned().collect();
         v.sort_by(|a, b| natural_cmp(a, b));
+        v.dedup();
         v
     }
 }
@@ -216,6 +254,18 @@ pub fn ensure_with_log(
     bundle_dir: &Path,
     on_log: &dyn Fn(&str),
 ) -> Outcome {
+    ensure_from(paths, profile, config, &Bundle::scan(bundle_dir), on_log)
+}
+
+/// [`ensure_with_log`] with an already assembled bundle (local jars plus the download cache). A version whose jar is
+/// not on disk counts as unsupported here: the caller downloads it first.
+pub fn ensure_from(
+    paths: &Paths,
+    profile: &Profile,
+    config: &Config,
+    bundle: &Bundle,
+    on_log: &dyn Fn(&str),
+) -> Outcome {
     let Some(dir) = mods_dir(paths, profile) else {
         return Outcome::Failed {
             error: "invalid profile id".into(),
@@ -230,7 +280,6 @@ pub fn ensure_with_log(
         return Outcome::Disabled { removed };
     }
 
-    let bundle = Bundle::scan(bundle_dir);
     let source = match bundle.jar_for(&profile.mc_version) {
         Some(s) if loader_ok(profile.loader) => s,
         _ => {

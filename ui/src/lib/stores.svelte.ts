@@ -389,6 +389,7 @@ export async function init(api: Api = defaultApi): Promise<void> {
     listenDropped(api, (e) => { for (const h of eventHooks.dropped) h(e.paths); }),
     api.listen('launch:progress', applyProgress),
     api.listen('launch:log', (e) => pushLog(e.profileId, e.line, e.level)),
+    api.listen('launch:notice', (e) => { if (hasKey('en', `notice.${e.code}`)) toast(t(`notice.${e.code}` as Key), 'info', 7000); }),
     api.listen('install:progress', applyInstallProgress),
     api.listen('servers:pinged', applyPinged),
     api.listen('update:status', (u) => { updates.status = u; }),

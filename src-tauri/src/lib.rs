@@ -1157,9 +1157,10 @@ pub fn run() {
                 strict_paths: true,
                 ..ServiceOptions::default()
             };
-            // Packaged builds ship the MangoConfig jars as the `mangoconfig`
-            // resource; MANGO_BUNDLE_DIR still wins, the dev checkout is the
-            // fallback.
+            // Installers carry no MangoConfig jars (the launcher fetches the one a
+            // profile needs from its own release, see mango_mango::jars); a
+            // `mangoconfig` resource folder, MANGO_BUNDLE_DIR or the dev checkout
+            // still provide local jars, which win over the download cache.
             if let Ok(dir) = app.path().resource_dir() {
                 opts = opts.with_resource_dir(&dir);
             }

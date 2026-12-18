@@ -6,6 +6,7 @@ import type { FilesDroppedEvent } from "./FilesDroppedEvent";
 import type { InstallProgressEvent } from "./InstallProgressEvent";
 import type { JavaProgressEvent } from "./JavaProgressEvent";
 import type { LaunchLogEvent } from "./LaunchLogEvent";
+import type { LaunchNoticeEvent } from "./LaunchNoticeEvent";
 import type { LaunchProgressEvent } from "./LaunchProgressEvent";
 import type { LaunchStateEvent } from "./LaunchStateEvent";
 import type { PanoramaReadyEvent } from "./PanoramaReadyEvent";
@@ -19,6 +20,7 @@ export type EventMap = {
   "launch:state": LaunchStateEvent;
   "launch:progress": LaunchProgressEvent;
   "launch:log": LaunchLogEvent;
+  "launch:notice": LaunchNoticeEvent;
   "install:progress": InstallProgressEvent;
   "servers:pinged": ServerStatus;
   "update:status": UpdateStatus;

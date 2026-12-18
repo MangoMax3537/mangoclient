@@ -17,6 +17,8 @@ pub enum ProgressPhase {
     Modpack,
     /// Chromium for MangoConfig's in-game menu (first launch only, about 120 MB).
     Chromium,
+    /// The MangoConfig jar for this Minecraft version (fetched once from the launcher's release, then cached).
+    Mangoconfig,
     Done,
 }
 
@@ -51,6 +53,16 @@ pub struct LaunchLogEvent {
     pub profile_id: String,
     pub line: String,
     pub level: LogLevelName,
+}
+
+/// Something the player should know about a launch that went on anyway. `code` is stable; the UI shows it localized
+/// (`notice.<code>`), never a raw error. `mangoconfig_unavailable`: the MangoConfig jar could not be fetched or
+/// verified, the game starts without it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchNoticeEvent {
+    pub profile_id: String,
+    pub code: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -118,6 +130,7 @@ pub enum Event {
     LaunchState(LaunchStateEvent),
     LaunchProgress(LaunchProgressEvent),
     LaunchLog(LaunchLogEvent),
+    LaunchNotice(LaunchNoticeEvent),
     InstallProgress(InstallProgressEvent),
     ServersPinged(ServerStatus),
     UpdateStatus(UpdateStatus),
@@ -138,6 +151,7 @@ impl Event {
             Event::LaunchState(_) => "launch:state",
             Event::LaunchProgress(_) => "launch:progress",
             Event::LaunchLog(_) => "launch:log",
+            Event::LaunchNotice(_) => "launch:notice",
             Event::InstallProgress(_) => "install:progress",
             Event::ServersPinged(_) => "servers:pinged",
             Event::UpdateStatus(_) => "update:status",
@@ -158,6 +172,7 @@ impl Event {
             Event::LaunchState(e) => serde_json::to_value(e),
             Event::LaunchProgress(e) => serde_json::to_value(e),
             Event::LaunchLog(e) => serde_json::to_value(e),
+            Event::LaunchNotice(e) => serde_json::to_value(e),
             Event::InstallProgress(e) => serde_json::to_value(e),
             Event::ServersPinged(e) => serde_json::to_value(e),
             Event::UpdateStatus(e) => serde_json::to_value(e),

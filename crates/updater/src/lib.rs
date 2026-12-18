@@ -26,7 +26,10 @@ pub use platform::Platform;
 pub use platform_install::{PlatformInstaller, ProcessSpawner, QuitFn, Spawner, Target};
 pub use state::{DisabledReason, UpdateState, UpdateStatus};
 pub use updater::{is_newer, Updater, UpdaterConfig, RECHECK_INTERVAL};
-pub use verify::{update_message, verify_bytes, verify_update_or_delete, UPDATE_PUBLIC_KEY_B64};
+pub use verify::{
+    mangoconfig_message, update_message, verify_bytes, verify_update_or_delete,
+    UPDATE_PUBLIC_KEY_B64,
+};
 
 #[cfg(test)]
 mod tests;

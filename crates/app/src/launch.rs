@@ -2,7 +2,9 @@
 //! playtime bookkeeping and adoption of sessions that outlived the launcher.
 
 use crate::error::{AppError, Res};
-use crate::events::{Event, LaunchLogEvent, LaunchProgressEvent, LogLevelName, ProgressPhase};
+use crate::events::{
+    Event, LaunchLogEvent, LaunchNoticeEvent, LaunchProgressEvent, LogLevelName, ProgressPhase,
+};
 use crate::service::{lock, now_ms, AppService, Inner};
 use crate::types::{LaunchResult, LaunchState};
 use mango_content::{ContentError, ModrinthLookup, PerfOptions, ResolvedFile};
@@ -135,13 +137,9 @@ impl AppService {
         // here, before anything is downloaded.
         let creds = self.launch_credentials(&account_uuid).await?;
         let mut profile = profile;
-        let bundle_dir = inner.opts.bundle_dir.clone();
+        let mut bundle = inner.bundle();
         // Vanilla switches to Fabric when MangoConfig can be injected.
-        if mangoconfig::should_switch_vanilla_to_fabric(
-            &profile,
-            &config,
-            &Bundle::scan(&bundle_dir),
-        ) {
+        if mangoconfig::should_switch_vanilla_to_fabric(&profile, &config, &bundle) {
             log("Switching vanilla profile to Fabric for MangoConfig");
             let updated = inner.with_store(|s| {
                 s.update_profile(&id, &json!({"loader": "fabric", "loaderVersion": ""}))
@@ -152,9 +150,16 @@ impl AppService {
             }
         }
 
-        // Neither of these ever blocks a launch.
-        let outcome =
-            mangoconfig::ensure_with_log(paths, &profile, &config, &bundle_dir, &|l| log(l));
+        // Neither of these ever blocks a launch. The installers carry no MangoConfig jars: the one for this version is
+        // fetched once from the launcher's own release (signed manifest, SHA-512 + size) and cached; a failure only
+        // means the game starts without it.
+        if mangoconfig::enabled_for(&profile, &config)
+            && mangoconfig::supports(&profile, &bundle)
+            && bundle.needs_download(&profile.mc_version)
+        {
+            self.fetch_mangoconfig(&profile, &mut bundle, &log).await;
+        }
+        let outcome = mangoconfig::ensure_from(paths, &profile, &config, &bundle, &|l| log(l));
         log(&format!("MangoConfig: {outcome:?}"));
         // MangoConfig's in-game menu as the launcher's own page, when Chromium is in the data folder (see mangoconfig::chromium_arg)
         let chromium_arg = if config.chromium_menu {
@@ -457,6 +462,79 @@ impl AppService {
                 }
                 None => {
                     let _ = inner.patch_profile(&id, &json!({"session": null}));
+                }
+            }
+        }
+    }
+}
+
+impl AppService {
+    /// Downloads (or takes from the cache) the MangoConfig jar for the profile's version into `bundle`. Never fails:
+    /// without it, the copy already in the instance (an earlier download) is kept, else the game starts without
+    /// MangoConfig and the player gets a localized notice.
+    async fn fetch_mangoconfig(
+        &self,
+        profile: &Profile,
+        bundle: &mut Bundle,
+        log: &(dyn Fn(&str) + Sync),
+    ) {
+        let inner = &self.inner;
+        let Some(remote) = inner.opts.mangoconfig_remote.as_ref() else {
+            return;
+        };
+        let mc = profile.mc_version.as_str();
+        log(&format!(
+            "MangoConfig: downloading the build for Minecraft {mc}"
+        ));
+        let progress_inner = Arc::clone(inner);
+        let progress_id = profile.id.clone();
+        let progress: mango_net::ProgressFn = Arc::new(move |done, total| {
+            emit_progress(
+                &progress_inner,
+                &progress_id,
+                ProgressPhase::Mangoconfig,
+                done,
+                total,
+                "MangoConfig",
+                total > 0 && done >= total,
+            );
+        });
+        let cache = inner.paths.mangoconfig_cache();
+        match mango_mango::jars::fetch(
+            remote,
+            &inner.mangoconfig_manifests,
+            &cache,
+            mc,
+            Some(progress),
+        )
+        .await
+        {
+            Ok(jar) => bundle.set_jar(mc, jar),
+            Err(e) => {
+                tracing::warn!("MangoConfig download failed: {e}");
+                log(&format!(
+                    "MangoConfig: not available ({}); starting without it",
+                    e.code()
+                ));
+                let in_instance = remote.file_for(mc).and_then(|file| {
+                    let jar = inner
+                        .paths
+                        .instance_dir(&profile.id)
+                        .ok()?
+                        .join("mods")
+                        .join(file);
+                    std::fs::metadata(&jar)
+                        .is_ok_and(|m| m.is_file() && m.len() > 0)
+                        .then_some(jar)
+                });
+                if let Some(jar) = in_instance {
+                    log("MangoConfig: keeping the copy already in this profile");
+                    bundle.set_jar(mc, jar);
+                } else {
+                    inner.emit(Event::LaunchNotice(LaunchNoticeEvent {
+                        profile_id: profile.id.clone(),
+                        code: "mangoconfig_unavailable".to_string(),
+                    }));
                 }
             }
         }

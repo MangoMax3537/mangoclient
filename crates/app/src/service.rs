@@ -29,8 +29,12 @@ pub const DEFAULT_UPDATE_URL: &str =
 /// Everything that points outside the data dir, injectable for tests.
 #[derive(Debug, Clone)]
 pub struct ServiceOptions {
-    /// Directory holding the bundled `MangoConfig-*.jar` files.
+    /// Directory holding local `MangoConfig-*.jar` files (dev checkout, `MANGO_BUNDLE_DIR`); they win over the
+    /// download cache.
     pub bundle_dir: PathBuf,
+    /// Where missing MangoConfig jars are fetched from (the launcher's own GitHub release). `None` = local jars only
+    /// (the default in unit tests, so no test reaches GitHub).
+    pub mangoconfig_remote: Option<mango_mango::jars::Remote>,
     pub manifest_url: String,
     pub loader_endpoints: mango_loaders::Endpoints,
     pub app_version: String,
@@ -103,6 +107,8 @@ impl Default for ServiceOptions {
         let intern_base = mango_mango::intern::base_from_env();
         ServiceOptions {
             bundle_dir: resolve_bundle_dir(std::env::var_os("MANGO_BUNDLE_DIR"), None),
+            mangoconfig_remote: (!cfg!(test))
+                .then(|| mango_mango::jars::Remote::release(env!("CARGO_PKG_VERSION"))),
             manifest_url: VERSION_MANIFEST_URL.to_string(),
             loader_endpoints: mango_loaders::Endpoints::default(),
             app_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -257,6 +263,8 @@ pub(crate) struct Inner {
     pub skin_flights: Mutex<HashMap<String, Arc<crate::skins::SkinFlight>>>,
     /// Serializes panorama-pool extraction runs.
     pub pool_busy: Mutex<bool>,
+    /// The verified `mangoconfig.json` of this launcher's release, reused for a few minutes (see `mango_mango::jars`).
+    pub mangoconfig_manifests: mango_mango::jars::ManifestCache,
 }
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -297,9 +305,13 @@ impl Inner {
         self.with_store(|s| crate::types::view_of(&s.paths, p, &s.config, &bundle))
     }
 
-    /// The bundled MangoConfig jars.
+    /// The MangoConfig builds: local jars first, then the download cache and what can still be downloaded.
     pub(crate) fn bundle(&self) -> mango_mango::mangoconfig::Bundle {
-        mango_mango::mangoconfig::Bundle::scan(&self.opts.bundle_dir)
+        let local = mango_mango::mangoconfig::Bundle::scan(&self.opts.bundle_dir);
+        match &self.opts.mangoconfig_remote {
+            Some(remote) => local.with_cache(&self.paths.mangoconfig_cache(), &remote.builds),
+            None => local,
+        }
     }
 }
 
@@ -367,6 +379,7 @@ impl AppService {
                 skin_gate: Mutex::new(()),
                 skin_flights: Mutex::new(HashMap::new()),
                 pool_busy: Mutex::new(false),
+                mangoconfig_manifests: mango_mango::jars::ManifestCache::default(),
             }),
         };
         // Migrates legacy plaintext tokens into envelopes and scrubs them.

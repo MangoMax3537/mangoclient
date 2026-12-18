@@ -10,8 +10,13 @@ Files
                                manifest -> DRAFT GitHub release. Publishing is manual.
 scripts/check-jars.mjs         Asserts the 14 MangoConfig jars in bundle/mangoconfig match
                                mod_version in mod/gradle.properties (run by CI and release).
+scripts/make-mangoconfig-manifest.mjs
+                               Copies the jars under their release asset names
+                               (MangoConfig-<ver>-mc<mc>.jar, GitHub rewrites "+") and writes
+                               mangoconfig.json (modVersion, per jar mc/file/asset/size/sha512).
 crates/updater/examples/       keygen.rs (key pair / sign one file), make_manifest.rs
-                               (sign all artifacts + write latest.json, used by release.yml).
+                               (sign all artifacts + write latest.json, used by release.yml),
+                               sign_mangoconfig.rs (mangoconfig.json.sig, used by release.yml).
 
 Releasing
 ---------
@@ -30,12 +35,21 @@ MangoClient_<ver>_aarch64.app.zip / _x64.app.zip   (update payload for macOS)
 MangoClient_<ver>_amd64.AppImage       (update payload for Linux)
 MangoClient_<ver>_amd64.deb            (no self-update; apt/dpkg users reinstall)
 latest.json, SHA256SUMS.txt
+mangoconfig.json, mangoconfig.json.sig, MangoConfig-<modver>-mc<mc>.jar (one per Minecraft
+  version). The installers carry no MangoConfig jars: the launcher fetches
+  releases/download/v<its own version>/mangoconfig.json + .sig, checks the Ed25519 signature
+  over "mango-mangoconfig-v1|<version>|<sha256 of mangoconfig.json>" with the update key, then
+  downloads the one jar a profile needs (SHA-512 + size) into <data>/mangoconfig/. A failure
+  only means that game starts without MangoConfig. So the release must be published (not
+  only a draft) before users of that version get MangoConfig, and the workspace version in
+  Cargo.toml must equal the tag (the prepare job checks it).
 latest.json keys: windows-x86_64, darwin-aarch64, darwin-x86_64, linux-x86_64-appimage.
 
 Secrets (GitHub repository secrets; every one is optional)
 ----------------------------------------------------------
-UPDATE_PRIVATE_KEY        Base64 Ed25519 seed (32 bytes). Without it no latest.json is
-                          produced and in-app updates stay off. Never printed, masked.
+UPDATE_PRIVATE_KEY        Base64 Ed25519 seed (32 bytes). Without it no latest.json and no
+                          mangoconfig.json.sig are produced: in-app updates stay off and the
+                          launcher cannot download MangoConfig. Never printed, masked.
 WINDOWS_CERTIFICATE       Base64 of the Authenticode .pfx.        } both needed, else
 WINDOWS_CERTIFICATE_PASSWORD                                      } Windows is unsigned
 APPLE_CERTIFICATE         Base64 of the Developer ID Application .p12.  } all three needed

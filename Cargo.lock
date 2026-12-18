@@ -1656,15 +1656,20 @@ dependencies = [
 name = "mango-mango"
 version = "2.5.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
+ "ed25519-dalek",
  "flate2",
+ "hex",
  "mango-archive",
  "mango-core",
  "mango-net",
+ "mango-updater",
  "regex",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "tar",
  "tempfile",
  "thiserror",

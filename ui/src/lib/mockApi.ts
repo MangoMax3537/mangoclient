@@ -165,7 +165,7 @@ export function createMockApi(opts: MockOptions = {}): MockApi {
   const running = new Set<string>(opts.running && profiles[0] ? [profiles[0].id] : []);
   const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
   const listeners: { [K in keyof ApiEvents]: Set<(p: ApiEvents[K]) => void> } = {
-    'launch:state': new Set(), 'launch:progress': new Set(), 'launch:log': new Set(), 'install:progress': new Set(),
+    'launch:state': new Set(), 'launch:progress': new Set(), 'launch:log': new Set(), 'launch:notice': new Set(), 'install:progress': new Set(),
     'servers:pinged': new Set(), 'update:status': new Set(), 'content:changed': new Set(), 'accounts:changed': new Set(),
     'blocks:status': new Set(), 'panorama:ready': new Set(), 'files:dropped': new Set(), 'skin:updated': new Set(), 'java:progress': new Set(), 'window:state': new Set(),
   };

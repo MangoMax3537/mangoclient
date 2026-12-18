@@ -51,6 +51,8 @@ mod tests;
 #[cfg(test)]
 mod tests_legacy;
 #[cfg(test)]
+mod tests_mangoconfig;
+#[cfg(test)]
 mod tests_p10;
 #[cfg(test)]
 mod tests_p11;
@@ -81,8 +83,9 @@ pub use crash::{Confidence, CrashCause, CrashReport};
 pub use error::{AppError, Res};
 pub use events::{
     AccountsChangedEvent, ContentChangedEvent, Event, EventSink, FilesDroppedEvent,
-    InstallProgressEvent, JavaProgressEvent, LaunchLogEvent, LaunchProgressEvent, LaunchStateEvent,
-    LogLevelName, PanoramaReadyEvent, ProgressPhase, SkinUpdatedEvent, WindowStateEvent,
+    InstallProgressEvent, JavaProgressEvent, LaunchLogEvent, LaunchNoticeEvent,
+    LaunchProgressEvent, LaunchStateEvent, LogLevelName, PanoramaReadyEvent, ProgressPhase,
+    SkinUpdatedEvent, WindowStateEvent,
 };
 pub use export::ExportFormat;
 pub use host::{

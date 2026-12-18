@@ -46,6 +46,17 @@ pub fn update_message(version: &str, platform_key: &str, sha256_hex: &str) -> Ve
     .into_bytes()
 }
 
+/// The exact message the publisher signs for a release's `mangoconfig.json` (the on-demand MangoConfig jars): binds the
+/// launcher version the manifest belongs to and the SHA-256 of its exact bytes, so a manifest of another release (or an
+/// update installer signature) can never stand in for it. Same key as the updates.
+pub fn mangoconfig_message(launcher_version: &str, manifest_sha256_hex: &str) -> Vec<u8> {
+    format!(
+        "mango-mangoconfig-v1|{launcher_version}|{}",
+        manifest_sha256_hex.to_ascii_lowercase()
+    )
+    .into_bytes()
+}
+
 /// Verify the signature over [`update_message`] using the SHA-256 of the file
 /// on disk; on any failure the file is deleted before returning.
 pub async fn verify_update_or_delete(

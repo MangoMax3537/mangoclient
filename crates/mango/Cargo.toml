@@ -8,12 +8,15 @@ license.workspace = true
 mango-net = { path = "../net" }
 mango-core = { path = "../core" }
 mango-archive = { path = "../archive" }
+mango-updater = { path = "../updater" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 reqwest.workspace = true
 regex.workspace = true
+sha2.workspace = true
+hex.workspace = true
 uuid.workspace = true
 url = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
@@ -22,6 +25,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 tempfile.workspace = true
 tar.workspace = true
 flate2.workspace = true
+ed25519-dalek = "2"
+base64 = "0.22"
 
 [lints]
 workspace = true

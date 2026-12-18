@@ -109,6 +109,11 @@ impl Paths {
     pub fn asset_resources(&self) -> PathBuf {
         self.assets().join("resources")
     }
+    /// MangoConfig jars fetched on demand from the launcher's own release (`mangoconfig/`); only the current mod
+    /// version's jars are kept.
+    pub fn mangoconfig_cache(&self) -> PathBuf {
+        self.root.join("mangoconfig")
+    }
     /// Chromium (CEF, CinemaMod's java-cef build) for MangoConfig's in-game menu: `chromium/<platform>`, e.g. `chromium/linux_amd64`.
     pub fn chromium(&self) -> PathBuf {
         self.root.join("chromium").join(Self::chromium_platform())

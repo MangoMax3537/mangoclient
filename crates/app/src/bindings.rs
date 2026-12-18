@@ -26,6 +26,7 @@ pub fn event_signatures(cfg: &Config) -> Vec<(&'static str, String)> {
         e::<LaunchStateEvent>("launch:state", cfg),
         e::<LaunchProgressEvent>("launch:progress", cfg),
         e::<LaunchLogEvent>("launch:log", cfg),
+        e::<LaunchNoticeEvent>("launch:notice", cfg),
         e::<InstallProgressEvent>("install:progress", cfg),
         e::<ServerStatus>("servers:pinged", cfg),
         e::<UpdateStatus>("update:status", cfg),
@@ -101,6 +102,7 @@ fn export_roots(cfg: &Config) -> Result<(), ts_rs::ExportError> {
         LaunchStateEvent,
         LaunchProgressEvent,
         LaunchLogEvent,
+        LaunchNoticeEvent,
         InstallProgressEvent,
         ContentChangedEvent,
         AccountsChangedEvent,
@@ -369,6 +371,7 @@ mod tests {
                 Event::LaunchState(_)
                 | Event::LaunchProgress(_)
                 | Event::LaunchLog(_)
+                | Event::LaunchNotice(_)
                 | Event::InstallProgress(_)
                 | Event::ServersPinged(_)
                 | Event::UpdateStatus(_)
@@ -398,6 +401,10 @@ mod tests {
                 profile_id: String::new(),
                 line: String::new(),
                 level: LogLevelName::Info,
+            }),
+            Event::LaunchNotice(LaunchNoticeEvent {
+                profile_id: String::new(),
+                code: String::new(),
             }),
             Event::InstallProgress(InstallProgressEvent {
                 profile_id: String::new(),

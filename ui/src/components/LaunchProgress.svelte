@@ -8,7 +8,7 @@
   const frac = $derived(stageProgress(info));
   const pct = $derived(Math.round(frac * 100));
   const sub = $derived(
-    info.state === 'downloading' && info.progress && info.progress.phase !== 'done'
+    info.progress && info.progress.phase !== 'done' && (info.state === 'downloading' || ((info.progress.phase === 'mangoconfig' || info.progress.phase === 'chromium') && info.progress.done < info.progress.total))
       ? `${t(`phase.${info.progress.phase}` as Key)} ${info.progress.done}/${info.progress.total}`
       : '',
   );

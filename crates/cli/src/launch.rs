@@ -303,26 +303,47 @@ pub async fn run(paths: &Paths, args: Args) -> Res<()> {
         loader_str(profile.loader)
     );
 
-    let bundle_path = bundle_dir();
+    // Local jars win; the rest come from the launcher release's download (cached in the data folder).
+    let remote = mango_mango::jars::Remote::release(env!("CARGO_PKG_VERSION"));
+    let mut bundle =
+        Bundle::scan(&bundle_dir()).with_cache(&paths.mangoconfig_cache(), &remote.builds);
     // Vanilla auto-switches to Fabric in the legacy launcher; opt-in here so a
     // vanilla profile can be verified as vanilla.
-    if opts.auto_fabric {
-        let bundle = Bundle::scan(&bundle_path);
-        if mangoconfig::should_switch_vanilla_to_fabric(&profile, &config, &bundle) {
-            println!("Switching vanilla profile to Fabric for MangoConfig");
-            store
-                .update_profile(
-                    &profile.id,
-                    &json!({"loader": "fabric", "loaderVersion": ""}),
-                )
-                .map_err(fail("switching to Fabric"))?;
-            profile = find_profile(&store, &profile.id)?.clone();
-        }
+    if opts.auto_fabric && mangoconfig::should_switch_vanilla_to_fabric(&profile, &config, &bundle)
+    {
+        println!("Switching vanilla profile to Fabric for MangoConfig");
+        store
+            .update_profile(
+                &profile.id,
+                &json!({"loader": "fabric", "loaderVersion": ""}),
+            )
+            .map_err(fail("switching to Fabric"))?;
+        profile = find_profile(&store, &profile.id)?.clone();
     }
 
     // MangoConfig and the performance mods never throw or block a launch.
-    let outcome =
-        mangoconfig::ensure_with_log(paths, &profile, &config, &bundle_path, &|l| println!("{l}"));
+    if mangoconfig::enabled_for(&profile, &config)
+        && mangoconfig::supports(&profile, &bundle)
+        && bundle.needs_download(&profile.mc_version)
+    {
+        println!(
+            "MangoConfig: downloading the build for Minecraft {}",
+            profile.mc_version
+        );
+        match mango_mango::jars::fetch(
+            &remote,
+            &mango_mango::jars::ManifestCache::default(),
+            &paths.mangoconfig_cache(),
+            &profile.mc_version,
+            None,
+        )
+        .await
+        {
+            Ok(jar) => bundle.set_jar(&profile.mc_version, jar),
+            Err(e) => println!("MangoConfig: not available ({}): {e}", e.code()),
+        }
+    }
+    let outcome = mangoconfig::ensure_from(paths, &profile, &config, &bundle, &|l| println!("{l}"));
     println!("MangoConfig: {outcome:?}");
     if opts.perf_mods {
         let lookup = ModrinthPerf(mango_modrinth::Client::with_base(mango_modrinth::API));

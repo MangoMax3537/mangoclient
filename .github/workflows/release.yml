@@ -1,7 +1,8 @@
 # Release pipeline. Tag `v*` (or run manually) builds unsigned-by-default
 # installers for Windows, macOS (arm64 + x64) and Linux, signs the update
-# artifacts with Ed25519, writes latest.json and uploads everything to a DRAFT
-# GitHub release. Publishing the draft is a deliberate manual step.
+# artifacts with Ed25519, writes latest.json, adds the MangoConfig jars with a
+# signed mangoconfig.json (the launcher downloads them on demand) and uploads
+# everything to a DRAFT GitHub release. Publishing the draft is a deliberate manual step.
 #
 # Every secret is optional. Without code-signing secrets the installers are
 # unsigned (SmartScreen/Gatekeeper will warn); without UPDATE_PRIVATE_KEY no
@@ -52,6 +53,12 @@ jobs:
           conf="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           if [ "v${conf}" != "${RELEASE_TAG}" ]; then
             echo "Tag ${RELEASE_TAG} does not match tauri.conf.json version ${conf}" >&2
+            exit 1
+          fi
+          # The launcher fetches MangoConfig from the release of its own version (CARGO_PKG_VERSION of the workspace).
+          cargo_v="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          if [ "${cargo_v}" != "${conf}" ]; then
+            echo "Cargo.toml workspace version ${cargo_v} does not match tauri.conf.json version ${conf}" >&2
             exit 1
           fi
           echo "version=${conf}" >> "$GITHUB_OUTPUT"
@@ -292,11 +299,10 @@ jobs:
           pattern: bundle-*
           path: collected
           merge-multiple: true
-      - name: Checksums
-        working-directory: collected
-        run: |
-          ls -l
-          sha256sum -- * > SHA256SUMS.txt
+      # The installers carry no MangoConfig jars: the launcher fetches the one a profile needs from this release
+      # (mangoconfig.json + .sig, verified with the update key, then the jar by SHA-512 and size).
+      - name: MangoConfig jars and mangoconfig.json
+        run: node scripts/make-mangoconfig-manifest.mjs bundle/mangoconfig collected
       # 1.3.x (Electron) installs update themselves to this release through these feeds (AppImage, Windows NSIS).
       - name: Feeds for 1.3.x updaters (latest-linux.yml, latest.yml)
         env:
@@ -318,9 +324,25 @@ jobs:
             "${VERSION}" "https://github.com/${REPO}/releases/download/${RELEASE_TAG}" \
             collected "${RUNNER_TEMP}/notes.txt" > collected/latest.json
           cat collected/latest.json
+      - name: Sign mangoconfig.json (Ed25519)
+        if: env.HAS_UPDATE_KEY == 'true'
+        env:
+          MANGO_UPDATE_PRIVATE_KEY: ${{ secrets.UPDATE_PRIVATE_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          echo "::add-mask::${MANGO_UPDATE_PRIVATE_KEY}"
+          # signs `mango-mangoconfig-v1|<version>|<sha256 of mangoconfig.json>` with the update key
+          cargo run --quiet --release -p mango-updater --example sign_mangoconfig -- \
+            "${VERSION}" collected/mangoconfig.json > collected/mangoconfig.json.sig
+          test -s collected/mangoconfig.json.sig
       - name: No update key
         if: env.HAS_UPDATE_KEY != 'true'
-        run: echo "::warning::UPDATE_PRIVATE_KEY is not set, so latest.json was NOT produced and in-app updates will not work for this release."
+        run: echo "::warning::UPDATE_PRIVATE_KEY is not set, so latest.json and mangoconfig.json.sig were NOT produced; in-app updates and the MangoConfig download will not work for this release."
+      - name: Checksums
+        working-directory: collected
+        run: |
+          ls -l
+          sha256sum -- * > SHA256SUMS.txt
       # Everything the release needs (bundles, SHA256SUMS.txt, signed latest.json) is kept with the run, so a failing
       # release step (missing token rights, rulesets) never loses a finished, signed build.
       - name: Keep the release files with the run
