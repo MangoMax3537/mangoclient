@@ -223,6 +223,8 @@ public final class Compat {
 	public static void titlePanorama(DrawContext ctx, float delta) {
 		// the menu background's fills are batched and would land on top of the panorama: drawn now, under it
 		ctx.draw();
+		// and its depth cleared: vanilla draws the panorama first, on an empty depth buffer; over the background it failed the depth test
+		com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, net.minecraft.client.MinecraftClient.IS_SYSTEM_MAC);
 		if (panorama == null) panorama = new net.minecraft.client.gui.RotatingCubeMapRenderer(net.minecraft.client.gui.screen.TitleScreen.PANORAMA_CUBE_MAP);
 		panorama.render(delta, 1f);
 	}
