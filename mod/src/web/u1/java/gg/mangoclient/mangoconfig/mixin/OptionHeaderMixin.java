@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** A section heading of vanilla's option screens on the left, like the launcher's settings sections. 1.21.11. */
 @Mixin(targets = "net.minecraft.client.gui.widget.OptionListWidget$Header")
-public abstract class OptionHeaderMixin implements gg.mangoclient.mangoconfig.web.VanillaOptions.HeaderView {
+public abstract class OptionHeaderMixin {
 	@Shadow
 	@Final
 	private Screen parent;
@@ -22,11 +22,6 @@ public abstract class OptionHeaderMixin implements gg.mangoclient.mangoconfig.we
 	@Shadow
 	@Final
 	private TextWidget title;
-
-	@Override
-	public net.minecraft.text.Text mangoconfig$title() {
-		return title.getMessage();
-	}
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void mangoconfig$sectionHeading(DrawContext ctx, int mouseX, int mouseY, boolean hovered, float delta, CallbackInfo ci) {

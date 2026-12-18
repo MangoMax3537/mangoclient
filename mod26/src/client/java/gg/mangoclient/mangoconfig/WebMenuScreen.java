@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gg.mangoclient.mangoconfig.web.ChromiumView;
-import gg.mangoclient.mangoconfig.web.VanillaOptions;
 import gg.mangoclient.mangoconfig.web.WebTexture;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -115,28 +114,6 @@ public class WebMenuScreen extends UiScreen {
 		return open(null);
 	}
 
-	/**
-	 * Minecraft's own options as the launcher-style options page (VanillaOptions), going back to {@code back}; null without
-	 * Chromium (vanilla's screen shows then, with the Java row look).
-	 */
-	public static Screen openSettings(Screen back) {
-		Screen s = open(back);
-		if (!(s instanceof WebMenuScreen)) return null;
-		// the options button always lands on the options overview, and does not become the tab the menu reopens on (its key); kept
-		// across a vanilla screen opened from the options and back
-		if (tabBefore < 0) tabBefore = category;
-		category = MangoConfig.categories().size();
-		settingsSeq++;
-		return s;
-	}
-
-	/** Opened by the options button: the tab the menu had before, put back when it closes still on the options. -1: not so. */
-	private static int tabBefore = -1;
-	/** Counts the options-button openings: the page goes back to the options overview on each (Vanilla.svelte). */
-	private static int settingsSeq;
-
-	/** Vanilla's options were read for this screen (they are read when their page is first shown). */
-	private boolean vanillaRead;
 
 
 	/**
@@ -292,10 +269,8 @@ public class WebMenuScreen extends UiScreen {
 		if (bg == null) s.add("background", com.google.gson.JsonNull.INSTANCE);
 		else s.add("background", bg);
 		List<Category> all = MangoConfig.categories();
-		boolean vanilla = VanillaOptions.available();
-		category = Math.max(0, Math.min(all.size() - (vanilla ? 0 : 1), category));
+		category = Math.max(0, Math.min(all.size() - 1, category));
 		s.addProperty("category", category);
-		s.addProperty("settingsSeq", settingsSeq);
 		JsonArray cats = new JsonArray();
 		for (int ci = 0; ci < all.size(); ci++) {
 			Category c = all.get(ci);
@@ -325,25 +300,6 @@ public class WebMenuScreen extends UiScreen {
 			o.add("entries", entries);
 			o.add("options", c.wardrobe ? new JsonArray() : options(c.options, ids));
 			cats.add(o);
-		}
-		if (vanilla) {
-			// Minecraft's own options, the page after the client's (see Menu.svelte's groups)
-			JsonObject o = new JsonObject();
-			o.addProperty("id", "minecraft");
-			o.addProperty("name", tr("Game Options"));
-			o.addProperty("kind", "vanilla");
-			o.add("entries", new JsonArray());
-			o.add("options", new JsonArray());
-			cats.add(o);
-			if (category == all.size()) {
-				if (!vanillaRead || VanillaOptions.stale()) {
-					vanillaRead = true;
-					long t0 = System.nanoTime();
-					VanillaOptions.read(parent);
-					if (Boolean.getBoolean("mangoconfig.webDebug")) System.out.println("[MangoConfig] options read in " + (System.nanoTime() - t0) / 1_000_000 + " ms");
-				}
-				s.add("vanilla", VanillaOptions.refreshed());
-			}
 		}
 		s.add("categories", cats);
 
@@ -565,20 +521,6 @@ public class WebMenuScreen extends UiScreen {
 				}
 			}
 			case "editHud" -> Mc.setScreen(mc, new HudEditorScreen(this));
-			case "vset" -> VanillaOptions.set(str(a, "id"), a.get("value"));
-			case "vlisten" -> {
-				stopListening();
-				VanillaOptions.listen(str(a, "id"));
-			}
-			case "vresetKey" -> VanillaOptions.resetKey(str(a, "id"));
-			case "vresetKeys" -> VanillaOptions.resetAllKeys();
-			case "vlang" -> VanillaOptions.language(str(a, "code"));
-			case "vopen" -> {
-				// what the row opens replaces this screen; coming back (its Done) opens the page anew (VanillaOptions.replace)
-				MangoConfig.save();
-				VanillaOptions.open(str(a, "id"));
-				return;
-			}
 			default -> {
 				return;
 			}
@@ -663,7 +605,6 @@ public class WebMenuScreen extends UiScreen {
 	}
 
 	private void stopListening() {
-		VanillaOptions.stopListening();
 		if (listening != null) listening.listening = false;
 		listening = null;
 	}
@@ -694,17 +635,6 @@ public class WebMenuScreen extends UiScreen {
 		// readouts (FPS, ping and the like) and the skin change by themselves
 		if (!ready) askReady();
 		if (ready && (System.currentTimeMillis() - pushedAt > 1000 || account.version() != accountVersion || AccountSwitch.version() != switchVersion)) push();
-	}
-
-	/**
-	 * While a key bind waits for its key, a mouse button binds too (side buttons 4 and 5, the middle button, any other), as in vanilla.
-	 * Not marked @Override: only the versions with the key binds page have the hook.
-	 */
-	protected boolean onMouseButton(int button) {
-		if (!VanillaOptions.listening()) return false;
-		VanillaOptions.bindMouse(button);
-		push();
-		return true;
 	}
 
 	/** A press began in this screen: only then is its release passed on. */
@@ -743,11 +673,6 @@ public class WebMenuScreen extends UiScreen {
 
 	@Override
 	protected boolean onKeyDown(int key) {
-		if (VanillaOptions.listening()) {
-			VanillaOptions.bindKey(key);
-			push();
-			return true;
-		}
 		if (listening != null) {
 			if (key != InputConstants.KEY_ESCAPE) {
 				listening.value = key;
@@ -767,7 +692,7 @@ public class WebMenuScreen extends UiScreen {
 
 	@Override
 	protected boolean onCharTyped(char chr) {
-		if (view == null || listening != null || VanillaOptions.listening()) return false;
+		if (view == null || listening != null) return false;
 		view.typed(chr, 0);
 		return true;
 	}
@@ -786,11 +711,8 @@ public class WebMenuScreen extends UiScreen {
 
 	@Override
 	public void onClose() {
-		if (tabBefore >= 0 && category == MangoConfig.categories().size()) category = tabBefore;
-		tabBefore = -1;
 		stopListening();
 		MangoConfig.save();
-		if (vanillaRead) VanillaOptions.finish();
 		Mc.setScreen(Minecraft.getInstance(), parent);
 	}
 

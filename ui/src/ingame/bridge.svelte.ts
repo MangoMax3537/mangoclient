@@ -7,18 +7,7 @@ export interface OptionView {
   values?: string[]; display?: string; changed?: boolean; listening?: boolean;
 }
 export interface EntryView { id: string; name: string; description: string; icon: string | null; enabled: boolean; hasSettings: boolean; changed: boolean; options: OptionView[] }
-/** One row of Minecraft's own options (VanillaOptions.java): a sub heading, a switch, a choice, a slider (0 to 1000), something
- *  to open, or a link to another page of the options (the key binds). */
-export interface VanillaRow {
-  id?: string; kind: 'heading' | 'bool' | 'choice' | 'slider' | 'link' | 'page'; label: string; active?: boolean;
-  value?: boolean; values?: string[]; index?: number; display?: string; progress?: number; page?: string; /** the difficulty lock: a row that locks the world's difficulty (asks first) */ lock?: boolean;
-}
-/** A page of the options: vanilla's own options screen's buttons, each one a card on the overview. */
-export interface VanillaPage { id: string; title: string; icon: string; kind: 'options' | 'keys' | 'language' | 'link'; rows?: VanillaRow[]; link?: string }
-export interface VanillaKey { id: string; label: string; key: string; changed: boolean; conflict: boolean; listening: boolean }
-export interface VanillaLanguage { code: string; name: string; region: string; current: boolean }
-export interface VanillaView { general: VanillaRow[]; pages: VanillaPage[]; keys: { title: string; rows: VanillaKey[] }[]; languages: VanillaLanguage[] }
-export interface CategoryView { id: string; name: string; kind: 'grid' | 'rows' | 'wardrobe' | 'vanilla'; entries: EntryView[]; options: OptionView[] }
+export interface CategoryView { id: string; name: string; kind: 'grid' | 'rows' | 'wardrobe'; entries: EntryView[]; options: OptionView[] }
 export type Slot = 'cape' | 'wings' | 'hat';
 export interface SwitchAccount { uuid: string; name: string; kind: 'microsoft' | 'offline'; current: boolean }
 export interface SwitcherView { accounts: SwitchAccount[]; busy: string; error: string; inWorld: boolean; open: boolean }
@@ -39,10 +28,6 @@ export interface AccountView {
 export interface ItemView { slot: Slot; id: string; name: string; unlocked: boolean; need: string }
 export interface MenuState {
   lang: 'de' | 'en';
-  /** Minecraft's own options, once the game has read them (only while that page is open); null before. */
-  vanilla?: VanillaView | null;
-  /** Counts openings by the game's options button: each one shows the options overview. */
-  settingsSeq?: number;
   player: string;
   /** file:// URL of the player's skin (64x64 or legacy 64x32), as the game has it. */
   skin: string;

@@ -15,7 +15,7 @@ import java.util.List;
 
 /** One option's row: its name on the left, its control on the right (see OptionRows). 1.21.11. */
 @Mixin(targets = "net.minecraft.client.gui.widget.OptionListWidget$WidgetEntry")
-public abstract class OptionRowMixin implements gg.mangoclient.mangoconfig.web.VanillaOptions.RowView {
+public abstract class OptionRowMixin {
 	@Shadow
 	@Final
 	List<OptionListWidget.OptionAssociatedWidget> widgets;
@@ -23,11 +23,6 @@ public abstract class OptionRowMixin implements gg.mangoclient.mangoconfig.web.V
 	@Shadow
 	@Final
 	private Screen screen;
-
-	@Override
-	public java.util.List<net.minecraft.client.gui.widget.ClickableWidget> mangoconfig$widgets() {
-		return widgets.stream().map(OptionListWidget.OptionAssociatedWidget::widget).toList();
-	}
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void mangoconfig$settingRow(DrawContext ctx, int mouseX, int mouseY, boolean hovered, float delta, CallbackInfo ci) {

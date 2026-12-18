@@ -40,8 +40,8 @@ assets/hat_horns-CerWuYIm.png
 assets/hat_mango-BO4maocb.png
 assets/hat_tophat-Cjl0G5G2.png
 assets/horns-CjCKxn7y.png
-assets/ingame-CBsBL5VB.js
-assets/ingame-Domwmx2N.css
+assets/ingame-B6ow_9nI.js
+assets/ingame-COw5yBU4.css
 assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2
 assets/inter-cyrillic-wght-normal-DqGufNeO.woff2
 assets/inter-greek-ext-wght-normal-DlzME5K_.woff2

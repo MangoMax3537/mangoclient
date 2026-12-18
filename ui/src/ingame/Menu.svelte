@@ -13,7 +13,6 @@
   import Toggle from '../components/Toggle.svelte';
   import Rows from './Rows.svelte';
   import Cosmetics from './Cosmetics.svelte';
-  import Vanilla from './Vanilla.svelte';
   import Wall from './Wall.svelte';
   import { brandIcon } from '../lib/fallbackImage';
   import { translate } from '../lib/i18n';
@@ -31,7 +30,7 @@
   const GROUPS: { key: string; ids: string[] }[] = [
     { key: 'ingame.group.modules', ids: ['mods', 'hud', 'overlays', 'pvp', 'visuals', 'lyrics'] },
     { key: 'ingame.group.you', ids: ['cosmetics'] },
-    { key: 'ingame.group.game', ids: ['minecraft', 'video', 'controls'] },
+    { key: 'ingame.group.game', ids: ['video', 'controls'] },
   ];
   const groups = $derived.by(() => {
     const cats = s?.categories ?? [];
@@ -142,8 +141,6 @@
         <div class="scroll"><Rows options={entry.options} lang={s.lang} /></div>
       {:else if page?.kind === 'wardrobe' && !matches}
         <Cosmetics ms={s} />
-      {:else if page?.kind === 'vanilla'}
-        <Vanilla ms={s} title={page.name} />
       {:else}
         <header>
           <h1 class="display">{matches ? t('ingame.results') : page?.name}</h1>
