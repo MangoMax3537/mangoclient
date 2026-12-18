@@ -91,11 +91,13 @@ dependencies {
 
 
 // The web pages (title screen, and the in-game menu built by `npm run build:ingame` in ui/) live in mod/; both trees ship them.
-// The launcher look for vanilla's screens (src/compat/c2 mixins for 26.3, their 26.4 ports in src/compat/c3): the widget skin,
-// option rows, the pause menu's header and icons, the loading screen. Not for 26.1-26.2 (c1).
-// Also Loot Beams (LootBeamLevelMixin), written against 26.3's level renderer and feature phases.
+// The launcher look for vanilla's screens (src/compat/c2 mixins for 26.3, their ports in src/compat/c1 for 26.1-26.2 and
+// src/compat/c3 for 26.4): the widget skin, option rows, the pause menu's header and icons, the loading screen.
+// Also Loot Beams (LootBeamLevelMixin), written against 26.3's level renderer and feature phases: not in c1.
 // One list per compat family, so a mixin that does not port to a later version can be left out there alone.
 def lookMixins = [
+	c1: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
+		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin'],
 	c2: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
 		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin',
 		'LootBeamLevelMixin'],
@@ -117,12 +119,10 @@ processClientResources {
 			include 'assets/mangoconfig/web/menu/**'
 		}
 	}
-	// the loading screen's wallpapers (SplashMixin, 26.3+): the launcher's own, from assets/backgrounds
-	if (compat != 'c1') {
-		from('../assets/backgrounds') {
-			include '*.jpg', 'backgrounds.json'
-			into 'assets/mangoconfig/splash'
-		}
+	// the loading screen's wallpapers (SplashMixin, every family): the launcher's own, from assets/backgrounds
+	from('../assets/backgrounds') {
+		include '*.jpg', 'backgrounds.json'
+		into 'assets/mangoconfig/splash'
 	}
 }
 
