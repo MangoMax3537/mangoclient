@@ -1,6 +1,7 @@
 package gg.mangoclient.mangoconfig.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.mojang.blaze3d.platform.InputConstants;
 import gg.mangoclient.mangoconfig.MangoTitleScreen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -70,9 +71,10 @@ public class TitleScreenHostMixin {
 		cir.setReturnValue(false);
 	}
 
-	// Our buttons first; everything else (other mods' widgets) as vanilla handles it.
+	// Our buttons first; everything else (other mods' widgets) as vanilla handles it. Since 26.3 (SDL) the left button is 1, not
+	// GLFW's 0: InputConstants says which.
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	private void mangoconfig$click(MouseButtonEvent click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-		if (click.button() == 0 && mangoconfig$home().hostClick(click.x(), click.y())) cir.setReturnValue(true);
+		if (click.button() == InputConstants.MOUSE_BUTTON_LEFT && mangoconfig$home().hostClick(click.x(), click.y())) cir.setReturnValue(true);
 	}
 }

@@ -1,3 +1,11 @@
+### MangoClient 2.6.3
+
+- Ships MangoConfig 1.16.2 (below).
+
+### MangoConfig 1.16.2
+
+- Fix: on 26.3 and 26.4 the title screen's buttons did not react to clicks (Minecraft numbers the mouse buttons differently since 26.3).
+
 ### MangoClient 2.6.2
 
 - Ships MangoConfig 1.16.1 (below).
