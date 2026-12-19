@@ -1,3 +1,8 @@
+### MangoClient 2.6.4
+
+- Fix: "Check for updates" now shows when it last checked, so a check that finds nothing is visible.
+- Old update downloads are deleted after an update (they could add up to several GB).
+
 ### MangoClient 2.6.3
 
 - Ships MangoConfig 1.16.2 (below).
