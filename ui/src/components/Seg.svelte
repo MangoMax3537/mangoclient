@@ -33,6 +33,8 @@
 <style>
   /* notched hairline frame (the shared .nb mechanism in app.css: --n cut, 1px --line border, --fill inside); the scroller sits inside it */
   .segw { --n: var(--notch-s); --fill: var(--ink-1); display: inline-flex; max-width: 100%; padding: 1px; vertical-align: top; }
+  /* only as wide as its options, also in a stretching (column) parent; `fill` spreads it over the full width */
+  .segw:not(.fill) { align-self: flex-start; justify-self: start; }
   .segw.fill { display: flex; width: 100%; }
   .seg { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .seg::-webkit-scrollbar { display: none; }

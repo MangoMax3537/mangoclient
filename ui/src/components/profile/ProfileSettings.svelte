@@ -53,7 +53,6 @@
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
   const locked = $derived(isBusy(profile.id));
-  const mc3 = $derived(profile.mangoConfig === null ? 'default' : profile.mangoConfig ? 'on' : 'off');
 
   async function save(patch: Partial<ProfileView>) {
     try {
@@ -295,10 +294,8 @@
 
         {#if show('mango')}
           {#if profile.mangoConfigSupported}
-            <SettingRow id="mango" label={t('psettings.mango')} hint={t('psettings.mangoHint', { state: app.config?.mangoConfig ? t('psettings.on') : t('psettings.off') })}>
-              <Seg label={t('psettings.mango')} value={mc3} idPrefix="psmc"
-                options={[{ value: 'default', label: t('psettings.default') }, { value: 'on', label: t('psettings.on') }, { value: 'off', label: t('psettings.off') }]}
-                onchange={(v) => save({ mangoConfig: v === 'default' ? null : v === 'on' })} />
+            <SettingRow id="mango" asLabel label={t('psettings.mango')} hint={t('psettings.mangoHint')}>
+              <Toggle checked={profile.mangoConfig !== false} label={t('psettings.mango')} onchange={(on) => save({ mangoConfig: on })} />
             </SettingRow>
           {:else}
             <SettingRow id="mango" asLabel label={t('psettings.mango')} hint={t('psettings.mangoUnsupportedHint', { version: profile.mcVersion, loader: profile.loader })}>

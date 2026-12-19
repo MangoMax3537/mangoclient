@@ -62,7 +62,7 @@ export const en2 = {
 
   'psettings.version': 'Game version and loader', 'psettings.change': 'Change', 'psettings.apply': 'Apply', 'psettings.versionChanged': 'Version changed.',
   'psettings.changeHint': 'Installed mods may not work with another version or loader.',
-  'psettings.argsHint': 'Appended after the launcher-wide arguments.', 'psettings.mango': 'MangoConfig', 'psettings.mangoHint': 'In-game settings mod. Launcher default: {state}.',
+  'psettings.argsHint': 'Appended after the launcher-wide arguments.', 'psettings.mango': 'MangoConfig', 'psettings.mangoHint': 'The in-game settings mod, on for every instance unless you turn it off here.',
   'psettings.default': 'Default', 'psettings.on': 'On', 'psettings.off': 'Off', 'psettings.danger': 'Danger zone', 'psettings.deleteTitle': 'Delete this profile',
   'psettings.deleteHint': 'Removes the profile and its worlds, mods and screenshots.', 'psettings.confirmTitle': 'Delete {name}?',
   'psettings.confirmBody': 'This cannot be undone. Worlds, mods and screenshots of this profile are deleted.', 'psettings.deleted': '{name} deleted.',
@@ -179,7 +179,7 @@ export const de2: Record<keyof typeof en2, string> = {
 
   'psettings.version': 'Spielversion und Loader', 'psettings.change': 'Ändern', 'psettings.apply': 'Übernehmen', 'psettings.versionChanged': 'Version geändert.',
   'psettings.changeHint': 'Installierte Mods funktionieren mit einer anderen Version oder einem anderen Loader eventuell nicht.',
-  'psettings.argsHint': 'Werden nach den launcherweiten Argumenten angehängt.', 'psettings.mango': 'MangoConfig', 'psettings.mangoHint': 'Mod für Einstellungen im Spiel. Launcher-Standard: {state}.',
+  'psettings.argsHint': 'Werden nach den launcherweiten Argumenten angehängt.', 'psettings.mango': 'MangoConfig', 'psettings.mangoHint': 'Die Mod für Einstellungen im Spiel, in jeder Instanz an, außer du schaltest sie hier aus.',
   'psettings.default': 'Standard', 'psettings.on': 'An', 'psettings.off': 'Aus', 'psettings.danger': 'Gefahrenbereich', 'psettings.deleteTitle': 'Dieses Profil löschen',
   'psettings.deleteHint': 'Entfernt das Profil samt Welten, Mods und Screenshots.', 'psettings.confirmTitle': '{name} löschen?',
   'psettings.confirmBody': 'Das lässt sich nicht rückgängig machen. Welten, Mods und Screenshots dieses Profils werden gelöscht.', 'psettings.deleted': '{name} gelöscht.',
