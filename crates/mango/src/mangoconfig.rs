@@ -154,9 +154,10 @@ impl Bundle {
     }
 }
 
-/// Profile switch wins over the global toggle only to turn it off.
-pub fn enabled_for(profile: &Profile, config: &Config) -> bool {
-    profile.mango_config != Some(false) && config.mango_config
+/// On unless the profile turned it off (since 2.6.2 there is no launcher-wide switch: `config.mango_config` is still read
+/// from older settings files but no longer counts).
+pub fn enabled_for(profile: &Profile, _config: &Config) -> bool {
+    profile.mango_config != Some(false)
 }
 
 fn loader_ok(loader: Loader) -> bool {
@@ -169,17 +170,16 @@ pub fn supports(profile: &Profile, bundle: &Bundle) -> bool {
 }
 
 /// A vanilla profile switches to Fabric only when the user explicitly turned
-/// MangoConfig on for it (`mangoConfig === true`), the global switch is on and
-/// a jar exists for its exact version. The default (`null`) never converts a
+/// MangoConfig on for it (`mangoConfig === true`) and a jar exists for its
+/// exact version. The default (`null`) never converts a
 /// loader. Forge/NeoForge/Quilt never switch.
 pub fn should_switch_vanilla_to_fabric(
     profile: &Profile,
-    config: &Config,
+    _config: &Config,
     bundle: &Bundle,
 ) -> bool {
     profile.loader == Loader::Vanilla
         && profile.mango_config == Some(true)
-        && config.mango_config
         && bundle.has_build_for(&profile.mc_version)
 }
 
@@ -506,7 +506,7 @@ mod tests {
     }
 
     #[test]
-    fn disabled_by_profile_or_global() {
+    fn disabled_only_by_the_profile() {
         let f = fx();
         let mut p = profile(Loader::Fabric, "1.21.4");
         fs::create_dir_all(&f.mods).unwrap();
@@ -516,14 +516,11 @@ mod tests {
             ensure(&f.paths, &p, &config(true), &f.bundle),
             Outcome::Disabled { removed: 1 }
         );
+        // the old launcher-wide switch no longer counts: unset and `true` are both on
         p.mango_config = None;
-        assert_eq!(
-            ensure(&f.paths, &p, &config(false), &f.bundle),
-            Outcome::Disabled { removed: 0 }
-        );
-        // Profile `true` does not override a global off.
+        assert!(enabled_for(&p, &config(false)));
         p.mango_config = Some(true);
-        assert!(!enabled_for(&p, &config(false)));
+        assert!(enabled_for(&p, &config(false)));
     }
 
     #[test]
@@ -578,7 +575,7 @@ mod tests {
                 &b
             ));
         }
-        assert!(!should_switch_vanilla_to_fabric(
+        assert!(should_switch_vanilla_to_fabric(
             &opted_in,
             &config(false),
             &b

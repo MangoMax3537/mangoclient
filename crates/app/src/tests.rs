@@ -567,11 +567,8 @@ async fn mangoconfig_support_and_active_flags_follow_the_launch_rule() {
     svc.profile_update(p.id.clone(), json!({"mangoConfig": null}))
         .await
         .unwrap();
+    // the old launcher-wide switch no longer turns it off
     svc.config_set(json!({"mangoConfig": false})).unwrap();
-    let st = svc.app_state().unwrap();
-    let v = st.profiles.iter().find(|x| x.id == p.id).unwrap();
-    assert!(v.mango_config_supported && !v.mango_config_active);
-    svc.config_set(json!({"mangoConfig": true})).unwrap();
     assert!(svc
         .app_state()
         .unwrap()
