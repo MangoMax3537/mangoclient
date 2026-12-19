@@ -94,6 +94,8 @@ const ICONS = {
   'wifi-slash': 'M216.88,207.93a12,12,0,1,1-17.76,16.14L147.78,167.6a56.06,56.06,0,0,0-52.71,7.1,12,12,0,0,1-14.14-19.4,79.35,79.35,0,0,1,41.92-15.12L103.51,118.9a104.18,104.18,0,0,0-40.06,19.55,12,12,0,0,1-14.9-18.81A128.46,128.46,0,0,1,85.61,99.21l-17.31-19a151.14,151.14,0,0,0-36.68,22.28A12,12,0,1,1,16.39,83.91a175.52,175.52,0,0,1,35-22.38L39.12,48.07A12,12,0,1,1,56.88,31.93ZM128,188a16,16,0,1,0,16,16A16,16,0,0,0,128,188Zm64.55-49.55a12,12,0,0,0,14.9-18.81A127.27,127.27,0,0,0,170,99.05a12,12,0,0,0-7.87,22.67A103.62,103.62,0,0,1,192.55,138.45Zm47.06-54.54A176.33,176.33,0,0,0,128,44c-3.94,0-7.93.13-11.86.39a12,12,0,1,0,1.59,24c3.4-.23,6.86-.34,10.27-.34a152.24,152.24,0,0,1,96.38,34.46,12,12,0,1,0,15.23-18.55Z',
   'paint-brush': 'M236,32a12,12,0,0,0-12-12c-44.78,0-90,48.54-115.9,82a64,64,0,0,0-80,62c0,12-3.1,22.71-9.23,31.76A43,43,0,0,1,9.4,206.05a11.88,11.88,0,0,0-4.91,13.38A12.07,12.07,0,0,0,16.11,228h76A64,64,0,0,0,154,148C187.49,122.05,236,76.8,236,32ZM209.62,46.39c-4,12.92-13.15,27.49-26.92,42.91-3,3.39-6.16,6.7-9.35,9.89a104.31,104.31,0,0,0-16.5-16.51c3.19-3.19,6.49-6.32,9.88-9.35C182.15,59.55,196.71,50.43,209.62,46.39ZM92.07,204H42a80.17,80.17,0,0,0,10.14-40,40,40,0,1,1,40,40Zm38.18-91.32c3.12-3.93,6.55-8.09,10.23-12.35a80.52,80.52,0,0,1,15.23,15.24c-4.26,3.68-8.42,7.11-12.35,10.23A64.43,64.43,0,0,0,130.25,112.68Z',
   'moon': 'M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z',
+  'envelope-simple': 'M224,44H32A12,12,0,0,0,20,56V192a20,20,0,0,0,20,20H216a20,20,0,0,0,20-20V56A12,12,0,0,0,224,44ZM193.15,68,128,127.72,62.85,68ZM44,188V83.28l75.89,69.57a12,12,0,0,0,16.22,0L212,83.28V188Z',
+  'paper-plane-tilt': 'M230.14,25.86a20,20,0,0,0-19.57-5.11l-.22.07L18.44,79a20,20,0,0,0-3.06,37.25L99,157l40.71,83.65a19.81,19.81,0,0,0,18,11.38c.57,0,1.15,0,1.73-.07A19.82,19.82,0,0,0,177,237.56L235.18,45.65a1.42,1.42,0,0,0,.07-.22A20,20,0,0,0,230.14,25.86ZM156.91,221.07l-34.37-70.64,46-45.95a12,12,0,0,0-17-17l-46,46L34.93,99.09,210,46Z',
   'target': 'M229.26,90.4a108,108,0,0,1-177.63,114A108,108,0,0,1,195.41,43.63l20.1-20.11a12,12,0,0,1,17,17l-96,96a12,12,0,1,1-17-17l24-24a36,36,0,1,0,19.76,39.65,12,12,0,0,1,23.53,4.74,60,60,0,1,1-25.73-62L178.3,60.74a84,84,0,1,0,28.46,38,12,12,0,1,1,22.5-8.35Z',
 };
 
@@ -380,6 +382,14 @@ const I18N = {
     'acc.pwGo': 'Passwort ändern',
     'acc.pwMismatch': 'Die beiden neuen Passwörter sind nicht gleich.',
     'acc.pwDone': 'Passwort geändert. Alle anderen Geräte sind jetzt abgemeldet.',
+    'acc.mailTitle': 'E-Mail-Hinweise',
+    'acc.mailAddr': 'E-Mail-Adresse',
+    'acc.mailSave': 'Speichern',
+    'acc.mailTest': 'Testmail senden',
+    'acc.mailLede': 'An diese Adresse schickt noreply@mangoclient.com eine Mail bei jeder Anmeldung und wenn sich etwas an deinem Login ändert (Passwort, 2FA, Rolle, Sperre). Leer lassen und speichern schaltet die Mails ab.',
+    'acc.mailSaved': 'E-Mail-Adresse gespeichert.',
+    'acc.mailCleared': 'E-Mail-Adresse entfernt. Es kommen keine Mails mehr.',
+    'acc.mailSent': 'Testmail verschickt. Schau auch im Spam-Ordner nach.',
     'acc.devices': 'Angemeldete Geräte',
     'acc.othersOut': 'Alle anderen abmelden',
     'acc.othersQ': 'Alle anderen Geräte abmelden?',
@@ -467,6 +477,8 @@ const I18N = {
     'act.login.code.failed': 'Falscher 2FA-Code',
     'act.password.set': 'Eigenes Passwort gesetzt',
     'act.password.change': 'Passwort geändert',
+    'act.email.change': 'E-Mail-Adresse geändert',
+    'act.email.change.failed': 'E-Mail-Änderung mit falschem Code',
     'act.password.change.failed': 'Passwort ändern fehlgeschlagen',
     'act.2fa.setup': '2FA eingerichtet',
     'act.sessions.revoke': 'Sitzungen beendet',
@@ -779,6 +791,14 @@ const I18N = {
     'acc.pwGo': 'Change password',
     'acc.pwMismatch': 'The two new passwords are not the same.',
     'acc.pwDone': 'Password changed. All other devices are signed out now.',
+    'acc.mailTitle': 'E-mail alerts',
+    'acc.mailAddr': 'E-mail address',
+    'acc.mailSave': 'Save',
+    'acc.mailTest': 'Send test mail',
+    'acc.mailLede': 'noreply@mangoclient.com writes to this address at every sign-in and when something changes on your login (password, 2FA, role, lock). Save it empty to turn the mails off.',
+    'acc.mailSaved': 'E-mail address saved.',
+    'acc.mailCleared': 'E-mail address removed. No more mails are sent.',
+    'acc.mailSent': 'Test mail sent. Check your spam folder too.',
     'acc.devices': 'Signed-in devices',
     'acc.othersOut': 'Sign out all others',
     'acc.othersQ': 'Sign out all other devices?',
@@ -864,6 +884,8 @@ const I18N = {
     'act.login.code.failed': 'Wrong 2FA code',
     'act.password.set': 'Own password set',
     'act.password.change': 'Password changed',
+    'act.email.change': 'E-mail address changed',
+    'act.email.change.failed': 'E-mail change with a wrong code',
     'act.password.change.failed': 'Password change failed',
     'act.2fa.setup': '2FA set up',
     'act.sessions.revoke': 'Sessions ended',
@@ -1373,6 +1395,10 @@ const MESSAGES_DE = {
   'not in that list': 'Der Spieler hat diesen Rang nicht.',
   'that is not a Minecraft name': 'Das ist kein Minecraft-Name.',
   'someone else has to decide about your own sign-in': 'Über deine eigene Anmeldung muss jemand anderes entscheiden.',
+  'that is not an e-mail address': 'Das ist keine gültige E-Mail-Adresse.',
+  'save an e-mail address first': 'Speichere zuerst eine E-Mail-Adresse.',
+  'mail sending is not set up on the server yet': 'Der Mail-Versand ist auf dem Server noch nicht eingerichtet.',
+  'wait a minute before the next test mail': 'Warte eine Minute bis zur nächsten Testmail.',
   'only a session that was signed in before this sign-in may decide it': 'Nur ein Gerät, das schon vor dieser Anmeldung angemeldet war, darf darüber entscheiden.',
   'your role may not decide about this login': 'Deine Rolle darf über diesen Login nicht entscheiden.',
   'no such hold': 'Diese Anmeldung wartet nicht mehr.',
@@ -3646,6 +3672,8 @@ async function loadAccount() {
   renderProfile(data);
   $('pw-user').value = data.login || '';
   checkAccPassword();
+  if (document.activeElement !== $('mail-addr')) $('mail-addr').value = data.email || '';
+  $('mail-test').disabled = !data.email;
 
   renderLinks({ accounts: data.accounts || [], pending: [] });
   refreshLinks();
@@ -3811,6 +3839,32 @@ $('pw-form').addEventListener('submit', async (event) => {
     b.disabled = false;
     resetEyes($('pw-form'));
     checkAccPassword();
+  }
+});
+
+$('mail-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const b = $('mail-go');
+  b.disabled = true;
+  try {
+    const res = await api('/api/me/email', { action: 'set', email: $('mail-addr').value.trim(), code: sixDigits($('mail-code')) });
+    toast(t(res.email ? 'acc.mailSaved' : 'acc.mailCleared'));
+    $('mail-addr').value = res.email || '';
+    await loadAccount();
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    $('mail-code').value = '';
+    b.disabled = false;
+  }
+});
+
+$('mail-test').addEventListener('click', async () => {
+  try {
+    await api('/api/me/email', { action: 'test' });
+    toast(t('acc.mailSent'));
+  } catch (error) {
+    toast(error.message, true);
   }
 });
 
@@ -4126,7 +4180,7 @@ $('geo-banner-go').addEventListener('click', () => {
 
 // --- audit log ------------------------------------------------------------------------------------
 
-const BAD_ACTIONS = ['login.password.failed', 'login.code.failed', 'password.change.failed', 'mc.link.wrong-account', 'login.new-country', 'geo.refuse'];
+const BAD_ACTIONS = ['login.password.failed', 'login.code.failed', 'password.change.failed', 'email.change.failed', 'mc.link.wrong-account', 'login.new-country', 'geo.refuse'];
 
 const isUuid = (s) => /^[0-9a-f]{32}$/.test(s || '');
 

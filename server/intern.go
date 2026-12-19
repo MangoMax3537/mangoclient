@@ -70,6 +70,8 @@ type Intern struct {
 	authLim *ipLimiter
 	linkLim *ipLimiter
 	link    *linker
+
+	mailTests map[string]time.Time // last test mail per login
 }
 
 type pendingLogin struct {
@@ -120,16 +122,18 @@ func NewIntern(host string, dev bool, db *sql.DB) (*Intern, error) {
 	if _, err := db.Exec(accountSchema + linkSchema + geoSchema); err != nil {
 		return nil, err
 	}
+	_, _ = db.Exec(`ALTER TABLE staff ADD COLUMN email TEXT NOT NULL DEFAULT ''`) // fails harmlessly once it exists
 	scheme := "https://"
 	if dev {
 		scheme = "http://"
 	}
 	return &Intern{
 		host: host, origin: scheme + host, dev: dev, db: db,
-		pending: map[string]*pendingLogin{},
-		authLim: newIPLimiter(30, 10, 10_000),
-		linkLim: newIPLimiter(20, 8, 10_000),
-		link:    newLinker(),
+		pending:   map[string]*pendingLogin{},
+		mailTests: map[string]time.Time{},
+		authLim:   newIPLimiter(30, 10, 10_000),
+		linkLim:   newIPLimiter(20, 8, 10_000),
+		link:      newLinker(),
 	}, nil
 }
 
@@ -224,6 +228,7 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/logout", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.logout)))))
 	mux.Handle("/api/me", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(in.me)))))
 	mux.Handle("/api/me/password", lim(in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.changePassword))))))
+	mux.Handle("/api/me/email", lim(in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.emailAPI))))))
 	mux.Handle("/api/me/sessions/revoke", in.browser(in.signedIn(0, method(http.MethodPost, http.HandlerFunc(in.revokeSessions)))))
 	mux.Handle("/api/overview", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminOverview)))))
 	mux.Handle("/api/activity", in.browser(in.signedIn(0, method(http.MethodGet, http.HandlerFunc(handleAdminActivity)))))
@@ -630,7 +635,8 @@ func (in *Intern) loginCode(w http.ResponseWriter, r *http.Request) {
 
 func (in *Intern) finish(w http.ResponseWriter, r *http.Request, p *pendingLogin, a *account) {
 	in.dropPending(w, p)
-	if ok, country := in.geoCheck(a.Login, clientIP(r)); !ok {
+	ok, country := in.geoCheck(a.Login, clientIP(r))
+	if !ok {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
 		_ = json.NewEncoder(w).Encode(map[string]any{"error": "held: a sign-in from a new country waits for approval", "country": country})
@@ -639,6 +645,8 @@ func (in *Intern) finish(w http.ResponseWriter, r *http.Request, p *pendingLogin
 	_, _ = in.db.Exec(`UPDATE staff SET fails = 0, lock_until = 0, last_login = ? WHERE login = ?`, time.Now().Unix(), a.Login)
 	in.startSession(w, r, a.Login)
 	Audit(in.db, a.Login, "login", a.Login, map[string]string{"role": a.Role}, clientIP(r))
+	subject, text := mailSignIn(a.Login, clientIP(r), country, r.UserAgent(), time.Now())
+	in.notify(a.Login, subject, text)
 	writeJSON(w, map[string]any{"ok": true})
 }
 
@@ -754,7 +762,7 @@ func (in *Intern) me(w http.ResponseWriter, r *http.Request) {
 		rows.Close()
 	}
 	links := in.links(s.login)
-	writeJSON(w, map[string]any{"login": s.login, "role": s.role, "level": levelOf(s.role), "account": a, "sessions": sessions,
+	writeJSON(w, map[string]any{"login": s.login, "role": s.role, "level": levelOf(s.role), "account": a, "sessions": sessions, "email": in.emailOf(s.login),
 		"accounts": links, "main": in.mainUUID(s.login), "needsLink": len(links) == 0})
 }
 
@@ -792,7 +800,73 @@ func (in *Intern) changePassword(w http.ResponseWriter, r *http.Request) {
 	_, _ = in.db.Exec(`UPDATE staff SET pw_hash = ?, last_step = ?, fails = 0 WHERE login = ?`, string(hash), step, a.Login)
 	_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND hash <> ?`, a.Login, s.hash)
 	Audit(in.db, a.Login, "password.change", a.Login, nil, clientIP(r))
+	subject, text := mailChange(a.Login, "Your password was changed, and all your other devices were signed out.", time.Now())
+	in.notify(a.Login, subject, text)
 	writeJSON(w, map[string]any{"ok": true})
+}
+
+// emailAPI sets the login's own address for alerts (needs a 2FA code, so a
+// stolen session cannot redirect them) or sends a test mail to it.
+func (in *Intern) emailAPI(w http.ResponseWriter, r *http.Request) {
+	s := sessionOf(r)
+	var body struct {
+		Action string `json:"action"`
+		Email  string `json:"email"`
+		Code   string `json:"code"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	a, _ := in.account(s.login)
+	switch body.Action {
+	case "set":
+		email, ok := cleanEmail(body.Email)
+		if !ok {
+			fail(w, http.StatusBadRequest, "that is not an e-mail address")
+			return
+		}
+		step, good := checkTOTP(a.secret, body.Code, a.lastStep, time.Now())
+		if !good {
+			in.bad(a, r, "email.change.failed")
+			fail(w, http.StatusUnauthorized, "wrong code")
+			return
+		}
+		old := in.emailOf(a.Login)
+		_, _ = in.db.Exec(`UPDATE staff SET email = ?, last_step = ?, fails = 0 WHERE login = ?`, email, step, a.Login)
+		Audit(in.db, a.Login, "email.change", a.Login, nil, clientIP(r))
+		if old != "" && old != email {
+			what := "The e-mail address for your alerts was changed. Mails now go to " + email + "."
+			if email == "" {
+				what = "The e-mail address for your alerts was removed. No more mails are sent."
+			}
+			subject, text := mailChange(a.Login, what, time.Now())
+			mailTo(old, subject, text)
+		}
+		writeJSON(w, map[string]any{"ok": true, "email": email})
+	case "test":
+		email := in.emailOf(a.Login)
+		if email == "" {
+			fail(w, http.StatusBadRequest, "save an e-mail address first")
+			return
+		}
+		if !mailReady() {
+			fail(w, http.StatusServiceUnavailable, "mail sending is not set up on the server yet")
+			return
+		}
+		in.mu.Lock()
+		last := in.mailTests[a.Login]
+		if time.Since(last) < time.Minute {
+			in.mu.Unlock()
+			fail(w, http.StatusTooManyRequests, "wait a minute before the next test mail")
+			return
+		}
+		in.mailTests[a.Login] = time.Now()
+		in.mu.Unlock()
+		mailTo(email, "MangoClient test mail", "Hi "+a.Login+",\n\nthis is a test. Mails from the team panel reach you at this address.")
+		writeJSON(w, map[string]any{"ok": true})
+	default:
+		fail(w, http.StatusBadRequest, "unknown action")
+	}
 }
 
 func (in *Intern) revokeSessions(w http.ResponseWriter, r *http.Request) {
@@ -913,6 +987,10 @@ func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	endSessions := func() { _, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, login) }
+	changed := func(what string) {
+		subject, text := mailChange(login, what, time.Now())
+		in.notify(login, subject, text)
+	}
 	switch body.Action {
 	case "reset-password":
 		pw := newStartPassword()
@@ -924,11 +1002,13 @@ func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
 		_, _ = in.db.Exec(`UPDATE staff SET pw_hash = ?, must_reset = 1, fails = 0, lock_until = 0 WHERE login = ?`, string(hash), login)
 		endSessions()
 		Audit(in.db, s.login, "staff.reset-password", login, nil, ip)
+		changed("Your password was reset by " + s.login + ". You pick a new one at your next sign-in. All your devices were signed out.")
 		writeJSON(w, map[string]any{"ok": true, "password": pw})
 	case "reset-2fa":
 		_, _ = in.db.Exec(`UPDATE staff SET totp = '', last_step = 0 WHERE login = ?`, login)
 		endSessions()
 		Audit(in.db, s.login, "staff.reset-2fa", login, nil, ip)
+		changed("Your two-factor codes were reset by " + s.login + ". You set them up again at your next sign-in. All your devices were signed out.")
 		writeJSON(w, map[string]any{"ok": true})
 	case "role":
 		if !panelRole(body.Role) || !mayManage(s.role, body.Role) {
@@ -941,6 +1021,7 @@ func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = in.db.Exec(`UPDATE staff SET role = ? WHERE login = ?`, body.Role, login)
 		Audit(in.db, s.login, "staff.role", login, map[string]string{"from": a.Role, "to": body.Role}, ip)
+		changed("Your role was changed from " + a.Role + " to " + body.Role + " by " + s.login + ".")
 		writeJSON(w, map[string]any{"ok": true})
 	case "disable", "enable":
 		if body.Action == "disable" && a.Role == "owner" && in.owners() <= 1 {
@@ -954,12 +1035,18 @@ func (in *Intern) staffAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = in.db.Exec(`UPDATE staff SET disabled = ? WHERE login = ?`, dis, login)
 		Audit(in.db, s.login, "staff."+body.Action, login, nil, ip)
+		if dis == 1 {
+			changed("Your login was locked by " + s.login + ". You cannot sign in until it is unlocked.")
+		} else {
+			changed("Your login was unlocked by " + s.login + ". You can sign in again.")
+		}
 		writeJSON(w, map[string]any{"ok": true})
 	case "delete":
 		if a.Role == "owner" && in.owners() <= 1 {
 			fail(w, http.StatusBadRequest, "there must always be one owner")
 			return
 		}
+		changed("Your login was deleted by " + s.login + ". You can no longer sign in to the team panel.") // before the address is gone
 		_, _ = in.db.Exec(`DELETE FROM staff WHERE login = ?`, login)
 		_, _ = in.db.Exec(`DELETE FROM mc_links WHERE login = ?`, login)
 		endSessions()

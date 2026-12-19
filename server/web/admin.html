@@ -217,6 +217,20 @@
           </div>
         </section>
         <section class="box">
+          <header class="box-head"><h2 class="box-title" data-icon="envelope-simple"><span data-t="acc.mailTitle">E-Mail-Hinweise</span></h2></header>
+          <div class="box-body">
+            <form class="pw-form" id="mail-form">
+              <label class="lbl"><span data-t="acc.mailAddr">E-Mail-Adresse</span><input type="email" id="mail-addr" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"></label>
+              <label class="lbl"><span data-t="acc.pwCode">2FA-Code</span><input type="text" class="otp" id="mail-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+              <div class="pw-actions">
+                <button class="btn accent" type="submit" id="mail-go"><span data-t="acc.mailSave">Speichern</span></button>
+                <button class="btn" type="button" id="mail-test" data-icon="paper-plane-tilt"><span data-t="acc.mailTest">Testmail senden</span></button>
+              </div>
+            </form>
+            <p class="box-note" data-t="acc.mailLede">An diese Adresse schickt noreply@mangoclient.com eine Mail bei jeder Anmeldung und wenn sich etwas an deinem Login ändert (Passwort, 2FA, Rolle, Sperre). Leer lassen und speichern schaltet die Mails ab.</p>
+          </div>
+        </section>
+        <section class="box">
           <header class="box-head"><h2 class="box-title" data-icon="key"><span data-t="acc.pwTitle">Passwort ändern</span></h2></header>
           <div class="box-body">
             <form class="pw-form" id="pw-form">
