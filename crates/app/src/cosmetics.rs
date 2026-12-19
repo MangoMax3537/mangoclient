@@ -4,7 +4,7 @@
 //! instance (`config/mangoconfig.json`, keys `mods.cosmeticCape|Wings|Hat`), and again at every launch, so a new instance has it too. The mod
 //! reads it at start and, when it differs from what the presence server has, sends it there itself (Mojang-verified).
 //!
-//! Exclusive items (Mango+, staff) are only offered to an account that has the rank: the public `/v1/ranks` list of the MangoClient API
+//! Exclusive items (Mango+, staff) are only offered to an account that has the rank: the public `/v1/ranks` list of the MangoClient API (api.mangoclient.com)
 //! says which; nothing about the user is sent to ask it. The catalogue mirrors `mod/.../Cosmetics.java` and `server/cosmetics.go`.
 
 use crate::error::{AppError, Res};

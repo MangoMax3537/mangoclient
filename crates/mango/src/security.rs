@@ -8,6 +8,9 @@ use url::Url;
 use crate::error::{Error, Result};
 
 pub const IMAGE_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
+/// The API's own name: launcher telemetry and the ranks list.
+pub const DEFAULT_API: &str = "https://api.mangoclient.com";
+/// The old plain-HTTP port the shipped mods know; still accepted as an override.
 pub const LEGACY_API: &str = "http://94.249.184.45:8880";
 
 /// `file://` URL of a path (made absolute first).
@@ -39,11 +42,11 @@ pub fn is_allowed_external_url(raw: &str) -> bool {
     }
 }
 
-/// Validate the presence API base. `None`/empty means the legacy endpoint.
+/// Validate the presence API base. `None`/empty means [`DEFAULT_API`].
 /// Only a bare HTTPS origin, or exactly the legacy URL, is accepted. Trailing
 /// slashes are stripped.
 pub fn validated_api_base(raw: Option<&str>) -> Result<String> {
-    let raw = raw.filter(|s| !s.is_empty()).unwrap_or(LEGACY_API);
+    let raw = raw.filter(|s| !s.is_empty()).unwrap_or(DEFAULT_API);
     let value = raw.trim_end_matches('/');
     let url = Url::parse(value).map_err(|_| Error::ApiUrlInvalid)?;
     if !url.username().is_empty()
@@ -134,8 +137,8 @@ mod tests {
             validated_api_base(Some("https://api.mangoclient.gg/")).unwrap(),
             "https://api.mangoclient.gg"
         );
-        assert_eq!(validated_api_base(None).unwrap(), LEGACY_API);
-        assert_eq!(validated_api_base(Some("")).unwrap(), LEGACY_API);
+        assert_eq!(validated_api_base(None).unwrap(), DEFAULT_API);
+        assert_eq!(validated_api_base(Some("")).unwrap(), DEFAULT_API);
         assert_eq!(validated_api_base(Some(LEGACY_API)).unwrap(), LEGACY_API);
         assert!(matches!(
             validated_api_base(Some("http://example.com")),

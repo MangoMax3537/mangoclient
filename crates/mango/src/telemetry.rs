@@ -79,13 +79,12 @@ pub struct Beat {
     pub os: &'static str,
 }
 
-/// Base URL from `MANGO_API_BASE`; an invalid value falls back to the legacy
-/// endpoint.
+/// Base URL from `MANGO_API_BASE`; unset or invalid means `https://api.mangoclient.com`.
 pub fn base_from_env() -> String {
     let raw = std::env::var("MANGO_API_BASE").ok();
     validated_api_base(raw.as_deref())
         .or_else(|_| validated_api_base(None))
-        .unwrap_or_else(|_| crate::security::LEGACY_API.to_string())
+        .unwrap_or_else(|_| crate::security::DEFAULT_API.to_string())
 }
 
 /// POST one beat. Errors are swallowed (offline is normal); returns whether
@@ -321,7 +320,7 @@ mod tests {
     #[test]
     fn base_validation_via_env_helper() {
         assert!(validated_base(Some("http://example.com")).is_err());
-        assert_eq!(validated_base(None).unwrap(), crate::security::LEGACY_API);
+        assert_eq!(validated_base(None).unwrap(), crate::security::DEFAULT_API);
     }
 
     #[test]
