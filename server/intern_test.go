@@ -359,7 +359,7 @@ func TestSessionsExpireWhenIdle(t *testing.T) {
 	in, h := setupIntern(t)
 	secret := ready(t, in, "max", "owner", "owner-password-123")
 	c := signIn(t, h, "max", "owner-password-123", secret)
-	if _, err := in.db.Exec(`UPDATE sessions SET seen = ?`, time.Now().Add(-3*time.Hour).Unix()); err != nil {
+	if _, err := in.db.Exec(`UPDATE sessions SET seen = ?`, time.Now().Add(-sessionIdle-time.Minute).Unix()); err != nil {
 		t.Fatal(err)
 	}
 	if w := call(h, http.MethodGet, "/api/me", "", c); w.Code != http.StatusUnauthorized {

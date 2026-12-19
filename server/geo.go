@@ -18,9 +18,12 @@ Where a sign-in comes from.
 
 Each panel login remembers the countries it has signed in from. A sign-in with
 the right password and code but from a country this login has never used is
-not let in: the login is held, and an owner or engineer (someone other than
-the person) sees it in the panel and lets it through or turns it away. If
-nobody else can, `mango-presence unlock <login>` on the server releases it.
+not let in: the login is held until it is decided. The person decides it
+themselves from a panel session that was already signed in before the hold
+(their phone, say): whoever has only the password and the code has no such
+session. Otherwise an owner or engineer (someone other than the person) sees
+it in the panel and lets it through or turns it away. If nobody can,
+`mango-presence unlock <login>` on the server releases it.
 
 The country comes from a local copy of DB-IP's free "IP to Country Lite"
 database (CC BY 4.0, https://db-ip.com), read from MANGO_GEOIP_DB or
@@ -165,7 +168,8 @@ type geoHold struct {
 func (in *Intern) geoAPI(w http.ResponseWriter, r *http.Request) {
 	s := sessionOf(r)
 	if r.Method == http.MethodGet {
-		rows, err := in.db.Query(`SELECT id, login, country, ip, at FROM geo_holds WHERE status = 'open' ORDER BY at DESC`)
+		// one's own holds are decided under /api/me/geo
+		rows, err := in.db.Query(`SELECT id, login, country, ip, at FROM geo_holds WHERE status = 'open' AND login <> ? ORDER BY at DESC`, s.login)
 		if err != nil {
 			fail(w, http.StatusInternalServerError, "could not read the holds")
 			return
@@ -217,6 +221,74 @@ func (in *Intern) geoAPI(w http.ResponseWriter, r *http.Request) {
 		_, _ = in.db.Exec(`UPDATE staff SET disabled = 1 WHERE login = ?`, h.Login)
 		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ?`, h.Login)
 		Audit(in.db, s.login, "geo.refuse", h.Login, map[string]string{"country": h.Country}, clientIP(r))
+	default:
+		fail(w, http.StatusBadRequest, "unknown action")
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+// ownGeoAPI lets a person decide about a sign-in held on their own login, from
+// a session that existed before the hold: GET lists the open holds (each says
+// whether this session may decide it), POST {action, id} decides one.
+// "refuse" (that was not me) does not lock the login, which would lock the
+// person out too: it closes the hold and ends every other session, and the
+// person should change the password.
+func (in *Intern) ownGeoAPI(w http.ResponseWriter, r *http.Request) {
+	s := sessionOf(r)
+	if r.Method == http.MethodGet {
+		rows, err := in.db.Query(`SELECT id, login, country, ip, at FROM geo_holds WHERE status = 'open' AND login = ? ORDER BY at DESC`, s.login)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "could not read the holds")
+			return
+		}
+		type ownHold struct {
+			geoHold
+			MayDecide bool `json:"mayDecide"`
+		}
+		holds := []ownHold{}
+		for rows.Next() {
+			var h geoHold
+			var at int64
+			if rows.Scan(&h.ID, &h.Login, &h.Country, &h.IP, &at) == nil {
+				h.At = time.Unix(at, 0)
+				holds = append(holds, ownHold{geoHold: h, MayDecide: s.created.Before(h.At)})
+			}
+		}
+		rows.Close()
+		known := in.countries(s.login)
+		for i := range holds {
+			holds[i].Known = known
+		}
+		writeJSON(w, map[string]any{"holds": holds})
+		return
+	}
+	var body struct {
+		Action string `json:"action"`
+		ID     int64  `json:"id"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	var h geoHold
+	var at int64
+	if in.db.QueryRow(`SELECT id, login, country, at FROM geo_holds WHERE id = ? AND login = ? AND status = 'open'`, body.ID, s.login).Scan(&h.ID, &h.Login, &h.Country, &at) != nil {
+		fail(w, http.StatusNotFound, "no such hold")
+		return
+	}
+	if !s.created.Before(time.Unix(at, 0)) {
+		fail(w, http.StatusForbidden, "only a session that was signed in before this sign-in may decide it")
+		return
+	}
+	switch body.Action {
+	case "allow":
+		_, _ = in.db.Exec(`UPDATE geo_holds SET status = 'allowed', by = ? WHERE id = ?`, s.login, h.ID)
+		_, _ = in.db.Exec(`INSERT OR IGNORE INTO login_countries (login, country, first) VALUES (?, ?, ?)`, h.Login, h.Country, time.Now().Unix())
+		Audit(in.db, s.login, "geo.allow.self", h.Login, map[string]string{"country": h.Country}, clientIP(r))
+	case "refuse":
+		_, _ = in.db.Exec(`UPDATE geo_holds SET status = 'refused', by = ? WHERE id = ?`, s.login, h.ID)
+		_, _ = in.db.Exec(`DELETE FROM sessions WHERE uuid = ? AND hash <> ?`, s.login, s.hash)
+		Audit(in.db, s.login, "geo.refuse.self", h.Login, map[string]string{"country": h.Country}, clientIP(r))
 	default:
 		fail(w, http.StatusBadRequest, "unknown action")
 		return

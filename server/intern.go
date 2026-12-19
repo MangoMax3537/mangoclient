@@ -36,7 +36,7 @@ The very first login comes from the server's environment: MANGO_ADMIN_LOGIN
 login exists at all. It too must set a new password and 2FA on first use.
 
 Passwords are kept as bcrypt hashes; sessions as SHA-256 of a random token. A
-session dies after 12 hours, after 2 idle hours, on sign-out, or when its login
+session dies after 7 days, after 3 idle days, on sign-out, or when its login
 is disabled, deleted, demoted below the panel or has its password reset.
 Wrong passwords or codes slow the guesser down per address and per login.
 Every change goes into the audit log.
@@ -48,8 +48,8 @@ and Support / Engineer logins; Owner everything.
 
 const (
 	loginLife      = 10 * time.Minute
-	sessionMaxLife = 12 * time.Hour
-	sessionIdle    = 2 * time.Hour
+	sessionMaxLife = 7 * 24 * time.Hour
+	sessionIdle    = 3 * 24 * time.Hour
 	sessionCookie  = "__Host-mango_intern"
 	loginCookie    = "__Host-mango_login"
 	pendingCap     = 2000
@@ -233,6 +233,7 @@ func (in *Intern) Handler() http.Handler {
 	mux.Handle("/api/ranks", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.ranksAPI)))))
 	mux.Handle("/api/roles", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.rolesAPI)))))
 	mux.Handle("/api/staff", in.browser(in.signedIn(levelEngineer, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.staffAPI)))))
+	mux.Handle("/api/me/geo", in.browser(in.signedIn(0, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.ownGeoAPI)))))
 	mux.Handle("/api/geo", in.browser(in.signedIn(levelEngineer, methods([]string{http.MethodGet, http.MethodPost}, http.HandlerFunc(in.geoAPI)))))
 	mux.Handle("/api/audit", in.browser(in.signedIn(levelEngineer, method(http.MethodGet, http.HandlerFunc(in.audit)))))
 	mux.Handle("/api/", http.NotFoundHandler())
@@ -651,9 +652,10 @@ func (in *Intern) loginCancel(w http.ResponseWriter, r *http.Request) {
 // --- sessions -------------------------------------------------------------------
 
 type session struct {
-	hash  string
-	login string
-	role  string
+	hash    string
+	login   string
+	role    string
+	created time.Time
 }
 
 func (in *Intern) startSession(w http.ResponseWriter, r *http.Request, login string) {
@@ -677,8 +679,8 @@ func (in *Intern) session(r *http.Request) *session {
 	}
 	h := hashToken(c.Value)
 	var login string
-	var expires, seen int64
-	if in.db.QueryRow(`SELECT uuid, expires, seen FROM sessions WHERE hash = ?`, h).Scan(&login, &expires, &seen) != nil {
+	var created, expires, seen int64
+	if in.db.QueryRow(`SELECT uuid, created, expires, seen FROM sessions WHERE hash = ?`, h).Scan(&login, &created, &expires, &seen) != nil {
 		return nil
 	}
 	now := time.Now()
@@ -694,7 +696,7 @@ func (in *Intern) session(r *http.Request) *session {
 	if now.Sub(time.Unix(seen, 0)) > time.Minute {
 		_, _ = in.db.Exec(`UPDATE sessions SET seen = ? WHERE hash = ?`, now.Unix(), h)
 	}
-	return &session{hash: h, login: a.Login, role: a.Role}
+	return &session{hash: h, login: a.Login, role: a.Role, created: time.Unix(created, 0)}
 }
 
 func (in *Intern) signedIn(need int, next http.Handler) http.Handler {

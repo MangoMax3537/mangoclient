@@ -111,3 +111,86 @@ func TestRefusingANewCountryLocksTheLogin(t *testing.T) {
 		t.Fatal("shell unlock did not clear the pause")
 	}
 }
+
+func TestTheOwnerOfAHeldLoginDecidesFromAnOlderSession(t *testing.T) {
+	in, h := setupIntern(t)
+	country := "DE"
+	old := geoCountry
+	geoCountry = func(string) string { return country }
+	t.Cleanup(func() { geoCountry = old })
+	secret := ready(t, in, "henrik", "support", "support-password-1")
+	phone := signIn(t, h, "henrik", "support-password-1", secret) // learns DE
+	// the phone signed in a while ago
+	_, _ = in.db.Exec(`UPDATE sessions SET created = created - 600`)
+
+	country = "BE"
+	_, _ = in.db.Exec(`UPDATE staff SET last_step = 0 WHERE login = 'henrik'`)
+	w := call(h, http.MethodPost, "/api/login", `{"login":"henrik","password":"support-password-1"}`)
+	if w := call(h, http.MethodPost, "/api/login/code", `{"code":"`+codeNow(t, secret, 1)+`"}`, cookieFrom(w, loginCookie)); w.Code != http.StatusForbidden {
+		t.Fatalf("new country = %d %s", w.Code, w.Body)
+	}
+
+	// a session made after the hold (here: the same one, backdated to later) may not decide
+	holds := decode(t, call(h, http.MethodGet, "/api/me/geo", "", phone))["holds"].([]any)
+	if len(holds) != 1 || holds[0].(map[string]any)["mayDecide"] != true {
+		t.Fatalf("own holds = %v", holds)
+	}
+	_, _ = in.db.Exec(`UPDATE sessions SET created = created + 3600`)
+	if w := call(h, http.MethodPost, "/api/me/geo", `{"action":"allow","id":1}`, phone); w.Code != http.StatusForbidden {
+		t.Fatalf("younger session deciding = %d", w.Code)
+	}
+	_, _ = in.db.Exec(`UPDATE sessions SET created = created - 3600`)
+
+	// someone else's hold is not reachable here
+	other := ready(t, in, "max", "owner", "owner-password-123")
+	country = "DE"
+	maxS := signIn(t, h, "max", "owner-password-123", other)
+	if w := call(h, http.MethodPost, "/api/me/geo", `{"action":"allow","id":1}`, maxS); w.Code != http.StatusNotFound {
+		t.Fatalf("other login deciding via /api/me/geo = %d", w.Code)
+	}
+
+	if w := call(h, http.MethodPost, "/api/me/geo", `{"action":"allow","id":1}`, phone); w.Code != http.StatusOK {
+		t.Fatalf("own allow = %d %s", w.Code, w.Body)
+	}
+	country = "BE"
+	_, _ = in.db.Exec(`UPDATE staff SET last_step = 0 WHERE login = 'henrik'`)
+	w = call(h, http.MethodPost, "/api/login", `{"login":"henrik","password":"support-password-1"}`)
+	if w := call(h, http.MethodPost, "/api/login/code", `{"code":"`+codeNow(t, secret, 0)+`"}`, cookieFrom(w, loginCookie)); w.Code != http.StatusOK {
+		t.Fatalf("after own allow = %d %s", w.Code, w.Body)
+	}
+}
+
+func TestRefusingOnesOwnHoldEndsTheOtherSessionsButNotTheLogin(t *testing.T) {
+	in, h := setupIntern(t)
+	country := "DE"
+	old := geoCountry
+	geoCountry = func(string) string { return country }
+	t.Cleanup(func() { geoCountry = old })
+	secret := ready(t, in, "henrik", "engineer", "engineer-password-1")
+	phone := signIn(t, h, "henrik", "engineer-password-1", secret)
+	_, _ = in.db.Exec(`UPDATE staff SET last_step = 0 WHERE login = 'henrik'`)
+	laptop := signIn(t, h, "henrik", "engineer-password-1", secret)
+	_, _ = in.db.Exec(`UPDATE sessions SET created = created - 600`)
+
+	country = "US"
+	_, _ = in.db.Exec(`UPDATE staff SET last_step = 0 WHERE login = 'henrik'`)
+	w := call(h, http.MethodPost, "/api/login", `{"login":"henrik","password":"engineer-password-1"}`)
+	call(h, http.MethodPost, "/api/login/code", `{"code":"`+codeNow(t, secret, 1)+`"}`, cookieFrom(w, loginCookie))
+
+	if w := call(h, http.MethodPost, "/api/me/geo", `{"action":"refuse","id":1}`, phone); w.Code != http.StatusOK {
+		t.Fatalf("own refuse = %d %s", w.Code, w.Body)
+	}
+	if a, _ := in.account("henrik"); a.Disabled {
+		t.Fatal("refusing one's own hold locked the login")
+	}
+	if w := call(h, http.MethodGet, "/api/me", "", phone); w.Code != http.StatusOK {
+		t.Fatalf("deciding session = %d", w.Code)
+	}
+	if w := call(h, http.MethodGet, "/api/me", "", laptop); w.Code != http.StatusUnauthorized {
+		t.Fatalf("other session = %d", w.Code)
+	}
+	// own holds no longer show in the team list
+	if n := len(decode(t, call(h, http.MethodGet, "/api/geo", "", phone))["holds"].([]any)); n != 0 {
+		t.Fatalf("own holds in the team list = %d", n)
+	}
+}

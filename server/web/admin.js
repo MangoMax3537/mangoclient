@@ -1147,8 +1147,18 @@ Object.assign(I18N.de, {
   'lock.wait': 'Zu viele Fehlversuche. Versuche es in {time} erneut.',
   'lock.over': 'Jetzt wieder möglich.',
   'held.title': 'Anmeldung angehalten',
-  'held.text': 'Anmeldung aus einem neuen Land ({country}), zu deinem Schutz angehalten. Ein Owner oder Engineer muss das im Team-Panel freigeben.',
-  'held.textNoCountry': 'Anmeldung aus einem neuen Land, zu deinem Schutz angehalten. Ein Owner oder Engineer muss das im Team-Panel freigeben.',
+  'held.text': 'Anmeldung aus einem neuen Land ({country}), zu deinem Schutz angehalten. Bestätige sie im Team-Panel auf einem Gerät, auf dem du schon angemeldet bist (z. B. am Handy), oder lass sie von einem Owner oder Engineer freigeben.',
+  'held.textNoCountry': 'Anmeldung aus einem neuen Land, zu deinem Schutz angehalten. Bestätige sie im Team-Panel auf einem Gerät, auf dem du schon angemeldet bist (z. B. am Handy), oder lass sie von einem Owner oder Engineer freigeben.',
+  'ownGeo.ask': 'Neue Anmeldung mit deinem Login aus {country} (IP {ip}, {at}). Warst du das?',
+  'ownGeo.wait': 'Neue Anmeldung mit deinem Login aus {country} (IP {ip}, {at}). Bestätigen kannst du sie nur auf einem Gerät, das schon vorher angemeldet war, oder ein Owner oder Engineer gibt sie frei.',
+  'ownGeo.allow': 'Ja, das war ich',
+  'ownGeo.refuse': 'Nein, war ich nicht',
+  'ownGeo.refuseQ': 'Anmeldung abweisen?',
+  'ownGeo.refuseText': 'Die Anmeldung wird abgewiesen und alle anderen Geräte werden abgemeldet. Wer sie versucht hat, kennt dein Passwort und deinen 2FA-Code: Ändere sofort dein Passwort und lass 2FA von einem Owner oder Engineer zurücksetzen.',
+  'ownGeo.allowed': '{country} freigegeben. Du kannst dich dort jetzt anmelden.',
+  'ownGeo.refused': 'Abgewiesen. Ändere jetzt dein Passwort.',
+  'act.geo.allow.self': 'Neues Land selbst bestätigt',
+  'act.geo.refuse.self': 'Neues Land selbst abgewiesen',
   'held.back': 'Zurück',
   'geo.banner': (v) => (v.n === 1 ? '1 Anmeldung wartet auf Freigabe.' : `${v.f} Anmeldungen warten auf Freigabe.`),
   'geo.show': 'Ansehen',
@@ -1184,8 +1194,18 @@ Object.assign(I18N.en, {
   'lock.wait': 'Too many wrong tries. Try again in {time}.',
   'lock.over': 'You can try again now.',
   'held.title': 'Sign-in on hold',
-  'held.text': 'Sign-in from a new country ({country}), held for your protection. An Owner or Engineer has to approve it in the team panel.',
-  'held.textNoCountry': 'Sign-in from a new country, held for your protection. An Owner or Engineer has to approve it in the team panel.',
+  'held.text': 'Sign-in from a new country ({country}), held for your protection. Confirm it in the team panel on a device that is already signed in (your phone, say), or have an Owner or Engineer approve it.',
+  'held.textNoCountry': 'Sign-in from a new country, held for your protection. Confirm it in the team panel on a device that is already signed in (your phone, say), or have an Owner or Engineer approve it.',
+  'ownGeo.ask': 'New sign-in to your login from {country} (IP {ip}, {at}). Was this you?',
+  'ownGeo.wait': 'New sign-in to your login from {country} (IP {ip}, {at}). Only a device that was signed in before can confirm it, or an Owner or Engineer approves it.',
+  'ownGeo.allow': 'Yes, that was me',
+  'ownGeo.refuse': 'No, not me',
+  'ownGeo.refuseQ': 'Refuse this sign-in?',
+  'ownGeo.refuseText': 'The sign-in is refused and every other device is signed out. Whoever tried it knows your password and your 2FA code: change your password now and have an Owner or Engineer reset your 2FA.',
+  'ownGeo.allowed': '{country} approved. You can sign in there now.',
+  'ownGeo.refused': 'Refused. Change your password now.',
+  'act.geo.allow.self': 'New country confirmed by the person',
+  'act.geo.refuse.self': 'New country refused by the person',
   'held.back': 'Back',
   'geo.banner': (v) => (v.n === 1 ? '1 sign-in is waiting for approval.' : `${v.f} sign-ins are waiting for approval.`),
   'geo.show': 'Show',
@@ -1353,6 +1373,7 @@ const MESSAGES_DE = {
   'not in that list': 'Der Spieler hat diesen Rang nicht.',
   'that is not a Minecraft name': 'Das ist kein Minecraft-Name.',
   'someone else has to decide about your own sign-in': 'Über deine eigene Anmeldung muss jemand anderes entscheiden.',
+  'only a session that was signed in before this sign-in may decide it': 'Nur ein Gerät, das schon vor dieser Anmeldung angemeldet war, darf darüber entscheiden.',
   'your role may not decide about this login': 'Deine Rolle darf über diesen Login nicht entscheiden.',
   'no such hold': 'Diese Anmeldung wartet nicht mehr.',
   'could not read the holds': 'Die wartenden Anmeldungen konnten nicht gelesen werden.',
@@ -1916,7 +1937,8 @@ function applyLock() {
 }
 
 // A right password and code from a country this login never used: held until
-// an Owner or Engineer approves it.
+// the person confirms it from a session signed in before, or an Owner or
+// Engineer approves it.
 let heldCountry = '';
 function showHeld(country) {
   heldCountry = country;
@@ -3962,9 +3984,17 @@ function countryName(code) {
 }
 
 let geoHolds = [];
+let ownHolds = [];
 let geoTimer = 0;
 
 async function loadGeo() {
+  try {
+    const data = await api('/api/me/geo');
+    ownHolds = data.holds || [];
+  } catch {
+    // keep what we had
+  }
+  renderOwnGeo();
   if (!isAdmin()) { geoHolds = []; renderGeo(); return; }
   try {
     const data = await api('/api/geo');
@@ -3975,10 +4005,41 @@ async function loadGeo() {
   renderGeo();
 }
 
+// A sign-in held on one's own login: this session confirms or refuses it when
+// it was signed in before the hold, otherwise it only says so.
+function renderOwnGeo() {
+  const h = ownHolds[0];
+  $('own-geo').hidden = !h;
+  if (!h) return;
+  const at = validDate(h.at) ? dateTimeFmt.format(new Date(h.at)) : '–';
+  $('own-geo-text').textContent = t(h.mayDecide ? 'ownGeo.ask' : 'ownGeo.wait', { country: countryName(h.country), ip: h.ip || '–', at });
+  $('own-geo-allow').hidden = !h.mayDecide;
+  $('own-geo-refuse').hidden = !h.mayDecide;
+}
+
+async function decideOwnGeo(action) {
+  const h = ownHolds[0];
+  if (!h) return;
+  if (action === 'refuse') {
+    const ok = await ask({ title: t('ownGeo.refuseQ'), text: t('ownGeo.refuseText'), ok: t('ownGeo.refuse'), danger: true });
+    if (!ok) return;
+  }
+  try {
+    await api('/api/me/geo', { action, id: h.id });
+    toast(action === 'allow' ? t('ownGeo.allowed', { country: countryName(h.country) }) : t('ownGeo.refused'));
+    await loadGeo();
+    if (action === 'refuse') go('account', { push: true });
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+$('own-geo-allow').addEventListener('click', () => decideOwnGeo('allow'));
+$('own-geo-refuse').addEventListener('click', () => decideOwnGeo('refuse'));
+
 function startGeo() {
   clearInterval(geoTimer);
   geoTimer = 0;
-  if (!isAdmin()) { geoHolds = []; renderGeo(); return; }
   loadGeo();
   geoTimer = setInterval(() => { if (!document.hidden && !panel.hidden) loadGeo(); }, 30_000);
 }
