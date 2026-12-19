@@ -43,6 +43,7 @@ if [ ! -f "$ENV" ]; then
   {
     echo "MANGO_DOMAIN=${DOMAIN:-stats.mangoclient.com}"
     echo "MANGO_INTERN_DOMAIN=$INTERN_DOMAIN"
+    echo "MANGO_API_DOMAIN=api.mangoclient.com"
     echo "MANGO_ADMIN_LOGIN=$ADMIN_LOGIN"
     grep -E '^MANGO_ADMIN_PASSWORD=' /etc/mango-presence.env || true
     if [ -n "$STAFF" ]; then echo "MANGO_STAFF=$STAFF"; fi

@@ -140,3 +140,39 @@ func TestHeartbeatDetailsReachTheAdminViews(t *testing.T) {
 		t.Fatalf("name overwritten: %+v", players[0])
 	}
 }
+
+func TestTheAPIHostServesOnlyTheAPI(t *testing.T) {
+	_, web := setupHandlers(t, "secret")
+	h := byHost("api.mangoclient.com", newAPIMux(), web)
+	onAPI := func(method, target, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, target, strings.NewReader(body))
+		r.Host = "api.mangoclient.com"
+		r.RemoteAddr = "192.0.2.1:1234"
+		r.TLS = &tls.ConnectionState{}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := onAPI(http.MethodPost, "/v1/launcher", `{"id":"0123456789abcdef0123456789abcdef","version":"2.7.0","os":"linux"}`); w.Code != http.StatusOK {
+		t.Fatalf("launcher ping = %d %s", w.Code, w.Body)
+	}
+	w := onAPI(http.MethodGet, "/v1/ranks", "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"ranks"`) || w.Header().Get("Access-Control-Allow-Origin") != "*" {
+		t.Fatalf("ranks = %d %v %s", w.Code, w.Header(), w.Body)
+	}
+	if w := onAPI(http.MethodPost, "/v1/heartbeat", `{"uuid":"0123456789abcdef0123456789abcdef"}`); w.Code != http.StatusOK {
+		t.Fatalf("heartbeat = %d", w.Code)
+	}
+	for _, p := range []string{"/", "/admin", "/de/stats/", "/api/me"} {
+		if w := onAPI(http.MethodGet, p, ""); w.Code != http.StatusNotFound {
+			t.Fatalf("%s on the API host = %d", p, w.Code)
+		}
+	}
+	// other names still get the website
+	if got := request(h, http.MethodPost, "/v1/launcher", `{}`, true).Code; got != http.StatusNotFound {
+		t.Fatalf("launcher ping on the web host = %d", got)
+	}
+	if hs := hostsFor("stats.mangoclient.com", "intern.mangoclient.com", "api.mangoclient.com", "localhost:1"); len(hs) != 4 || hs[3] != "api.mangoclient.com" {
+		t.Fatalf("hosts = %v", hs)
+	}
+}

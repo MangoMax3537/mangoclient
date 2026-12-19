@@ -111,6 +111,13 @@ func main() {
 	}
 	webMux = byHost(internName, panel, webMux)
 
+	// MANGO_API_DOMAIN=api.mangoclient.com: the API on a name of its own, so
+	// the launcher talks neither to the website's name nor to the panel's.
+	apiName := strings.ToLower(strings.TrimSpace(os.Getenv("MANGO_API_DOMAIN")))
+	if apiName != "" {
+		webMux = byHost(apiName, newAPIMux(), webMux)
+	}
+
 	// MANGO_INTERN_LOCAL=127.0.0.1:8455: the panel also on a local-only port,
 	// for an SSH tunnel (ssh -L 8455:127.0.0.1:8455 server) while the public
 	// name is not ready. Bound to loopback only; the tunnel is the encryption.
@@ -149,14 +156,14 @@ func main() {
 	manager := &autocert.Manager{
 		Cache:      autocert.DirCache(filepath.Join(dir, "acme")),
 		Prompt:     autocert.AcceptTOS,
-		HostPolicy: autocert.HostWhitelist(hostsFor(domain, internName)...),
+		HostPolicy: autocert.HostWhitelist(hostsFor(domain, internName, apiName)...),
 	}
 	go listenTLS(":443", webMux, manager)
 	// Port 80 answers the ACME challenge first, then sends anyone who came by
 	// the name up to the encrypted site. Anyone who came by the bare IP is
 	// served in place: there can be no certificate for an address, and the
 	// site answered on that address long before it had a name.
-	listen(":80", manager.HTTPHandler(upgradeByName(domain, webMux)))
+	listen(":80", manager.HTTPHandler(upgradeByName(domain, webMux, apiName)))
 }
 
 func newLegacyMux() http.Handler {
@@ -198,13 +205,36 @@ func newWebMux() http.Handler {
 	return securityHeaders(mux)
 }
 
-func upgradeByName(domain string, plain http.Handler) http.Handler {
+// newAPIMux is api.mangoclient.com: every /v1 call of the launcher and the
+// mod over HTTPS, and nothing else (no website, no panel).
+func newAPIMux() http.Handler {
+	mux := http.NewServeMux()
+	public := newIPLimiter(600, 120, 100_000)
+	telemetry := newIPLimiter(120, 30, 100_000)
+	wardrobe := newIPLimiter(30, 10, 100_000)
+	mux.Handle("/v1/launcher", telemetry.wrap(method(http.MethodPost, http.HandlerFunc(handleLauncher))))
+	mux.Handle("/v1/heartbeat", public.wrap(method(http.MethodPost, http.HandlerFunc(handleHeartbeat))))
+	mux.Handle("/v1/query", public.wrap(method(http.MethodPost, http.HandlerFunc(handleQuery))))
+	mux.Handle("/v1/stats", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleStats)))))
+	mux.Handle("/v1/ranks", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRanks)))))
+	mux.Handle("/v1/roles", publicCORSGet(public.wrap(method(http.MethodGet, http.HandlerFunc(handleRoles)))))
+	mux.Handle("/v1/cosmetics/challenge", wardrobe.wrap(method(http.MethodPost, http.HandlerFunc(handleCosmeticsChallenge))))
+	mux.Handle("/v1/cosmetics/set", wardrobe.wrap(method(http.MethodPost, http.HandlerFunc(handleCosmeticsSet))))
+	mux.Handle("/", http.NotFoundHandler())
+	return securityHeaders(mux)
+}
+
+func upgradeByName(domain string, plain http.Handler, also ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if i := strings.IndexByte(host, ':'); i >= 0 {
 			host = host[:i]
 		}
-		if !strings.EqualFold(host, domain) && !strings.EqualFold(host, "www."+domain) {
+		named := strings.EqualFold(host, domain) || strings.EqualFold(host, "www."+domain)
+		for _, a := range also {
+			named = named || (a != "" && strings.EqualFold(host, a))
+		}
+		if !named {
 			plain.ServeHTTP(w, r)
 			return
 		}
@@ -609,10 +639,12 @@ func (l *ipLimiter) wrap(next http.Handler) http.Handler {
 	})
 }
 
-func hostsFor(domain, intern string) []string {
+func hostsFor(domain string, more ...string) []string {
 	hosts := []string{domain, "www." + domain}
-	if intern != "" && !strings.Contains(intern, ":") {
-		hosts = append(hosts, intern)
+	for _, h := range more {
+		if h != "" && !strings.Contains(h, ":") {
+			hosts = append(hosts, h)
+		}
 	}
 	return hosts
 }
