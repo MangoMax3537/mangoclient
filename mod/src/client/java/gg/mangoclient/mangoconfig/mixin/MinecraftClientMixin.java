@@ -53,9 +53,11 @@ public class MinecraftClientMixin {
 
 	// MangoClient's own home screen, every time vanilla would show its title
 	// screen - including a null screen outside a world, which vanilla turns into
-	// a title screen further down this same method.
+	// a title screen further down this same method. Not where it is drawn on
+	// vanilla's own title screen instead (Compat.TITLE_IN_PLACE).
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen mangoconfig$homeScreen(Screen screen) {
+		if (gg.mangoclient.mangoconfig.compat.Compat.TITLE_IN_PLACE) return screen;
 		if (screen instanceof TitleScreen || (screen == null && world == null)) return new gg.mangoclient.mangoconfig.MangoTitleScreen(); // the Java one: Minecraft's font (the page could only have ours)
 		return screen;
 	}

@@ -94,16 +94,17 @@ dependencies {
 // The launcher look for vanilla's screens (src/compat/c2 mixins for 26.3, their ports in src/compat/c1 for 26.1-26.2 and
 // src/compat/c3 for 26.4): the widget skin, option rows, the pause menu's header and icons, the loading screen.
 // Also Loot Beams (LootBeamLevelMixin), written against 26.3's level renderer and feature phases: not in c1.
+// TitleScreenHostMixin (c2, c3): MangoTitleScreen drawn on vanilla's own title screen (Compat.TITLE_IN_PLACE) instead of replacing it.
 // One list per compat family, so a mixin that does not port to a later version can be left out there alone.
 def lookMixins = [
 	c1: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
 		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin'],
 	c2: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
 		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin',
-		'LootBeamLevelMixin'],
+		'LootBeamLevelMixin', 'TitleScreenHostMixin'],
 	c3: ['WidgetSkinMixin', 'MinecraftAccessor', 'ScreenScopeMixin', 'MenuTextMixin', 'MenuWidthMixin', 'OptionListMixin',
 		'OptionRowMixin', 'OptionHeaderMixin', 'SplashMixin', 'PauseMenuMixin', 'LabelIconMixin',
-		'LootBeamLevelMixin'],
+		'LootBeamLevelMixin', 'TitleScreenHostMixin'],
 ]
 def extraMixins = (lookMixins[compat] ?: []).collect { ",\n\t\t\"${it}\"" }.join('')
 

@@ -22,6 +22,8 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -34,11 +36,15 @@ import java.util.Set;
  * Options and Quit side by side with the language and accessibility buttons at either end. The player and Discord sit top
  * right.
  *
- * Because this screen replaces vanilla's, whatever other mods add to vanilla's
- * title screen would never show up. Two of them matter enough to get buttons
- * of their own - Flashback's replays and Mod Menu's mod list - and every other
- * mod's button is taken over from an off-screen vanilla title screen (see
- * {@link #init}).
+ * It works two ways. Where {@link Compat#TITLE_IN_PLACE} is set (26.3+), vanilla's title screen stays the screen and this one is
+ * only drawn on it ({@link #attachTo}, from the TitleScreen mixin of that compat family): vanilla's own buttons (the friends
+ * button too) and Mod Menu's and Flashback's are hidden and drawn by us, everything other mods add stays theirs (drawn and
+ * placed by them, moved only where it would sit under ours, see {@link #relocate}), so mods that hang their UI on the real title
+ * screen keep working.
+ *
+ * Everywhere else it replaces vanilla's screen, and whatever other mods add to vanilla's title screen would never show up. Two of
+ * them matter enough to get buttons of their own - Flashback's replays and Mod Menu's mod list - and every other mod's button is
+ * taken over from an off-screen vanilla title screen (see {@link #init}).
  */
 public class MangoTitleScreen extends UiScreen {
 	private static final String DISCORD = "https://discord.gg/XWNvJTZEWB";
@@ -128,8 +134,26 @@ public class MangoTitleScreen extends UiScreen {
 	record Entry(String key, String icon, Component label, boolean primary, Runnable action) {
 	}
 
+	/** Vanilla's title screen this one is drawn on (in-place mode), or null when this is the screen itself. */
+	private final Screen host;
+
 	public MangoTitleScreen() {
+		this(null);
+	}
+
+	private MangoTitleScreen(Screen host) {
 		super(Component.literal("MangoClient"));
+		this.host = host;
+	}
+
+	/** This screen as the renderer of vanilla's title screen {@code host} (in-place mode); it is never shown itself. */
+	public static MangoTitleScreen attachTo(Screen host) {
+		return new MangoTitleScreen(host);
+	}
+
+	/** The screen everything opened from here returns to: vanilla's title screen in in-place mode, else this one. */
+	private Screen home() {
+		return host != null ? host : this;
 	}
 
 	@Override
@@ -177,20 +201,7 @@ public class MangoTitleScreen extends UiScreen {
 			Compat.initScreen(vanilla, Minecraft.getInstance(), this.width, this.height);
 			for (GuiEventListener element : vanilla.children()) {
 				if (!(element instanceof AbstractWidget widget) || !Compat.visible(widget)) continue;
-				if (Compat.isFriends(widget)) {
-					friendsButton = widget;
-					continue;
-				}
-				String key = key(widget);
-				if (key != null && VANILLA_KEYS.contains(key)) continue;
-				if (owned(widget, key, "flashback")) {
-					flashbackButton = widget;
-					continue;
-				}
-				if (owned(widget, key, "modmenu")) {
-					modMenuButton = widget;
-					continue;
-				}
+				if (ours(widget)) continue;
 				if (widget.getWidth() <= 40) modIcons.add(widget);
 				else modButtons.add(widget);
 			}
@@ -199,6 +210,34 @@ public class MangoTitleScreen extends UiScreen {
 			modButtons.clear();
 			modIcons.clear();
 		}
+	}
+
+	/**
+	 * Whether a title-screen widget is one this screen draws itself: vanilla's own (its friends button too), Flashback's and Mod
+	 * Menu's button (noted for the Replays and Mods entries and the top bar). Everything else came from another mod.
+	 */
+	private boolean ours(AbstractWidget widget) {
+		if (Compat.isFriends(widget)) {
+			friendsButton = widget;
+			return true;
+		}
+		String key = key(widget);
+		if (key != null && VANILLA_KEYS.contains(key)) return true;
+		if (owned(widget, key, "flashback")) {
+			flashbackButton = widget;
+			return true;
+		}
+		if (owned(widget, key, "modmenu")) {
+			modMenuButton = widget;
+			return true;
+		}
+		return false;
+	}
+
+	/** Minecraft's friends overlay: in place, vanilla's own (hidden) button does it, exactly as a click on it would. */
+	private void openFriends() {
+		if (host != null && friendsButton != null) Compat.press(friendsButton);
+		else Compat.openFriends(this);
 	}
 
 	private static String key(AbstractWidget widget) {
@@ -217,7 +256,7 @@ public class MangoTitleScreen extends UiScreen {
 		for (String name : classes) {
 			try {
 				Class<?> type = Class.forName(name);
-				return (Screen) type.getConstructor(Screen.class).newInstance(this);
+				return (Screen) type.getConstructor(Screen.class).newInstance(home());
 			} catch (Throwable ignored) {
 				// Not this one; the next name is the same screen in another release.
 			}
@@ -251,6 +290,11 @@ public class MangoTitleScreen extends UiScreen {
 		super.extractScreen(ctx, mouseX, mouseY, delta);
 		// The page version of this screen (WebTitleScreen) draws instead, when Chromium is there.
 		if (drawWeb(ctx, mouseX, mouseY)) return;
+		drawOverlay(ctx, mouseX, mouseY);
+	}
+
+	/** The column, the top bar and the footer, over whatever background is already drawn. */
+	private void drawOverlay(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
 		// Everything of ours a size smaller than the GUI scale, like the MangoClient menu (see Ui.MENU_ZOOM).
 		zoom = fixedZoom();
 		int realW = this.width, realH = this.height;
@@ -310,14 +354,14 @@ public class MangoTitleScreen extends UiScreen {
 		Minecraft mc = Minecraft.getInstance();
 		for (Entry e : entries()) if (e.key().equals(key)) return e.action();
 		return switch (key) {
-			case "options" -> () -> Mc.setScreen(mc, Compat.optionsScreen(this, mc));
+			case "options" -> () -> Mc.setScreen(mc, Compat.optionsScreen(home(), mc));
 			case "quit" -> mc::stop;
-			case "language" -> () -> Mc.setScreen(mc, new LanguageSelectScreen(this, mc.options, mc.getLanguageManager()));
-			case "access" -> () -> Mc.setScreen(mc, new AccessibilityOptionsScreen(this, mc.options));
+			case "language" -> () -> Mc.setScreen(mc, new LanguageSelectScreen(home(), mc.options, mc.getLanguageManager()));
+			case "access" -> () -> Mc.setScreen(mc, new AccessibilityOptionsScreen(home(), mc.options));
 			case "discord" -> () -> Compat.openUri(DISCORD);
 			case "web" -> () -> Compat.openUri(WEB);
-			case "account" -> AccountSwitch.available() ? () -> Mc.setScreen(mc, WebMenuScreen.openAccounts(this)) : null;
-			case "friends" -> friendsButton == null ? null : () -> Compat.openFriends(this);
+			case "account" -> AccountSwitch.available() ? () -> Mc.setScreen(mc, WebMenuScreen.openAccounts(home())) : null;
+			case "friends" -> friendsButton == null ? null : this::openFriends;
 			default -> null;
 		};
 	}
@@ -325,6 +369,7 @@ public class MangoTitleScreen extends UiScreen {
 	private void draw(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
 		tickFrame();
 		hits.clear();
+		footer.clear();
 		// no entry animation (it slid up and faded in each time): the screen is simply there
 		float fade = 1f;
 		Ui.alpha = fade;
@@ -343,11 +388,11 @@ public class MangoTitleScreen extends UiScreen {
 		Minecraft mc = Minecraft.getInstance();
 		List<Entry> list = new ArrayList<>();
 		list.add(new Entry("single", "user", Component.translatable("menu.singleplayer"), false,
-			() -> Mc.setScreen(mc, new SelectWorldScreen(this))));
+			() -> Mc.setScreen(mc, new SelectWorldScreen(home()))));
 		list.add(new Entry("multi", "server", Component.translatable("menu.multiplayer"), false,
 			() -> Mc.setScreen(mc, mc.options.skipMultiplayerWarning
-				? new JoinMultiplayerScreen(this) : new SafetyScreen(this))));
-		list.add(new Entry("realms", "star", Component.translatable("menu.online"), false, () -> Mc.setScreen(mc, new RealmsMainScreen(this))));
+				? new JoinMultiplayerScreen(home()) : new SafetyScreen(home()))));
+		list.add(new Entry("realms", "star", Component.translatable("menu.online"), false, () -> Mc.setScreen(mc, new RealmsMainScreen(home()))));
 		if (FLASHBACK || flashbackButton != null) {
 			list.add(new Entry("replays", "replays", Component.literal("Replays"), false, this::openReplays));
 		}
@@ -359,7 +404,7 @@ public class MangoTitleScreen extends UiScreen {
 			list.add(new Entry("mod:" + i, "modlist", widget.getMessage(), false, () -> Compat.press(widget)));
 		}
 		list.add(new Entry("mangoconfig", "gear", Component.literal("MangoConfig"), true,
-			() -> Mc.setScreen(mc, WebMenuScreen.open(this))));
+			() -> Mc.setScreen(mc, WebMenuScreen.open(home()))));
 		return list;
 	}
 
@@ -379,6 +424,9 @@ public class MangoTitleScreen extends UiScreen {
 		float real = Ui.px();
 		cx = Math.round(cx * real) / real;
 		top = Math.round(top * real) / real;
+
+		// the whole column, mango to last row, is ours: nothing of another mod's may sit on it (in-place mode, see relocate)
+		column = new float[] {cx - BUTTON_W / 2f * fit, top, BUTTON_W * fit, columnH * fit};
 
 		Compat.push(ctx);
 		Compat.translate(ctx, cx, top);
@@ -419,14 +467,14 @@ public class MangoTitleScreen extends UiScreen {
 		float left = -BUTTON_W / 2f + BUTTON_H + BUTTON_GAP;
 		float half = (BUTTON_W - 2 * BUTTON_H - 3 * BUTTON_GAP) / 2f;
 		drawButton(ctx, new Entry("options", "sliders", Component.translatable("menu.options"), false,
-				() -> Mc.setScreen(mc, Compat.optionsScreen(this, mc))),
+				() -> Mc.setScreen(mc, Compat.optionsScreen(home(), mc))),
 			left, y, half, BUTTON_H, mx, my, cx, top, fit);
 		drawButton(ctx, new Entry("quit", "power", Component.literal(WebMenuScreen.tr("Quit")), false, mc::stop),
 			left + half + BUTTON_GAP, y, half, BUTTON_H, mx, my, cx, top, fit);
 		drawSquare(ctx, "language", "language", -BUTTON_W / 2f, y,
-			() -> Mc.setScreen(mc, new LanguageSelectScreen(this, mc.options, mc.getLanguageManager())), mx, my, cx, top, fit);
+			() -> Mc.setScreen(mc, new LanguageSelectScreen(home(), mc.options, mc.getLanguageManager())), mx, my, cx, top, fit);
 		drawSquare(ctx, "access", "access", BUTTON_W / 2f - BUTTON_H, y,
-			() -> Mc.setScreen(mc, new AccessibilityOptionsScreen(this, mc.options)), mx, my, cx, top, fit);
+			() -> Mc.setScreen(mc, new AccessibilityOptionsScreen(home(), mc.options)), mx, my, cx, top, fit);
 
 		Ui.zoom = canvasZoom;
 		Compat.pop(ctx);
@@ -499,7 +547,7 @@ public class MangoTitleScreen extends UiScreen {
 		Object[][] buttons = {
 			{"Discord", "discord", (Runnable) () -> Compat.openUri(DISCORD)},
 			{"mangoclient.com", "web", (Runnable) () -> Compat.openUri(WEB)},
-			friendsButton == null ? null : new Object[] {friendsButton.getMessage().getString(), "multi", (Runnable) () -> Compat.openFriends(this)},
+			friendsButton == null ? null : new Object[] {friendsButton.getMessage().getString(), "multi", (Runnable) this::openFriends},
 		};
 		for (Object[] b : buttons) {
 			if (b == null) continue;
@@ -562,7 +610,7 @@ public class MangoTitleScreen extends UiScreen {
 		// the account chip opens the account switcher (when the launcher started the game with its bridge)
 		boolean chipHot = AccountSwitch.available() && inside(mouseX, mouseY, x, y, chipW, BAR);
 		glass(ctx, x, y, chipW, BAR, Ui.ease(anim("bar:account", chipHot, 10f)));
-		if (AccountSwitch.available()) hits.add(new Hit(x, y, chipW, BAR, () -> Mc.setScreen(mc, WebMenuScreen.openAccounts(this))));
+		if (AccountSwitch.available()) hits.add(new Hit(x, y, chipW, BAR, () -> Mc.setScreen(mc, WebMenuScreen.openAccounts(home()))));
 		if (Ui.alpha > 0.5f) {
 			try {
 				Compat.drawFace(ctx, mc, Math.round(x + 6), Math.round(y + (BAR - 12) / 2f), 12);
@@ -571,6 +619,7 @@ public class MangoTitleScreen extends UiScreen {
 			}
 		}
 		label(user, x + 24, y + BAR / 2f - canvasHeight(zoom * 0.66f) / 2f, zoom * 0.66f, Ui.TEXT);
+		bar = new float[] {x, y, this.width - EDGE - x, BAR};
 
 		if (hover != null) {
 			float w = canvasWidth(hover, zoom * 0.66f) + 12;
@@ -599,6 +648,194 @@ public class MangoTitleScreen extends UiScreen {
 		label(left, EDGE, base, k, Ui.withAlpha(Ui.TEXT_2, 0xB0));
 		String right = "Not affiliated with Mojang or Microsoft";
 		label(right, this.width - EDGE - canvasWidth(right, k), base, k, Ui.withAlpha(Ui.TEXT_3, 0x90));
+		// the two lines' own boxes, not the whole strip: other mods often put things in the bottom corners
+		footer.add(new float[] {EDGE, base - 1, canvasWidth(left, k), canvasHeight(k) + 2});
+		footer.add(new float[] {this.width - EDGE - canvasWidth(right, k), base - 1, canvasWidth(right, k), canvasHeight(k) + 2});
+	}
+
+	// --- in-place mode ------------------------------------------------------------------
+
+	/** Our parts of this frame in canvas units (x, y, w, h): the column, the top bar and the footer lines. */
+	private float[] column;
+	private float[] bar;
+	private final List<float[]> footer = new ArrayList<>();
+
+	/** The host's widgets already looked at since its last init, and those of them drawn by us (hidden on the host). */
+	private final Set<AbstractWidget> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+	private final Set<AbstractWidget> restyled = Collections.newSetFromMap(new IdentityHashMap<>());
+
+	/**
+	 * After vanilla's init (TitleScreen.init TAIL). Other mods add their widgets before or after this (Fabric API's AFTER_INIT runs
+	 * later still), so the widgets are looked at again on every frame too ({@link #adopt}).
+	 */
+	public void hostInit() {
+		seen.clear();
+		restyled.clear();
+		flashbackButton = null;
+		modMenuButton = null;
+		friendsButton = null;
+		this.width = host.width;
+		this.height = host.height;
+		adopt();
+	}
+
+	/**
+	 * Sorts the host's widgets not seen yet: vanilla's own (its friends button too), Mod Menu's and Flashback's are ours, the rest stay their mods'. Ours
+	 * are hidden and switched off on every call, should anything have shown them again.
+	 */
+	private void adopt() {
+		for (GuiEventListener element : host.children()) {
+			if (!(element instanceof AbstractWidget widget) || !seen.add(widget)) continue;
+			if (ours(widget)) restyled.add(widget);
+		}
+		for (AbstractWidget widget : restyled) {
+			Compat.setVisible(widget, false);
+			widget.active = false;
+		}
+	}
+
+	/**
+	 * Draws this screen on vanilla's title screen, after its panorama and before its widgets (Screen.render), so other mods'
+	 * widgets and what they draw in Screen.render's hooks come on top. Their widgets that would sit on ours are moved first.
+	 */
+	public void hostRender(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
+		this.width = host.width;
+		this.height = host.height;
+		adopt();
+		drawOverlay(ctx, mouseX, mouseY);
+		try {
+			relocate();
+		} catch (RuntimeException e) {
+			// a widget that cannot be moved stays where its mod put it; the menu itself must not break
+		}
+	}
+
+	/** A click on vanilla's title screen (mouseClicked HEAD), in GUI pixels: true when it hit one of ours. */
+	public boolean hostClick(double x, double y) {
+		return onMouseDown(x, y);
+	}
+
+	/** A rectangle in GUI pixels (x0, y0, x1, y1) of one of our canvas boxes, a little larger so nothing touches it. */
+	private int[] gui(float[] r) {
+		return new int[] {(int) Math.floor(r[0] * zoom) - 2, (int) Math.floor(r[1] * zoom) - 2,
+			(int) Math.ceil((r[0] + r[2]) * zoom) + 2, (int) Math.ceil((r[1] + r[3]) * zoom) + 2};
+	}
+
+	private static boolean overlaps(int[] a, int[] b) {
+		return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+	}
+
+	private static boolean free(int[] r, List<int[]> taken) {
+		for (int[] t : taken) if (overlaps(r, t)) return false;
+		return true;
+	}
+
+	/**
+	 * Other mods' widgets that would sit on our column, top bar or footer move into free space, keeping their size: into rows
+	 * centred under the column first (4 px apart, wrapping), and where those are full, into a column at the left edge under the top
+	 * bar. Run every frame: a mod that places its widgets late (Essential lays its out while drawing) is caught a frame later.
+	 * Moved widgets no longer overlap anything of ours, so they stay where they were put until the screen is built again.
+	 */
+	private void relocate() {
+		if (column == null || bar == null) return;
+		final int gap = 4;
+		List<int[]> ours = new ArrayList<>();
+		ours.add(gui(column));
+		ours.add(gui(bar));
+		for (float[] f : footer) ours.add(gui(f));
+
+		List<AbstractWidget> movers = new ArrayList<>();
+		List<int[]> taken = new ArrayList<>(ours);
+		for (GuiEventListener element : host.children()) {
+			if (!(element instanceof AbstractWidget widget) || restyled.contains(widget) || !Compat.visible(widget)) continue;
+			int[] r = {widget.getX(), widget.getY(), widget.getX() + widget.getWidth(), widget.getY() + widget.getHeight()};
+			if (r[2] <= r[0] || r[3] <= r[1]) continue;
+			if (free(r, ours)) taken.add(r);
+			else movers.add(widget);
+		}
+		if (movers.isEmpty()) return;
+
+		int[] col = gui(column);
+		int floor = this.height - gap;
+		for (float[] f : footer) floor = Math.min(floor, gui(f)[1] - gap);
+		int centre = (col[0] + col[2]) / 2;
+		int limit = Math.max(col[2] - col[0], this.width - 16);
+
+		// rows under the column
+		List<AbstractWidget> left = new ArrayList<>();
+		int y = col[3] + gap;
+		int i = 0;
+		while (i < movers.size()) {
+			List<AbstractWidget> row = new ArrayList<>();
+			int rowW = 0, rowH = 0;
+			for (; i < movers.size(); i++) {
+				AbstractWidget w = movers.get(i);
+				if (w.getHeight() > floor - y) {
+					left.add(w);
+					continue;
+				}
+				int next = rowW == 0 ? w.getWidth() : rowW + gap + w.getWidth();
+				if (rowW > 0 && next > limit) break;
+				row.add(w);
+				rowW = next;
+				rowH = Math.max(rowH, w.getHeight());
+			}
+			if (row.isEmpty()) break;
+			int at = -1;
+			for (int yy = y; yy + rowH <= floor && at < 0; yy++) {
+				int x = centre - rowW / 2;
+				boolean fits = true;
+				for (AbstractWidget w : row) {
+					int wy = yy + (rowH - w.getHeight()) / 2;
+					if (!free(new int[] {x, wy, x + w.getWidth(), wy + w.getHeight()}, taken)) {
+						fits = false;
+						break;
+					}
+					x += w.getWidth() + gap;
+				}
+				if (fits) at = yy;
+			}
+			if (at < 0) {
+				left.addAll(row);
+				continue;
+			}
+			int x = centre - rowW / 2;
+			for (AbstractWidget w : row) {
+				int wy = at + (rowH - w.getHeight()) / 2;
+				w.setPosition(x, wy);
+				taken.add(new int[] {x, wy, x + w.getWidth(), wy + w.getHeight()});
+				x += w.getWidth() + gap;
+			}
+			y = at + rowH + gap;
+		}
+
+		// what did not fit: a column at the left edge, under the top bar, left of ours
+		int top = gui(bar)[3] + gap;
+		int x = gap, colW = 0, yy = top;
+		for (AbstractWidget w : left) {
+			int ww = w.getWidth(), wh = w.getHeight();
+			boolean placed = false;
+			while (!placed && x + ww <= col[0] - gap) {
+				for (; yy + wh <= floor; yy++) {
+					int[] r = {x, yy, x + ww, yy + wh};
+					if (free(r, taken)) {
+						w.setPosition(x, yy);
+						taken.add(r);
+						yy += wh + gap;
+						colW = Math.max(colW, ww);
+						placed = true;
+						break;
+					}
+				}
+				if (!placed) {
+					// this column is full: the next one to its right
+					x += Math.max(colW, ww) + gap;
+					colW = 0;
+					yy = top;
+				}
+			}
+			// no room anywhere: it stays where its mod put it
+		}
 	}
 
 	// --- input --------------------------------------------------------------------------

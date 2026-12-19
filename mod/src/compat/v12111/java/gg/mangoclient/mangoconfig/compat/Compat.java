@@ -27,6 +27,12 @@ import java.util.UUID;
  * compiles against whichever face is chosen.
  */
 public final class Compat {
+	/**
+	 * Vanilla's title screen stays the screen and MangoTitleScreen is drawn on it (TitleScreenHostMixin in src/look/v12111), so
+	 * other mods' title-screen UI keeps working; false: MangoTitleScreen replaces it.
+	 */
+	public static final boolean TITLE_IN_PLACE = true;
+
 	private Compat() {
 	}
 

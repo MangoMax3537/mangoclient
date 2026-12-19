@@ -1,0 +1,2 @@
+# 1.21.11: MangoTitleScreen drawn on vanilla's own title screen (Compat.TITLE_IN_PLACE), so other mods' title-screen UI keeps working
+TitleScreenHostMixin

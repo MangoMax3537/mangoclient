@@ -25,6 +25,9 @@ import java.util.UUID;
  * getId(), the GUI matrix stack is already the flat 2D one.
  */
 public final class Compat {
+	/** MangoTitleScreen replaces vanilla's title screen here (in place only where the title-screen mixin is built, see v12111). */
+	public static final boolean TITLE_IN_PLACE = false;
+
 	private Compat() {
 	}
 

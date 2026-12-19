@@ -1,3 +1,13 @@
+### MangoClient 2.6.2
+
+- Ships MangoConfig 1.16.1 (below).
+- MangoConfig in an instance's settings is a simple on/off switch, on by default; the launcher-wide switch is gone.
+- The "Game window" choice in instance settings is only as wide as its options.
+
+### MangoConfig 1.16.1
+
+- Title screen works with mods that bring their own (like Essential): their buttons, player model and icons stay as the mod draws them, and anything that would sit on the MangoClient menu moves next to it (1.21.11, 26.3, 26.4).
+
 ### MangoClient 2.6.1
 
 - Fix: after updating from 2.5.0 on Windows, games still got MangoConfig 1.15.0, left behind in the install folder by the update. Only jars of the current MangoConfig version count now; the right one is downloaded.

@@ -26,6 +26,9 @@ import net.minecraft.world.item.ItemStack;
  * compiles against whichever face is chosen.
  */
 public final class Compat {
+	/** MangoTitleScreen replaces vanilla's title screen here (in place from 26.3, see compat c2/c3 TitleScreenHostMixin). */
+	public static final boolean TITLE_IN_PLACE = false;
+
 	private Compat() {
 	}
 
@@ -221,6 +224,10 @@ public final class Compat {
 
 	public static boolean visible(net.minecraft.client.gui.components.AbstractWidget widget) {
 		return widget.visible;
+	}
+
+	public static void setVisible(net.minecraft.client.gui.components.AbstractWidget widget, boolean visible) {
+		widget.visible = visible;
 	}
 
 	/** What the camera is submerged in, by FogType name ("NONE" when nothing). */

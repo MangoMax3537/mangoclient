@@ -116,6 +116,11 @@ public final class Bridge {
 		widget.y = y;
 	}
 
+	/** Where a widget is: x, y, width, height. */
+	public static int[] bounds(ClickableWidget widget) {
+		return new int[] {widget.x, widget.y, widget.getWidth(), widget.getHeight()};
+	}
+
 	public static net.minecraft.util.Identifier particleId(net.minecraft.particle.ParticleType<?> type) {
 		return net.minecraft.util.registry.Registry.PARTICLE_TYPE.getId(type);
 	}

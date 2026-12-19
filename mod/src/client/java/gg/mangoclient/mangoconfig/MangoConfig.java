@@ -302,7 +302,7 @@ public class MangoConfig implements ClientModInitializer {
 			net.minecraft.client.gui.screen.Screen cur = mc.currentScreen;
 			if (cur == null) mc.setScreen(WebMenuScreen.open());
 			else if (cur instanceof WebMenuScreen) cur.close();
-			else if (cur instanceof MangoTitleScreen || cur instanceof net.minecraft.client.gui.screen.GameMenuScreen) mc.setScreen(WebMenuScreen.open(cur));
+			else if (cur instanceof MangoTitleScreen || cur instanceof net.minecraft.client.gui.screen.TitleScreen || cur instanceof net.minecraft.client.gui.screen.GameMenuScreen) mc.setScreen(WebMenuScreen.open(cur));
 		}
 		openKeyWasDown = down;
 	}

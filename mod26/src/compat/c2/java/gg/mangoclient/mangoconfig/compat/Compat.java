@@ -25,6 +25,12 @@ import net.minecraft.world.item.ItemStack;
  * compiles against whichever face is chosen.
  */
 public final class Compat {
+	/**
+	 * Vanilla's title screen stays the screen and MangoTitleScreen is drawn on it (TitleScreenHostMixin), so other mods'
+	 * title-screen UI keeps working; false: MangoTitleScreen replaces it.
+	 */
+	public static final boolean TITLE_IN_PLACE = true;
+
 	private Compat() {
 	}
 
@@ -230,6 +236,10 @@ public final class Compat {
 
 	public static boolean visible(net.minecraft.client.gui.components.AbstractWidget widget) {
 		return widget.visible;
+	}
+
+	public static void setVisible(net.minecraft.client.gui.components.AbstractWidget widget, boolean visible) {
+		widget.visible = visible;
 	}
 
 	/** What the camera is submerged in, by FogType name ("NONE" when nothing). */
