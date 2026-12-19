@@ -37,6 +37,9 @@ export const fmtCompact = (n: number, lang: Lang): string =>
 export const fmtDate = (ts: number | string, lang: Lang): string =>
   new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(typeof ts === 'string' ? new Date(ts) : ts);
 
+export const fmtTime = (ts: number, lang: Lang): string =>
+  new Intl.DateTimeFormat(lang, { timeStyle: 'short' }).format(ts);
+
 export const fmtDateTime = (ts: number, lang: Lang): string =>
   new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(ts);
 

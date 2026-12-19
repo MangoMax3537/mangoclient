@@ -582,3 +582,38 @@ async fn periodic_ticks_every_three_hours() {
     assert_eq!(n(), 2);
     h.abort();
 }
+
+#[tokio::test]
+async fn older_downloads_are_deleted() {
+    let k = key(1);
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir
+        .path()
+        .join("mangoclient-1.3.0-MangoClient_1.3.0_amd64.AppImage");
+    let other = dir.path().join("notes.txt");
+    std::fs::write(&old, b"old").unwrap();
+    std::fs::write(&other, b"keep").unwrap();
+
+    // a newer version: the old download goes, the new one stays
+    let srv = Server::start(routes_for("1.4.0", k.clone(), None)).await;
+    let rec = Arc::new(Recorder::default());
+    let u = updater(srv.port, dir.path(), "1.3.4", pub_b64(&k), rec.clone());
+    assert!(matches!(
+        u.check(false).await.state,
+        UpdateState::Ready { .. }
+    ));
+    let staged = rec.0.lock().unwrap()[0].clone();
+    assert!(staged.exists() && !old.exists() && other.exists());
+
+    // after the update: nothing newer, so the installed download goes too
+    let srv = Server::start(routes_for("1.4.0", k.clone(), None)).await;
+    let u = updater(
+        srv.port,
+        dir.path(),
+        "1.4.0",
+        pub_b64(&k),
+        Arc::new(NoopInstaller),
+    );
+    assert_eq!(u.check(false).await.state, UpdateState::Current);
+    assert!(!staged.exists() && other.exists());
+}

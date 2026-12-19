@@ -20,7 +20,7 @@
   import TeamPanelLink from './TeamPanelLink.svelte';
   import { teamPanel } from '../lib/teamPanel.svelte';
   import { BACKUP_KEEP_MAX, BACKUP_KEEP_MIN, clampKeep, parseKeep } from '../lib/backups';
-  import { fmtBytes, fmtRam } from '../lib/format';
+  import { fmtBytes, fmtRam, fmtTime } from '../lib/format';
   import type { Key } from '../lib/i18n';
   import MenuSelect from './MenuSelect.svelte';
   import TranslateIcon from 'phosphor-svelte/lib/TranslateIcon';
@@ -87,7 +87,7 @@
     us.state === 'checking' ? t('update.status.checking')
       : us.state === 'downloading' ? t('update.status.downloading', { n: Math.round(us.percent ?? 0), v: us.version ?? '' })
       : us.state === 'ready' ? t('update.status.ready', { v: us.version ?? '' })
-      : us.state === 'current' ? t('update.status.current')
+      : us.state === 'current' ? (updates.checkedAt ? t('update.status.currentAt', { time: fmtTime(updates.checkedAt, lang()) }) : t('update.status.current'))
       : us.state === 'error' ? t(`update.error.${us.errorCode ?? 'other'}` as Key)
       : us.state === 'disabled' ? t(`update.disabled.${us.disabledReason ?? 'dev'}` as Key)
       : t('update.status.idle'),

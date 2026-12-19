@@ -7,7 +7,7 @@ use crate::verify::{verify_update_or_delete, UPDATE_PUBLIC_KEY_B64};
 use mango_net::{download_file, get_bytes, DownloadOptions, Expected, FetchOptions};
 use semver::Version;
 use std::future::Future;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -216,6 +216,8 @@ impl Updater {
             &cfg.current_version,
             cfg.allow_prerelease,
         ) {
+            // whatever is still downloaded is installed already (or older)
+            prune_downloads(&cfg.download_dir, None);
             return Ok(UpdateState::Current);
         }
         let keys = cfg.platform.manifest_keys();
@@ -273,6 +275,7 @@ impl Updater {
             let _ = tokio::fs::remove_file(&dest).await;
             return Err(e);
         }
+        prune_downloads(&cfg.download_dir, Some(&dest));
         Ok(UpdateState::Ready { version })
     }
 }
@@ -283,6 +286,26 @@ pub fn is_newer(candidate: &Version, current: &Version, allow_prerelease: bool) 
         return false;
     }
     candidate.cmp_precedence(current).is_gt()
+}
+
+/// Deletes earlier update downloads (`mangoclient-*` files) from `dir`, all but `keep`: they are installed or
+/// superseded, and each is a whole installer (an AppImage is ~90 MB). Anything else in the folder is left alone, and a
+/// file that cannot go (a Windows setup still running) is simply skipped.
+pub(crate) fn prune_downloads(dir: &Path, keep: Option<&Path>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let ours = entry
+            .file_name()
+            .to_str()
+            .is_some_and(|n| n.starts_with("mangoclient-"));
+        let is_file = entry.file_type().is_ok_and(|t| t.is_file());
+        if ours && is_file && keep != Some(path.as_path()) {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
 }
 
 fn file_name(version: &str, url: &str) -> String {

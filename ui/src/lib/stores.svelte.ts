@@ -264,7 +264,16 @@ export const installs = $state<Record<string, InstallProgressEvent>>({});
 /** Modrinth project id of Fabric API, installed into every new Fabric instance. */
 export const FABRIC_API_ID = 'P7dR8mSH';
 export const contentRev = $state<Record<string, number>>({});
-export const updates = $state({ status: { state: 'idle' } as UpdateStatus, overlay: false, installing: false });
+/** `checkedAt`: when a check last finished (ms), so the settings can say when "up to date" was found. */
+export const updates = $state({ status: { state: 'idle' } as UpdateStatus, overlay: false, installing: false, checkedAt: null as number | null });
+
+function setUpdateStatus(u: UpdateStatus): void {
+  // a finished check: every check passes through 'checking', so a change of state marks a new one
+  if ((u.state === 'current' || u.state === 'error') && (updates.status.state !== u.state || updates.checkedAt === null)) {
+    updates.checkedAt = Date.now();
+  }
+  updates.status = u;
+}
 
 let lineId = 0;
 let currentApi: Api = defaultApi;
@@ -392,7 +401,7 @@ export async function init(api: Api = defaultApi): Promise<void> {
     api.listen('launch:notice', (e) => { if (hasKey('en', `notice.${e.code}`)) toast(t(`notice.${e.code}` as Key), 'info', 7000); }),
     api.listen('install:progress', applyInstallProgress),
     api.listen('servers:pinged', applyPinged),
-    api.listen('update:status', (u) => { updates.status = u; }),
+    api.listen('update:status', setUpdateStatus),
     api.listen('content:changed', (e) => { contentRev[e.profileId] = (contentRev[e.profileId] ?? 0) + 1; }),
     api.listen('accounts:changed', () => { void refreshAccounts(); }),
     api.listen('blocks:status', applyBlocksStatus),
@@ -404,7 +413,7 @@ export async function init(api: Api = defaultApi): Promise<void> {
   try {
     applyAppState(await api.appState());
     app.error = null;
-    api.updateStatus().then((u) => { updates.status = u; }, () => {});
+    api.updateStatus().then(setUpdateStatus, () => {});
   } catch (e) {
     const err = toAppError(e);
     app.error = { code: err.code, message: err.message };
@@ -504,7 +513,7 @@ export function resetStores(): void {
   for (const k of Object.keys(installs)) delete installs[k];
   for (const k of Object.keys(contentRev)) delete contentRev[k];
   runs.length = 0; flow.req = null;
-  updates.status = { state: 'idle' }; updates.overlay = false; updates.installing = false;
+  updates.status = { state: 'idle' }; updates.overlay = false; updates.installing = false; updates.checkedAt = null;
   auth.signingIn = false; auth.error = null; auth.relogin = null; auth.noticeDismissed = false;
   for (const k of Object.keys(auth.refreshing)) delete auth.refreshing[k];
 }
@@ -682,7 +691,7 @@ export const actions = {
   async serverStar(id: string, starred: boolean) { servers.list = await currentApi.serversStar({ id, starred }); },
   async updateCheck() {
     const u = await guard(() => currentApi.updateCheck());
-    if (u) updates.status = u;
+    if (u) { setUpdateStatus(u); updates.checkedAt = Date.now(); }
   },
   async updateInstall() {
     updates.installing = true;

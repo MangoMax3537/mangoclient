@@ -105,7 +105,7 @@ export const en2 = {
   'update.restartHint': 'The launcher restarts. Running games are not affected. With "Later" the update is installed the next time you close the launcher.',
   'update.pill.checking': 'Checking for updates', 'update.pill.downloading': 'Updating {n}%', 'update.pill.ready': 'Update {v}',
   'update.status.idle': 'Not checked yet.', 'update.status.checking': 'Checking...', 'update.status.downloading': 'Downloading {v}, {n}%', 'update.status.ready': 'Version {v} is ready to install.',
-  'update.status.current': 'You are up to date.', 'update.error.no-release': 'No release found.', 'update.error.offline': 'No connection.', 'update.error.other': 'The update check failed.',
+  'update.status.current': 'You are up to date.', 'update.status.currentAt': 'You are up to date (checked at {time}).', 'update.error.no-release': 'No release found.', 'update.error.offline': 'No connection.', 'update.error.other': 'The update check failed.',
   'update.disabled.dev': 'Updates are off in development builds.', 'update.disabled.unsupported': 'This installation cannot update itself. On a Mac, move MangoClient into the Applications folder and open it from there.',
 
   'changelog.title': 'What’s new in {version}', 'changelog.open': 'What’s new', 'changelog.none': 'No notes for this version.',
@@ -222,7 +222,7 @@ export const de2: Record<keyof typeof en2, string> = {
   'update.restartHint': 'Der Launcher startet neu. Laufende Spiele bleiben unberührt. Mit „Später“ wird das Update beim nächsten Schließen des Launchers installiert.',
   'update.pill.checking': 'Suche nach Updates', 'update.pill.downloading': 'Update {n} %', 'update.pill.ready': 'Update {v}',
   'update.status.idle': 'Noch nicht geprüft.', 'update.status.checking': 'Prüfe...', 'update.status.downloading': 'Lade {v} herunter, {n} %', 'update.status.ready': 'Version {v} ist bereit zur Installation.',
-  'update.status.current': 'Du bist auf dem neuesten Stand.', 'update.error.no-release': 'Kein Release gefunden.', 'update.error.offline': 'Keine Verbindung.', 'update.error.other': 'Die Update-Prüfung ist fehlgeschlagen.',
+  'update.status.current': 'Du bist auf dem neuesten Stand.', 'update.status.currentAt': 'Du bist auf dem neuesten Stand (geprüft um {time}).', 'update.error.no-release': 'Kein Release gefunden.', 'update.error.offline': 'Keine Verbindung.', 'update.error.other': 'Die Update-Prüfung ist fehlgeschlagen.',
   'update.disabled.dev': 'In Entwicklungs-Builds sind Updates aus.', 'update.disabled.unsupported': 'Diese Installation kann sich nicht selbst aktualisieren. Auf dem Mac: MangoClient in den Ordner „Programme“ ziehen und von dort öffnen.',
 
   'changelog.title': 'Neu in {version}', 'changelog.open': 'Was ist neu', 'changelog.none': 'Keine Notizen zu dieser Version.',
